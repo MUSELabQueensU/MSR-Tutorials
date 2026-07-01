@@ -83,3 +83,35 @@ Algorithm facts now pinned to file:line, for the notebooks to teach:
 | X12 | The RQ2 `README.md` advertises `core_contributor_threshold` and `target_series_length` as config keys. Neither is ever read; both are hardcoded. The README also claims chi-square tests, seasonal decomposition and hierarchical clustering that no script implements. | `README.md:60-70`, `:190-200` |
 | X13 | **The brief's premise is wrong on one point.** It asks for a "`.head(2)` vs top 5 bug in the original RQ2 code" as a fix-the-bug exercise. There is no `.head(` call anywhere in the six reference scripts. I will not invent one. X05 (the top-20% vs 80%-prefix contradiction) is the genuine, better replacement and is what the notebooks will use. | grep across all six files |
 
+### 2026-07-27 — Paper tables transcribed from the PDF (agent, sonnet)
+
+`paper.txt` garbles every table, so the tables were re-read from
+`OSS4SG_ICSE_2026_published.pdf` and transcribed to
+`research/paper-tables-verbatim.md`. That file is now the single source of
+record for every published number the notebooks quote.
+
+**Table 1 reconciles exactly**, which notebook 08 needs:
+
+| Filtering step | # Projects | # OSS4SG | # OSS |
+|---|---|---|---|
+| Initial dataset | 1,039 | 422 | 617 |
+| Removed: < 10 contributors | 517 | 122 | 395 |
+| Removed: < 500 commits | 131 | 37 | 94 |
+| Removed: < 50 closed PRs | 21 | 9 | 12 |
+| Removed: inactive > 1 year | 81 | 56 | 25 |
+| Removed: lifespan < 1 year | 0 | 0 | 0 |
+| Remaining | 289 | 198 | 91 |
+
+1,039 - 517 - 131 - 21 - 81 - 0 = 289. 422 - 122 - 37 - 9 - 56 - 0 = 198.
+617 - 395 - 94 - 12 - 25 - 0 = 91. All three columns close. [derived]
+
+Table 3 holds 23 metric rows, which is exactly the 23 the Bonferroni
+correction divides by. Ten rows are green-shaded, and they are precisely the
+ten whose printed p-value is 0.00. Table 4's six stage columns each sum to
+100%.
+
+| # | Discrepancy | Evidence |
+|---|---|---|
+| X14 | The paper's prose says 27% of early-stage OSS projects and 11% of early-stage OSS4SG projects sit in Low Core Activity. Table 4 prints 26% and 10% for those same two cells. Prose and table disagree by one point on both. | `paper.txt:736-737` vs Table 4, PDF p.8 |
+| X15 | `paper.txt:423` renders a readability metric as "Code-to-Comment Ratio"; the PDF prints "Comment-to-Code Ratio". The text extraction is the unreliable one, so the notebooks use the PDF spelling. | `paper.txt:423` vs Table 3, PDF p.4 |
+
