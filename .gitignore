@@ -1,0 +1,9 @@
+.env
+._*
+.DS_Store
+data/cache/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/
+review/html/

@@ -1,0 +1,13 @@
+stage,cluster,OSS,OSS4SG
+early,0,14,10
+early,1,9,17
+early,2,17,42
+early,3,12,25
+late,0,2,4
+late,1,1,5
+late,2,3,11
+late,3,6,0
+middle,0,11,14
+middle,1,2,6
+middle,2,13,19
+middle,3,6,13
