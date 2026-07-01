@@ -48,3 +48,38 @@ Every row below was read from the file named, in this session, with the venv Pyt
 
 ## Timeline
 
+### 2026-07-27 — Source-code audit (agent, sonnet) on the 6 pipeline scripts
+
+Security grep across all six reference scripts: **zero hits** for `ghp_`,
+`github_pat_`, `/Users/mohamadashraf`. Nothing in those six files must be
+withheld for secrets. (The token in `RQ2.ipynb` cell 9 is a separate file and
+is still live: see the morning report.)
+
+Algorithm facts now pinned to file:line, for the notebooks to teach:
+
+| Fact | Value | Source |
+|---|---|---|
+| Core-contributor cut | smallest prefix of contributors, sorted by commit count descending, whose cumulative commits reach 80% of the project total | `experiment_commit_analysis.py:267-276` |
+| Loop condition at the cut | `if cumulative < threshold: add` then `else: break`, so the contributor who crosses 80% is included and the final share is slightly over 80% | `experiment_commit_analysis.py:267-276` |
+| Retention ratio | `(Average Join Rate - Average Leave Rate) / (Average Join Rate + Average Leave Rate)` | `scott_knott.py:19` |
+| Join rate, leave rate | `joins / A` and `leaves / A` where `A` = contributors active in the window | `join_leave_from_contributors.py:127-128` |
+| Window constants | `BUFFER_MONTHS=5`, `WINDOW_MONTHS=3`, `CUTOFF_DATE=2024-10-31 23:59:59` | `join_leave_from_contributors.py:18-22` |
+| Core development ratio | `core_churn / churn` where `core_churn = churn if is_core else 0` | `recreate_experiment.py:130`, `:37` |
+| Soft-DTW parameters | `metric="softdtw"`, `gamma=1.0`, `max_iter=50`, `random_state=42`, `n_init=4` | `experiment_temporal_clustering.py:200-208` |
+| Series length | resampled to `target_length=100`, day-of-year index fixed at 1..365 | `experiment_temporal_clustering.py:124`, `:114` |
+| Scott-Knott split test | `scipy.stats.f_oneway` on pooled raw values, recursive, `alpha=0.05`, split chosen to maximise F | `scott_knott.py:28-52` |
+
+### Discrepancies found in the source code, all to be taught rather than hidden
+
+| # | Discrepancy | Evidence |
+|---|---|---|
+| X05 | The paper defines core contributors as "the top 20% of a project's contributors who were responsible for 80% of its total commits" (`paper.txt:616-618`). The code implements only the second half: the smallest prefix reaching 80% of commits, with no 20% headcount cap. The two definitions disagree whenever a project's contribution curve is not exactly Pareto. | `paper.txt:616-618` vs `experiment_commit_analysis.py:267-276` |
+| X06 | `BUFFER_MONTHS = 5` is applied as `timedelta(days=BUFFER_MONTHS * 30)` = 150 days, not five calendar months. | `join_leave_from_contributors.py:97` |
+| X07 | `scott_knott.py` computes the retention ratio into a column named `JoinRatio` and then plots it with the y-axis label `Retention Ratio`. Same quantity, two names in one file. | `scott_knott.py:19`, `:70`, `:86` |
+| X08 | The paper segments life stages by "age quartiles" with a 7-year minimum lifespan (`paper.txt:375-380`). `recreate_experiment.py` instead uses fixed windows: early `[start, +7y)`, middle `[+7y, +10y)`, late `[+10y, +13y)`. | `paper.txt:375-380` vs `recreate_experiment.py:59-88` |
+| X09 | `experiment_temporal_clustering.py` defaults to `--n-clusters 2`; the paper reports K = 4. The default is not the published setting. | `experiment_temporal_clustering.py:494` vs `paper.txt:721` |
+| X10 | Two different medoid definitions across the package: distance-to-centroid in `experiment_temporal_clustering.py:282-284`, sum-of-pairwise-distances in `recreate_experiment.py:269-285`. | as cited |
+| X11 | `recreate_experiment.py` fits one global `MinMaxScaler` across the whole series matrix, so normalisation is per-timepoint (column-wise), not per-series. Most time-series clustering tutorials normalise per series. | `recreate_experiment.py:232-233` |
+| X12 | The RQ2 `README.md` advertises `core_contributor_threshold` and `target_series_length` as config keys. Neither is ever read; both are hardcoded. The README also claims chi-square tests, seasonal decomposition and hierarchical clustering that no script implements. | `README.md:60-70`, `:190-200` |
+| X13 | **The brief's premise is wrong on one point.** It asks for a "`.head(2)` vs top 5 bug in the original RQ2 code" as a fix-the-bug exercise. There is no `.head(` call anywhere in the six reference scripts. I will not invent one. X05 (the top-20% vs 80%-prefix contradiction) is the genuine, better replacement and is what the notebooks will use. | grep across all six files |
+
