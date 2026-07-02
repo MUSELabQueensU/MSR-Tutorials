@@ -115,3 +115,26 @@ ten whose printed p-value is 0.00. Table 4's six stage columns each sum to
 | X14 | The paper's prose says 27% of early-stage OSS projects and 11% of early-stage OSS4SG projects sit in Low Core Activity. Table 4 prints 26% and 10% for those same two cells. Prose and table disagree by one point on both. | `paper.txt:736-737` vs Table 4, PDF p.8 |
 | X15 | `paper.txt:423` renders a readability metric as "Code-to-Comment Ratio"; the PDF prints "Comment-to-Code Ratio". The text extraction is the unreliable one, so the notebooks use the PDF spelling. | `paper.txt:423` vs Table 3, PDF p.4 |
 
+### 2026-07-27 — Values for notebook 00, read from disk this session
+
+| Quantity | OSS4SG | OSS | Source |
+|---|---|---|---|
+| rows | 193 (186 unique names) | 90 (90 unique) | the two `Filtered-*-Project-Info.csv` |
+| median star count | 217.0 | 5,393.5 | same |
+| median fork count | 144.0 | 1,223.5 | same |
+| median subscriber count | 33.0 | 180.5 | same |
+| median contributor count | 63.0 | 142.0 | same |
+| median core contributor count | 4.0 | 3.0 | same |
+| median commit count | 4,862.0 | 2,860.5 | same |
+| median closed PR count | 984.0 | 742.0 | same |
+
+The seven duplicated OSS4SG names are `SFDigitalServices/sf-dahlia-web`,
+`medic/cht-core`, `openstates/openstates-scrapers`, `osm-search/Nominatim`,
+`rightoneducation/righton-app`, `sozialhelden/wheelmap-frontend`,
+`tidepool-org/uploader`.
+
+| # | Discrepancy | Evidence |
+|---|---|---|
+| X16 | Table 3's caption defines its last column as `(OSS4SG/OSS - 1)`. Under that definition the Core Contributor Count entry of 1.80 means OSS4SG has 2.8 times the count. The prose and the RQ1 summary box both read the same 1.80 as "1.8 times higher". Table caption and prose cannot both be right. | Table 3 caption and row, PDF p.4, vs `paper.txt:493` and `paper.txt:522` |
+| X17 | Raw medians on the shipped CSVs do not reproduce Table 3's ratios, since the paper normalises every metric by source-code character count before comparing. Raw core-contributor medians give 4.0 vs 3.0, a factor of 1.33. Notebooks must reproduce the *direction* of Table 3 from raw data and say so, or normalise first. | computed this session from the two CSVs |
+
