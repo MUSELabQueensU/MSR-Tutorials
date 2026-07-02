@@ -138,3 +138,41 @@ The seven duplicated OSS4SG names are `SFDigitalServices/sf-dahlia-web`,
 | X16 | Table 3's caption defines its last column as `(OSS4SG/OSS - 1)`. Under that definition the Core Contributor Count entry of 1.80 means OSS4SG has 2.8 times the count. The prose and the RQ1 summary box both read the same 1.80 as "1.8 times higher". Table caption and prose cannot both be right. | Table 3 caption and row, PDF p.4, vs `paper.txt:493` and `paper.txt:522` |
 | X17 | Raw medians on the shipped CSVs do not reproduce Table 3's ratios, since the paper normalises every metric by source-code character count before comparing. Raw core-contributor medians give 4.0 vs 3.0, a factor of 1.33. Notebooks must reproduce the *direction* of Table 3 from raw data and say so, or normalise first. | computed this session from the two CSVs |
 
+### 2026-07-27 — Quadrant reproduction test (notebook 10's核 result)
+
+Ran the median-split quadrant classification against
+`data/sample/join_leave_all_stages.csv` (217 rows: 144 OSS4SG, 73 OSS).
+
+**The paper's wording is misleading and the data settles it.** `paper.txt:364-365`
+says the classification uses "the median join and leave rates as thresholds
+per category". Computing medians per category gives 50.7% sticky for OSS4SG
+and 49.3% magnetic for OSS, which matches nothing in the paper. Computing one
+global median pair across all 217 projects reproduces the published figures
+almost exactly:
+
+| Quantity | Global median split, `>` on both axes | Published | Gap |
+|---|---|---|---|
+| OSS4SG Stable | 59.7% (86/144) | 60% | 0.3 pt |
+| OSS Unstable | 71.2% (52/73) | 74% | 2.8 pt |
+| OSS4SG sticky | 63.2% (91/144) | 63.4% | 0.2 pt |
+| OSS magnetic | 74.0% (54/73) | 75.4% | 1.4 pt |
+
+Global medians: join 0.181235, leave 0.168802. Tested all four combinations of
+`>` and `>=` on the two axes; `>` on both is the closest and the differences
+between the four conventions are under one percentage point.
+
+**Why it cannot close exactly.** The published percentages are computed over
+198 OSS4SG and 91 OSS projects. The shipped file holds 144 and 73. No integer
+count out of 144 equals 63.4% (91/144 = 63.19%, 92/144 = 63.89%), so the
+published figure provably comes from a project set that is not in this
+repository.
+
+Notebook 10 will therefore reproduce 63.2% and 74.0%, display them beside
+63.4% and 75.4%, and explain the sample-size gap rather than tuning the
+threshold until the numbers agree.
+
+| # | Discrepancy | Evidence |
+|---|---|---|
+| X18 | The paper says quadrant thresholds are medians "per category". Per-category medians reproduce none of the published percentages; a single global median pair reproduces all four to within 2.8 points. The published method description does not match the published result. | `paper.txt:364-365` vs computed this session |
+| X19 | `join_leave_all_stages.csv` covers 217 projects (144 OSS4SG, 73 OSS), not the 289 (198/91) the paper analyses. | computed this session |
+
