@@ -227,3 +227,17 @@ Notebook 13 will run the Soft-DTW clustering itself, report whatever
 silhouette it gets, and put it beside 0.404 with this file's 0.2637 as a third
 column. It will not assert 0.404.
 
+### 2026-07-27 — The derived CSVs audited against the paper's figure claims
+
+| # | Finding | Evidence |
+|---|---|---|
+| X21 | **The paper's Figure 5 claim about conventional OSS is contradicted by the data.** `paper.txt:710-713` says OSS4SG "consistently maintain a core code churn above 50%" while conventional OSS falls "under 50% code churn most of the year around". `weekly_core_ratio.csv` gives OSS a core ratio above 0.5 in 33 of 53 weeks (62% of the year), mean 0.5585, median 0.5800. Conventional OSS is above 50% most of the year, not under it. The OSS4SG half holds: 48 of 53 weeks above 0.5, mean 0.7062. | `data/sample/colab_derived/weekly_core_ratio.csv`, computed this session |
+| X22 | `join_leave_rates.csv` in the derived folder has 435 rows but only 210 unique repositories, so 225 rows are duplicates. Its quadrant result (61.5% OSS4SG sticky, 62.3% OSS magnetic) is further from the published figures than the Experiment 8 file's. **Decision D10 below follows from this.** | computed this session |
+| X23 | `daily_commit_frequency.csv` is indexed over 366 days. `experiment_temporal_clustering.py:114` builds its day-of-year index as `range(1, 366)`, which is 365 days and silently drops 29 February. The two disagree by one day. | as cited |
+
+| # | Decision | Rationale |
+|---|---|---|
+| D10 | Notebook 10 uses `data/sample/join_leave_all_stages.csv` (217 rows, no duplicates), not the derived `join_leave_rates.csv` (435 rows, 225 duplicates). | The Experiment 8 file is deduplicated and lands within 1.4 points of every published quadrant figure; the derived file is off by up to 13 points and has duplicate repositories. |
+| D11 | Notebook 13 draws its Core Development Ratio material from `weekly_core_ratio.csv`, which carries genuine `core_churn` and `total_churn` columns, rather than from `RQ2_commits_with_core.csv`, whose churn columns are entirely zero (X04). | It is the only file in the repository with real churn. The RQ2 commit sample is still used, for the commit-count form of the core ratio, which is what `experiment_temporal_clustering.py:110` actually computes. |
+| D12 | The `.head(2)` fix-the-bug exercise the brief asked for is replaced by X05, the top-20%-versus-80%-prefix contradiction between the paper and its own code. | No `.head(` call exists in any of the six reference scripts (X13). Inventing a bug to match the brief would be fabrication. X05 is a real defect in the same code, and it teaches the same lesson. |
+
