@@ -138,7 +138,7 @@ The seven duplicated OSS4SG names are `SFDigitalServices/sf-dahlia-web`,
 | X16 | Table 3's caption defines its last column as `(OSS4SG/OSS - 1)`. Under that definition the Core Contributor Count entry of 1.80 means OSS4SG has 2.8 times the count. The prose and the RQ1 summary box both read the same 1.80 as "1.8 times higher". Table caption and prose cannot both be right. | Table 3 caption and row, PDF p.4, vs `paper.txt:493` and `paper.txt:522` |
 | X17 | Raw medians on the shipped CSVs do not reproduce Table 3's ratios, since the paper normalises every metric by source-code character count before comparing. Raw core-contributor medians give 4.0 vs 3.0, a factor of 1.33. Notebooks must reproduce the *direction* of Table 3 from raw data and say so, or normalise first. | computed this session from the two CSVs |
 
-### 2026-07-27 — Quadrant reproduction test (notebook 10's核 result)
+### 2026-07-27 — Quadrant reproduction test (notebook 10's central result)
 
 Ran the median-split quadrant classification against
 `data/sample/join_leave_all_stages.csv` (217 rows: 144 OSS4SG, 73 OSS).
@@ -175,4 +175,55 @@ threshold until the numbers agree.
 |---|---|---|
 | X18 | The paper says quadrant thresholds are medians "per category". Per-category medians reproduce none of the published percentages; a single global median pair reproduces all four to within 2.8 points. The published method description does not match the published result. | `paper.txt:364-365` vs computed this session |
 | X19 | `join_leave_all_stages.csv` covers 217 projects (144 OSS4SG, 73 OSS), not the 289 (198/91) the paper analyses. | computed this session |
+
+### 2026-07-27 — Table 4 traced to its source file, and X14 resolved
+
+`data/sample/colab_derived/cluster_distribution.csv` holds the raw project
+counts behind the paper's Table 4. Converting its counts to column
+percentages reproduces Table 4, and the cluster numbering maps cleanly:
+cluster 0 = Low Core Activity, 1 = Increasing Core Activity, 2 = High Constant
+Core, 3 = Declining Core Activity.
+
+Late stage matches to the decimal:
+
+| Cluster | Late OSS computed | Late OSS published | Late OSS4SG computed | Late OSS4SG published |
+|---|---|---|---|---|
+| Low Core Activity | 16.7% (2/12) | 17% | 20.0% (4/20) | 20% |
+| Increasing Core Activity | 8.3% (1/12) | 8% | 25.0% (5/20) | 25% |
+| High Constant Core | 25.0% (3/12) | 25% | 55.0% (11/20) | 55% |
+| Declining Core Activity | 50.0% (6/12) | 50% | 0.0% (0/20) | 0% |
+
+Mid stage matches on all eight cells under ordinary rounding. Project counts
+per stage: early 146 (52 OSS, 94 OSS4SG), mid 84 (32, 52), late 32 (12, 20).
+
+**X14 is now resolved, and the prose is the correct side.** Early-stage Low
+Core Activity computes to 26.9% for OSS and 10.6% for OSS4SG. Rounded, those
+are 27% and 11%, which is exactly what the paper's prose says
+(`paper.txt:736-737`). Table 4 prints 26% and 10%. The table is the side with
+the error. Early-stage Increasing Core Activity computes to 17.3% for OSS
+where Table 4 prints 18%, so the early-OSS column carries at least two
+transcription errors. Every other cell in the table is right.
+
+### X20 — the silhouette score does not reproduce
+
+`data/sample/colab_derived/elbow_scores.csv` reports, for k = 2 through 10:
+
+| k | inertia | silhouette |
+|---|---|---|
+| 2 | 1933.8838 | 0.4312 |
+| 3 | 1693.3368 | 0.2682 |
+| 4 | 1533.9443 | **0.2637** |
+| 5 | 1459.2341 | 0.2628 |
+
+The paper states "a Silhouette score of 0.404 with K = 4"
+(`paper.txt:721`, PDF p.8). This file gives 0.2637 at k = 4. The published
+0.404 appears nowhere in it, and the closest value in the file is 0.4312 at
+k = 2, which is a different k. The file also carries an `inertia` column,
+which Soft-DTW k-means does not produce, so this sweep is the plain Euclidean
+k-means path in `experiment_temporal_clustering.py:292-313`, not the Soft-DTW
+path the paper describes.
+
+Notebook 13 will run the Soft-DTW clustering itself, report whatever
+silhouette it gets, and put it beside 0.404 with this file's 0.2637 as a third
+column. It will not assert 0.404.
 
