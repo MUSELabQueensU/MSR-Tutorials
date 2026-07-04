@@ -241,3 +241,32 @@ column. It will not assert 0.404.
 | D11 | Notebook 13 draws its Core Development Ratio material from `weekly_core_ratio.csv`, which carries genuine `core_churn` and `total_churn` columns, rather than from `RQ2_commits_with_core.csv`, whose churn columns are entirely zero (X04). | It is the only file in the repository with real churn. The RQ2 commit sample is still used, for the commit-count form of the core ratio, which is what `experiment_temporal_clustering.py:110` actually computes. |
 | D12 | The `.head(2)` fix-the-bug exercise the brief asked for is replaced by X05, the top-20%-versus-80%-prefix contradiction between the paper and its own code. | No `.head(` call exists in any of the six reference scripts (X13). Inventing a bug to match the brief would be fabrication. X05 is a real defect in the same code, and it teaches the same lesson. |
 
+### 2026-07-27 — API responses cached, two teaching points confirmed against the live API
+
+Cached 24 responses to `data/cache/` covering four repositories, so notebooks
+02 to 05 run with the network unplugged. Live values as of this session:
+
+| Repository | stars | watchers | subscribers | forks | open issues | language |
+|---|---|---|---|---|---|---|
+| `chaynHQ/little-window` | 39 | 39 | 1 | 6 | 55 | JavaScript |
+| `oppia/oppia` | 6,747 | 6,747 | 246 | 5,624 | 1,834 | Python |
+| `philc/vimium` | 26,712 | 26,712 | 271 | 2,596 | 893 | JavaScript |
+| `OpenRefine/OpenRefine` | 11,925 | 11,925 | 448 | 2,152 | 732 | Java |
+
+**Confirmed live, point one.** `watchers_count` equals `stargazers_count` on
+all four repositories, and `subscribers_count` is a completely different and
+much smaller number. Notebook 04's watchers-against-subscribers lesson is
+demonstrable rather than asserted, and the four rows above are the proof.
+
+**Confirmed live, point two.** The commit *list* endpoint returns no `stats`
+key. The *single commit* endpoint does: `little-window`'s newest commit
+returns `{'total': 6, 'additions': 3, 'deletions': 3}` and one changed file.
+This is precisely why the paper clones repositories rather than reading churn
+from the API, since churn would otherwise cost one extra request per commit
+across more than three million commits. Notebook 03 shows both responses side
+by side and notebook 06 uses the contrast as its motivation.
+
+`chaynHQ/little-window` is the demo repository for notebook 01: 39 stars, 6
+forks, one subscriber, small enough to browse in full, and cited in the paper
+itself as an OSS4SG example (`paper.txt:24`, reference [2]).
+
