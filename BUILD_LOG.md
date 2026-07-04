@@ -270,3 +270,48 @@ by side and notebook 06 uses the contrast as its motivation.
 forks, one subscriber, small enough to browse in full, and cited in the paper
 itself as an OSS4SG example (`paper.txt:24`, reference [2]).
 
+### 2026-07-27 — The pre-filter dataset was found, and Table 1 now runs forwards
+
+An agent located the 1,039-project pre-filter data on the drive. It is split
+by activity rather than stored as one file, which is why the earlier search
+missed it:
+
+| File | Rows |
+|---|---|
+| `Active-OSS4SG-Project-Info.csv` | 235 |
+| `Inactive-OSS4SG-Project-Info.csv` | 187 |
+| `Active-OSS-Project-Info.csv` | 170 |
+| `Inactive-OSS-Project-Info.csv` | 447 |
+
+235 + 187 = 422 OSS4SG. 170 + 447 = 617 OSS. Total 1,039, matching the paper
+exactly. All four copied into `data/sample/`, columns identical to the
+filtered files. **Notebook 08 can now run the funnel forwards on real data**,
+which the earlier spec had written off.
+
+The filtering function was also recovered, `narrowDownRepos()` in
+`repoScraping.py:1308-1415`, with thresholds `minContributors = 10`,
+`minCommits = 500`, `minClosedPRs = 50`, `minLifespan = 365` days.
+
+**Funnel run this session, four configurations:**
+
+| Contributor column | Order | contrib | commits | PRs | inactive | lifespan | Remaining |
+|---|---|---|---|---|---|---|---|
+| `numAuthenticatedContributors` | Table 1 | 514 | 133 | 22 | 86 | 0 | 284 (194/90) |
+| `numAuthenticatedContributors` | code | 63 | 50 | 8 | 634 | 0 | 284 (194/90) |
+| `numContributors` | Table 1 | 453 | 172 | 31 | 94 | 0 | **289** (199/90) |
+| `numContributors` | code | 44 | 60 | 12 | 634 | 0 | **289** (199/90) |
+| *published Table 1* | | *517* | *131* | *21* | *81* | *0* | *289 (198/91)* |
+
+Two findings, and notebook 08 teaches both.
+
+| # | Finding | Evidence |
+|---|---|---|
+| X24 | **The contributor criterion is applied to `numAuthenticatedContributors`, not `numContributors`.** The code reads `numAuthContributors < minContributors` at `repoScraping.py:1352`, having just assigned `numContributors` on the line above and then never used it. Using the authenticated column reproduces the published per-step removals to within 5 projects (514/133/22/86 against 517/131/21/81), where the plain column is off by 64 on the first step alone. The paper's Table 1 says "< 10 Contributors" without saying which count. | `repoScraping.py:1352`, and the four-way comparison above |
+| X25 | **The activity filter is not reproducible, by construction.** `isRepoActive()` computes `datetime.now() - timedelta(days=365)` at `repoScraping.py:751-761`. The answer therefore depends on the day the script runs. The shipped `Active`/`Inactive` split was frozen in February 2025; the paper's Table 1 came from an earlier run. That is the whole residual gap: 284 against 289, and 86 against 81 on the activity step. A filter that reads the clock cannot be replicated, and this is the single best teaching example in the series for why a reproducible study pins its cutoff date. | `repoScraping.py:751-761`, file mtimes of February 2025 |
+| X26 | Filter order changes per-step attribution but not the final set. Both orders land on the same remaining count for a given contributor column, while the per-step removals differ by an order of magnitude (the activity step removes 634 when applied first, 86 when applied fourth). Table 1's ordering is a presentation choice, not the execution order in the code. | the four-way comparison above |
+
+`df_all_commits_with_stats_clean.csv` (202 MB) was also located in the same
+folder. It is the input `recreate_experiment.py` expects and it carries the
+real `churn` and `is_core` columns that X04 says are missing from the shipped
+RQ2 sample. It will be sampled, not copied.
+
