@@ -315,3 +315,38 @@ folder. It is the input `recreate_experiment.py` expects and it carries the
 real `churn` and `is_core` columns that X04 says are missing from the shipped
 RQ2 sample. It will be sampled, not copied.
 
+### 2026-07-27 — X04 solved: a commit sample with real churn now ships
+
+`df_all_commits_with_stats_clean.csv` (202 MB, 869,962 commits across 150
+projects) was located in the same folder as the pre-filter data. It carries
+every column the RQ2 sample was missing: `insertions`, `deletions`, `churn`,
+`is_core`, plus `day_of_year`, `week_of_year`, `month_of_year` and a
+`stability` label per project.
+
+It is too large to ship, so a sample was extracted rather than copied:
+`data/sample/commits_with_churn.csv`, **44,286 commits over 21 projects,
+10 MB**, churn non-zero on 33,903 rows, `is_core` true on 33,405.
+Date range 2010-06-28 to 2024-12-21.
+
+**Sampling method, stated so the notebooks can disclose it.** Projects were
+drawn to fill all four cells of category by stability (OSS/OSS4SG by
+STABLE/UNSTABLE), taking six per cell spread across the 500-to-6,000 commit
+range. Selection is 9 STABLE and 12 UNSTABLE, 9 OSS and 12 OSS4SG. Two
+exclusions were applied, and both bias the sample:
+
+1. Projects with a core commit share at or below 0.05, or at or above 0.99,
+   were dropped as degenerate. Several projects in the master file have
+   `is_core` false on every row.
+2. `scratchfoundation_scratch-blocks` was dropped entirely, see X27.
+
+**Because of exclusion 1 the sample over-represents projects with a healthy
+core.** Any notebook using it for a population claim must say so.
+
+| # | Finding | Evidence |
+|---|---|---|
+| X27 | `scratchfoundation_scratch-blocks` appears in the master commits file under **both** categories: 1,969 commits labelled OSS and 1,968 labelled OSS4SG, with churn 704,065 against 704,063. One project, two ecosystem labels, one commit apart. It is the only project affected. Excluded from the sample and kept as a worked example for the data-cleaning notebook. | computed this session from `df_all_commits_with_stats_clean.csv` |
+| X28 | **X21 confirmed a second time, independently.** The weekly core development ratio computed from the new 21-project sample puts conventional OSS above 0.5 in 45 of 53 weeks (85%, mean 0.7480). The whole-study `weekly_core_ratio.csv` puts it above 0.5 in 33 of 53 weeks (62%, mean 0.5585). The paper says conventional OSS falls "under 50% code churn most of the year around" (`paper.txt:710-713`). Two independent computations disagree with that sentence in the same direction. The sample's figure is inflated by exclusion 1 above, so the 62% from the full study is the number the notebooks should lead with. | computed this session |
+
+`_project_index.csv` and `_sample_projects.csv` written to `data/derived/`
+as the audit trail for which projects were chosen and why.
+
