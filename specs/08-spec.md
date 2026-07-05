@@ -32,28 +32,65 @@ Table 1, transcribed from the PDF and reconciled in
 All three columns close: 1,039 - 517 - 131 - 21 - 81 - 0 = 289,
 422 - 122 - 37 - 9 - 56 - 0 = 198, 617 - 395 - 94 - 12 - 25 - 0 = 91.
 
-## The problem this notebook has to solve honestly
+## The data, and what it makes possible
 
-**The repository does not contain the pre-filter dataset.** What ships is the
-post-filter output: 193 OSS4SG rows and 90 OSS rows, 283 together, against the
-paper's 289. So the funnel cannot be run forwards on the real catalogue.
+The pre-filter catalogue ships. It is split by activity rather than stored as
+one file:
 
-The notebook therefore does three things, in this order.
+| File | Rows |
+|---|---|
+| `data/sample/Active-OSS4SG-Project-Info.csv` | 235 |
+| `data/sample/Inactive-OSS4SG-Project-Info.csv` | 187 |
+| `data/sample/Active-OSS-Project-Info.csv` | 170 |
+| `data/sample/Inactive-OSS-Project-Info.csv` | 447 |
 
-1. **Verifies Table 1 arithmetically** and draws the funnel from the published
-   counts. The learner checks the paper's own sums and finds they close. That
-   is a real skill and it takes four lines of code.
-2. **Runs all five filters forwards on the 283 projects that did ship**, and
-   shows that every one of them passes every filter, which is the expected
-   result for an already-filtered file and confirms the filters were
-   implemented correctly.
-3. **States the 283-against-289 gap** and leaves it open, with the exact
-   counts, rather than inventing six projects.
+235 + 187 = 422 OSS4SG, 170 + 447 = 617 OSS, 1,039 together. **The learner
+runs the whole funnel forwards on the real catalogue**, from 1,039 down.
+
+Thresholds recovered from `narrowDownRepos()` in `repoScraping.py:1308-1415`:
+`minContributors = 10`, `minCommits = 500`, `minClosedPRs = 50`,
+`minLifespan = 365` days.
+
+## What the funnel actually produces, run this session
+
+| Contributor column | contrib | commits | PRs | inactive | lifespan | Remaining |
+|---|---|---|---|---|---|---|
+| `numAuthenticatedContributors` | 514 | 133 | 22 | 86 | 0 | 284 (194/90) |
+| `numContributors` | 453 | 172 | 31 | 94 | 0 | 289 (199/90) |
+| *published Table 1* | *517* | *131* | *21* | *81* | *0* | *289 (198/91)* |
+
+Neither column reproduces Table 1 exactly, and the notebook is built on
+explaining why rather than on hiding it.
+
+**X24, which column.** The code tests `numAuthContributors < minContributors`
+at `repoScraping.py:1352`, having assigned `numContributors` on the line above
+and then never used it. The authenticated column reproduces the published
+per-step removals to within five projects; the plain column is off by 64 on
+the first step alone. Table 1's row label says only "< 10 Contributors". The
+learner runs both and decides which the paper used.
+
+**X25, the reason it cannot close.** `isRepoActive()` computes
+`datetime.now() - timedelta(days=365)` at `repoScraping.py:751-761`. The
+filter reads the clock, so its answer depends on the day it runs. The shipped
+Active/Inactive split was frozen in February 2025 and the paper's table came
+from an earlier run. That is the entire residual gap: 86 removed against 81
+published, 284 remaining against 289.
+
+This is the most valuable lesson in the notebook. A criterion phrased as
+"active in the last year" is not reproducible; the same criterion phrased as
+"last contribution after 2024-10-31" is. The learner rewrites the filter to
+take an explicit cutoff date and watches it become deterministic.
+
+**X26, order.** Both filter orders reach the same remaining count, while the
+per-step removals differ by an order of magnitude: the activity step removes
+634 projects when applied first and 86 when applied fourth. Table 1's ordering
+is a presentation choice, not the execution order in the code. The learner
+runs both orders and sees the final set is identical.
 
 The fifth filter deserves its own attention: it removes zero projects at every
 level. The notebook asks why a criterion that excludes nothing was reported at
-all, and answers it: because reporting a filter that removed nothing is how a
-reader knows it was applied.
+all, and answers it: reporting a filter that removed nothing is how a reader
+knows it was applied.
 
 ## Prerequisites
 
@@ -79,10 +116,16 @@ annotated between consecutive bars. Zero-based axis.
 
 1. Reconcile Table 1's project column and assert the residual is 0. Failure
    message says to check whether the initial row was included in the sum.
-2. Apply the `>= 10 contributors` filter to the shipped OSS4SG file and assert
-   that 193 of 193 survive. Failure message points out that the file is
-   already filtered so the expected removal is zero.
-3. Compute the OSS4SG share before and after filtering, 422/1039 = 40.6%
+2. Load the four pre-filter files and assert the totals are 422, 617 and
+   1,039. Failure message names which of the four files is the likely culprit.
+3. Run the contributor filter under both candidate columns and assert the two
+   removal counts, 514 and 453. Failure message states that the two columns
+   disagree by 61 projects and asks which one Table 1's label refers to.
+4. Rewrite the activity filter to take an explicit cutoff date of 2024-10-31
+   instead of `datetime.now()`, and assert the result is stable across two
+   calls. Failure message explains that a filter reading the clock returns a
+   different answer tomorrow.
+5. Compute the OSS4SG share before and after filtering, 422/1039 = 40.6%
    against 198/289 = 68.5%, and assert both. Failure message explains that
    filtering changed the composition of the dataset, which is the point.
 
@@ -101,8 +144,8 @@ notebook explains why.
 
 ## Definition of done
 
-Runs clean from a fresh kernel, no token, under 20 seconds. Funnel figure
+Runs clean from a fresh kernel, no token, under 30 seconds. Funnel figure
 saved to `figures/`. Filtered project list written to `data/derived/`. The
-283-against-289 gap stated explicitly with both numbers. References cite the
+284-against-289 gap stated explicitly with its cause (X25). References cite the
 paper, Pantiuchina et al. for the filtering approach, and Huang et al. for the
 source catalogue.
