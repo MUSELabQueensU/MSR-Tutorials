@@ -350,3 +350,39 @@ core.** Any notebook using it for a population claim must say so.
 `_project_index.csv` and `_sample_projects.csv` written to `data/derived/`
 as the audit trail for which projects were chosen and why.
 
+### 2026-07-27 — Scott-Knott reproduces the paper exactly
+
+Ran the lab's own `scott_knott.py` algorithm against the three shipped stage
+files, retention ratio computed as `(J - L) / (J + L)` per `scott_knott.py:19`.
+
+| Group | n | mean RR | median RR |
+|---|---|---|---|
+| early OSS4SG | 144 | 9.35% | **8.48%** |
+| early OSS | 72 | 5.54% | **2.94%** |
+| mid OSS | 49 | -5.03% | -0.95% |
+| late OSS | 31 | -11.51% | -5.61% |
+| mid OSS4SG | 85 | -17.31% | -13.33% |
+| late OSS4SG | 39 | -21.40% | -11.29% |
+
+Clustering, alpha = 0.05:
+
+| Cluster | Groups | Published |
+|---|---|---|
+| 4 (highest) | early OSS4SG | "OSS4SG projects in their early stage demonstrate the highest retention ratios (cluster 4)" |
+| 3 | early OSS | "significantly outperforming early-stage conventional OSS projects (cluster 3)" |
+| 2 | late OSS, mid OSS | "similar patterns emerging across clusters 1 and 2" |
+| 1 | late OSS4SG, mid OSS4SG | same |
+
+**Exact match on all six groups.** This is the cleanest reproduction in the
+project so far.
+
+The paper's "retention ratios of 8% compared to 3%" (`paper.txt:558-559`) are
+**medians**, not means: 8.48% and 2.94% round to 8% and 3%, where the means
+are 9.35% and 5.54%. The paper does not say which statistic it quotes.
+Notebook 12 computes both and shows which one the published figures came from.
+
+| # | Finding | Evidence |
+|---|---|---|
+| X29 | The paper calls this "the Scott-Knott-ESD test" and states it "incorporates both statistical significance and effect size, separating groups only when differences exhibit medium or large effect sizes" (`paper.txt:394-397`). `scott_knott.py` computes **no effect size at all**: grep for cliff, delta, effect, cohen, esd and magnitude returns zero hits across all 96 lines. The split rule is `p < alpha` on `scipy.stats.f_oneway` alone (`scott_knott.py:41`, `:51-52`). What ran is Scott-Knott, not Scott-Knott ESD. | grep and source read this session |
+| X30 | The paper reports the early-stage retention ratios as "8%" and "3%" without naming the statistic. They are medians (8.48%, 2.94%). The means are 9.35% and 5.54%, and quoting means would have changed the second figure from 3% to 6%. | computed this session |
+
