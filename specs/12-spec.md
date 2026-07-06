@@ -33,6 +33,26 @@ Computed from `data/sample/join_leave_early.csv` (217 rows),
 `join_leave_mid.csv` (145), `join_leave_late.csv` (73), using the retention
 ratio `(J - L) / (J + L)` exactly as `scott_knott.py:19` writes it.
 
+**Run this session, and it reproduces the paper exactly.**
+
+| Group | n | mean RR | median RR | assigned cluster |
+|---|---|---|---|---|
+| early OSS4SG | 144 | 9.35% | 8.48% | 4, highest |
+| early OSS | 72 | 5.54% | 2.94% | 3 |
+| late OSS | 31 | -11.51% | -5.61% | 2 |
+| mid OSS | 49 | -5.03% | -0.95% | 2 |
+| late OSS4SG | 39 | -21.40% | -11.29% | 1 |
+| mid OSS4SG | 85 | -17.31% | -13.33% | 1 |
+
+All six group-to-cluster assignments match the paper. This is the cleanest
+reproduction in the series, and the notebook should say so plainly: when a
+method is fully specified and its data ships, replication is undramatic.
+
+**X30, which statistic.** The paper's "8% compared to 3%" are medians, 8.48%
+and 2.94%. The means are 9.35% and 5.54%, and quoting means would have made
+the second figure 6% rather than 3%. The paper does not say which statistic it
+reports. The learner computes both and identifies which one was published.
+
 ## The implementation, and what is wrong with calling it ESD
 
 The lab's `scott_knott.py` is 96 lines and self-contained. Its algorithm,
