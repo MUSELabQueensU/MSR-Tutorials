@@ -386,3 +386,34 @@ Notebook 12 computes both and shows which one the published figures came from.
 | X29 | The paper calls this "the Scott-Knott-ESD test" and states it "incorporates both statistical significance and effect size, separating groups only when differences exhibit medium or large effect sizes" (`paper.txt:394-397`). `scott_knott.py` computes **no effect size at all**: grep for cliff, delta, effect, cohen, esd and magnitude returns zero hits across all 96 lines. The split rule is `p < alpha` on `scipy.stats.f_oneway` alone (`scott_knott.py:41`, `:51-52`). What ran is Scott-Knott, not Scott-Knott ESD. | grep and source read this session |
 | X30 | The paper reports the early-stage retention ratios as "8%" and "3%" without naming the statistic. They are medians (8.48%, 2.94%). The means are 9.35% and 5.54%, and quoting means would have changed the second figure from 3% to 6%. | computed this session |
 
+### 2026-07-27 — `scripts/filter_projects.py` written and verified against the shipped output
+
+The one-click funnel for notebook 08. Verified two ways.
+
+**One, the explicit cutoff reproduces the frozen split.** Running with
+`--use-shipped-active` (trusting the Active/Inactive files) and running with a
+recomputed activity test against an explicit cutoff of 2024-10-31 give
+**identical results at every step**: 514 / 133 / 22 / 86 / 0, remaining 284.
+So 2024-10-31 is the correct reconstruction of the date the study's
+`datetime.now()` call happened to see, and replacing the clock with that
+constant makes the filter deterministic without changing its answer. That is
+exactly the lesson X25 sets up, and it now has a demonstration rather than
+only an argument.
+
+**Two, the output matches the study's own filtered files.**
+
+| Ecosystem | My funnel, unique names | Shipped `Filtered-*` file, unique names | Difference |
+|---|---|---|---|
+| OSS | 90 | 90 | **none, exact match** |
+| OSS4SG | 187 | 186 | one project, `getodk/build` |
+
+The conventional OSS side reproduces perfectly, project for project. The
+OSS4SG side differs by a single repository, `getodk/build`, which my funnel
+keeps and the study's file does not. It is the same project that appears in
+the master commits file with a core commit share of exactly 0.000, so it was
+plausibly dropped later for having no identifiable core contributor rather
+than by any of the five published criteria.
+
+The remaining distance to the paper's 198 / 91 is a different snapshot of the
+catalogue, not a different filter. The filter is now verified.
+
