@@ -38,15 +38,14 @@ def shoot(html_path, out_dir):
         while y < height:
             box_h = min(TILE, height - y)
             path = out_dir / f"{i:02d}.png"
-            page.screenshot(path=str(path), clip={"x": 0, "y": y, "width": WIDTH, "height": box_h})
+            # full_page is required: without it a clip below the fold renders blank.
+            page.screenshot(path=str(path), full_page=True,
+                            clip={"x": 0, "y": y, "width": WIDTH, "height": box_h})
             written.append(path)
             y += TILE - OVERLAP
             i += 1
             if i > 40:
                 break
-
-        full = out_dir / "full.png"
-        page.screenshot(path=str(full), full_page=True)
         browser.close()
 
     print(f"page height {height}px, wrote {len(written)} tiles plus full.png to {out_dir}")

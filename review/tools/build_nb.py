@@ -32,7 +32,7 @@ KERNEL = {
 BANNED_WORDS = [
     "delve", "dive in", "diving in", "leverage", "robust", "seamless",
     "comprehensive", "crucial", "essential", "additionally", "furthermore",
-    "moreover", "in summary", "in conclusion", "let's", "lets ", "simply",
+    "moreover", "in summary", "in conclusion", "let's", "simply",
     "straightforward", "powerful", "underscore", "realm", "testament",
     "intricate", "boasts", "paradigm", "it is worth noting", "notably",
 ]
@@ -144,12 +144,11 @@ def lint(nb, path=""):
         if len(lines) > 30:
             problems.append(f"SIZING: code cell {i} is {len(lines)} lines, hard ceiling is 30")
 
-    if "assert" not in all_text:
-        problems.append("REQUIRED: no assert anywhere, contract wants at least 3 self-checking exercises")
-    else:
-        n_assert = len(re.findall(r"\bassert\b", all_text))
-        if n_assert < 3:
-            problems.append(f"REQUIRED: {n_assert} asserts, contract wants at least 3")
+    # tutorial.checks helpers raise AssertionError with a teaching message, so
+    # they count as self-checking exercises alongside a bare assert.
+    n_assert = len(re.findall(r"\bassert\b|\b(?:check|close_to|shape_is|has_columns)\(", all_text))
+    if n_assert < 3:
+        problems.append(f"REQUIRED: {n_assert} assertions, contract wants at least 3 self-checking exercises")
 
     if "<details>" not in all_text:
         problems.append("REQUIRED: no <details><summary>Solution</summary> block")

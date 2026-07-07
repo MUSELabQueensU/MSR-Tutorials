@@ -450,3 +450,38 @@ This replaces the `.head(2)` exercise the brief asked for (D12). It is a real
 defect, it is in the paper rather than only in the code, and it has a number
 attached.
 
+### 2026-07-27 — Notebook 00 through the full loop
+
+| Stage | Result |
+|---|---|
+| spec | `specs/00-spec.md` |
+| research | `research/00-research.md`, 316 lines, 26 licensed facts, all URLs verified 200 |
+| draft | writer agent (opus), 57 cells, 28 markdown (49.1%) |
+| lint | 0 problems after two linter fixes (see below) |
+| execute | **clean, exit 0, 6 seconds wall**, fresh kernel |
+| html | clean after pinning mistune |
+| screenshots | 10 tiles, `review/screenshots/00/`, page height 14,179px, inspected by me |
+| review | style auditor and examiner running |
+
+Two build-tooling bugs found and fixed rather than worked around:
+
+- The style linter counted only the literal token `assert` and reported zero
+  assertions on a notebook with four. The exercises use `check()` and
+  `close_to()` from `tutorial/checks.py`, which raise `AssertionError` with a
+  teaching message. The linter now counts those too.
+- The linter's banned-word list carried `lets ` to catch the contraction
+  `let's`, and it fired on the ordinary verb in "which is what lets `import
+  tutorial` work". Removed the bad pattern; `let's` is still banned.
+- `jupyter nbconvert --to html` crashed with
+  `AttributeError: 'MathBlockParser' object has no attribute 'parse_axt_heading'`.
+  That is mistune 3.1 against nbconvert 7.16.4. Pinned `mistune==3.0.2` and
+  added it to `requirements.txt`.
+- `review/tools/shoot.py` wrote two tiles for a 14,179px page and the rest
+  came out blank. A Playwright `clip` below the fold renders empty unless
+  `full_page=True` is also passed. Fixed, now 10 tiles.
+
+The writer flagged one constraint collision honestly rather than fudging it:
+the text-to-code word ratio is 6.25:1 against the contract's "near 3:1",
+because 40-50% markdown inside a 60-cell ceiling caps code at 29 short cells.
+Erring toward prose is the right call for notebook 00 and I am accepting it.
+
