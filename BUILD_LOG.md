@@ -417,3 +417,36 @@ than by any of the five published criteria.
 The remaining distance to the paper's 198 / 91 is a different snapshot of the
 catalogue, not a different filter. The filter is now verified.
 
+### 2026-07-27 — X05 measured: the paper's two core-contributor rules disagree everywhere
+
+`scripts/core_contributors.py` implements both halves of the paper's sentence
+and runs them over the 21-project churn sample.
+
+**The two rules pick a different core set in 21 of 21 projects.** Not most.
+All of them.
+
+| Project | Contributors | Core by 80% prefix | Core by top 20% | Gap |
+|---|---|---|---|---|
+| `square_okhttp` | 252 | **4** | **51** | 47 |
+| `openMF_community-app` | 162 | 16 | 33 | 17 |
+| `voxpupuli_beaker` | 168 | 19 | 34 | 15 |
+| `RoaringBitmap_RoaringBitmap` | 71 | 3 | 15 | 12 |
+| `Bukkit_Bukkit` | 101 | 11 | 21 | 10 |
+| `Bahmni_bahmni-core` | 112 | 31 | 23 | -8 |
+
+`square_okhttp` is the headline: four people account for 80% of its commits,
+where the top-20% rule would name fifty-one. The paper's sentence describes
+those as the same set of people. They differ by a factor of nearly thirteen.
+
+Note `Bahmni_bahmni-core` runs the other way, 31 against 23, so the gap does
+not even have a consistent sign. There is no correction factor between the two
+definitions.
+
+The recomputed flag agrees with the study's shipped `is_core` column on
+**93.6%** of the 44,286 commits, which confirms the 80%-prefix rule is the one
+that was actually run, and leaves a 6.4% residual worth a look in notebook 09.
+
+This replaces the `.head(2)` exercise the brief asked for (D12). It is a real
+defect, it is in the paper rather than only in the code, and it has a number
+attached.
+
