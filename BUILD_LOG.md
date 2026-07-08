@@ -485,3 +485,60 @@ the text-to-code word ratio is 6.25:1 against the contract's "near 3:1",
 because 40-50% markdown inside a 60-cell ceiling caps code at 29 short cells.
 Erring toward prose is the right call for notebook 00 and I am accepting it.
 
+### 2026-07-27 — Table 3 partially reproduced, and a duplicated column found
+
+`scripts/stats_tests.py` written. Cliff's delta implemented by sorted search
+rather than a double loop, and **verified exact against a brute-force pairwise
+computation on five random trials**, agreement to 1e-12.
+
+Bonferroni: 0.05 / 23 = 0.002174, which the paper rounds to 0.0022. Confirmed.
+
+**Table 3 on raw metrics, against the published values:**
+
+| Metric | My p | My effect | Paper p | Paper effect | Agrees? |
+|---|---|---|---|---|---|
+| Star Count | <0.0001 | large | 0.00 | L | yes |
+| Subscriber Count | <0.0001 | large | 0.00 | L | yes |
+| Fork Count | <0.0001 | large | 0.00 | L | yes |
+| Contributor Count | <0.0001 | medium | **0.58** | S | **no** |
+| Core Contributor Count | <0.0001 | small | 0.00 | **M** | partly |
+| Commit Count | 0.0034 | small | 0.00 | **M** | **no** |
+| Closed PR Count | 0.1716 | negligible | **0.00** | M | **no** |
+| Closed Issue Count | 0.7753 | negligible | **0.00** | S | **no** |
+
+The three popularity metrics reproduce perfectly, significance and effect size
+both. The rest do not, and X17 is the reason: the paper normalises every
+metric by source-code character count before testing and the shipped files
+carry raw counts. Contributor Count is the sharpest illustration. On raw
+counts the two ecosystems differ with a medium effect and a vanishing p-value.
+After normalisation the paper reports p = 0.58, no significant difference.
+Normalisation does not shade that result, it reverses it. Notebook 11 is built
+on that single row.
+
+### X31 — two of the paper's 23 metrics are the same column
+
+`numOpenPullRequests` and `numMergedPullRequests` are **byte-identical in both
+project files**, every row, in both ecosystems. Checked by
+`df[a].equals(df[b])` and by an exhaustive pairwise scan of all numeric
+columns, which found this one pair and no other.
+
+A project's merged pull-request count cannot equal its open pull-request count
+for all 283 projects. One of the two columns was populated with the other's
+values during collection.
+
+Table 3 reports them as separate metrics and gives them **the same p-value,
+0.15, and the same effect-size letter, S**, which is what identical columns
+would produce. But it gives them **different ratios, -0.20 and 0.15**, which
+identical columns cannot produce. So Table 3 is internally inconsistent on
+this pair regardless of which column is the correct one.
+
+Two consequences the notebooks state plainly:
+
+1. The paper compares 23 metrics but has at most 22 distinct ones, so the
+   Bonferroni divisor is wrong. The effect is small and conservative
+   (0.05/22 = 0.002273 against 0.002174) but the count is still wrong.
+2. Any reader treating Open PR Count and Merged PR Count as independent
+   evidence is double-counting one measurement.
+
+This is now the second-strongest finding in the build, after X05.
+
