@@ -542,3 +542,54 @@ Two consequences the notebooks state plainly:
 
 This is now the second-strongest finding in the build, after X05.
 
+### 2026-07-27 — Notebook 00 review cycle 1: both reviewers returned real defects
+
+The adversarial pair worked. Between them they found 4 blocking and roughly 25
+lesser defects in a notebook that had already passed the mechanical linter and
+executed clean. Highlights:
+
+**Blocking.**
+1. Cell 40 says the saved PNG is "roughly 37 kB". The cell directly above it
+   prints `43 kB on disk`, and the file is 43,348 bytes. 37,808 is the *other*
+   figure's size. The first number a learner can check was wrong.
+2. Cell 6 says "the printed number climbed every time", but a
+   restart-and-run-all can only ever print 1, so the page disproves the prose.
+3. The 193 rows / 186 projects / 198 published chain is established and then
+   never reconciled, and the headline median is computed over a table holding
+   seven duplicate repositories. Deduplicating moves the median star count
+   from 217.0 to 222.5, which the notebook never mentions.
+4. Cell 21 attributes the smallest-prefix core-contributor definition to the
+   paper. The paper says top 20% (X05). It also calls Core Contributor Count
+   an RQ2 metric; it is RQ1.
+5. Cell 3 tells the learner to scroll down and run the last code cell, which
+   raises `NameError` because the imports are 42 cells above it.
+6. Reference [1] gives the venue as "Proc. 48th Int. Conf. Software
+   Engineering (ICSE), 2026". `paper.txt:57-60` has an empty venue slot and
+   says only "In. ACM, New York, NY, USA, 13 pages". The venue was invented.
+
+**What passed, verified independently.** Every data number in the notebook
+checks out against the CSVs: shapes, unique names, the seven duplicate names,
+all six medians, the describe values, the language counts, the three ratios.
+Zero em dashes, zero banned words, zero banner comments. Sentence-length
+standard deviation 9.45 across 240 sentences, well clear of the AI-tell
+threshold of 5. Runs in 4.9 seconds with a token and 3.9 seconds without, and
+the examiner confirmed the no-token path by renaming `.env` away and back.
+All three error strings reproduce verbatim on this machine.
+
+### X32 — the paper's normalisation claim contradicts its own Table 3
+
+Found by the examiner while checking notebook 00's normalisation caveat.
+
+`paper.txt:302-303` says "we normalize these metrics by code_characters, the
+count of source code characters for each project", and `paper.txt:1069`
+repeats it as "we normalize all metrics by code character counts".
+
+Table 3 lists **Code Character Count itself** as one of its 23 metrics, with
+ratio 0.31 at p = 0.17 (`paper.txt:429`). If every metric were divided by code
+characters, that row would be a constant 1 in both groups: ratio 0.00 at
+p = 1.00. It is not.
+
+So either the Project Size block is not normalised, or the reported values are
+not the ones the text describes. Two lines of the same paper disagree.
+Notebook 11 states both and does not reconcile them.
+
