@@ -37,23 +37,41 @@ and contain no tokens.
 
 See the notebook table below, updated as each one passes review.
 
-| Notebook | Status | Review cycles | Screenshots |
-|---|---|---|---|
-| 00 hello-jupyter | in progress | | |
-| 01 what-is-a-repository | research done | | |
-| 02 your-first-api-call | research running | | |
-| 03 commits-through-the-api | research running | | |
-| 04 the-repository-object | research running | | |
-| 05 pull-requests-and-issues | research running | | |
-| 06 cloning-and-reading-history | not started | | |
-| 07 from-log-to-table | not started | | |
-| 08 the-filtering-funnel | spec done | | |
-| 09 people-cleaning-and-core | spec done | | |
-| 10 join-leave-and-quadrants | spec done | | |
-| 11 mann-whitney-and-effect-sizes | spec done | | |
-| 12 scott-knott | not started | | |
-| 13 time-series-and-softdtw | spec done | | |
-| 14 redo-rq1-and-rq2 | not started | | |
+All 15 specs are written. Six research packs are complete and URL-verified.
+
+| Notebook | Spec | Research | Draft | Executes | Reviewed | Screenshots |
+|---|---|---|---|---|---|---|
+| 00 hello-jupyter | yes | yes | yes | **clean, 4.9s** | cycle 1 done, fixing | `review/screenshots/00/` |
+| 01 what-is-a-repository | yes | yes | drafting | | | |
+| 02 your-first-api-call | yes | yes | yes | **clean, 5s, no token** | in review | `review/screenshots/02/` |
+| 03 commits-through-the-api | yes | yes | drafting | | | |
+| 04 the-repository-object | yes | yes | drafting | | | |
+| 05 pull-requests-and-issues | yes | yes | drafting | | | |
+| 06 cloning-and-reading-history | yes | researching | | | | |
+| 07 from-log-to-table | yes | researching | | | | |
+| 08 the-filtering-funnel | yes | n/a | | | | |
+| 09 people-cleaning-and-core | yes | researching | | | | |
+| 10 join-leave-and-quadrants | yes | n/a | | | | |
+| 11 mann-whitney-and-effect-sizes | yes | researching | | | | |
+| 12 scott-knott | yes | researching | | | | |
+| 13 time-series-and-softdtw | yes | researching | | | | |
+| 14 redo-rq1-and-rq2 | yes | n/a | | | | |
+
+## The analysis code is already done and verified
+
+Five one-click scripts exist, run, and reproduce published numbers. These are
+the parts I was least sure would work, and they all landed.
+
+| Script | Verified against |
+|---|---|
+| `scripts/filter_projects.py` | reproduces the study's own filtered OSS file **project for project, 90 of 90**; OSS4SG differs by one repository |
+| `scripts/join_leave.py` | OSS4SG sticky 63.2% against published 63.4%, Stable 59.7% against 60% |
+| `scripts/stats_tests.py` | Cliff's delta **verified exact against brute force**; three popularity rows of Table 3 reproduce on significance and effect size |
+| `scripts/core_contributors.py` | recomputed core flag agrees with the study's own on 93.6% of 44,286 commits |
+| `scripts/collect_github_data.py` | runs offline from cache with no token, degrades with one line |
+
+Scott-Knott, run separately, **reproduces all six of the paper's cluster
+assignments exactly**. That is the cleanest replication in the build.
 
 ## What changed about the data while you slept
 

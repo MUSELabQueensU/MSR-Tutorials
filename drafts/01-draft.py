@@ -46,9 +46,8 @@ It returns two things: the parsed JSON, and the word `cache` or `network` so you
 which one you got. Passing `token=None` is what keeps this notebook offline, and it is why no
 credential appears anywhere in this file.
 
-The cache holds twelve files. Their names are the API paths with the slashes turned into
-underscores, which is worth a glance because it tells you exactly which request produced each
-one.
+The cache holds twelve files. Each name is the API path with the slashes replaced by `_`,
+which is worth a glance because it tells you exactly which request produced each file.
 
 #%% code
 cache = Path("../data/cache")
@@ -160,10 +159,10 @@ and the parent links are the ones that mean something.
 ## Branch and HEAD
 
 A branch is "a line of development", and its tip "is referenced by a branch head, which moves
-forward as additional development is done" [2]. Pro Git says the same thing in the form worth
-memorising: "A branch in Git is simply a lightweight movable pointer to one of these commits",
-and it is cheap to make because it is "a simple file that contains the 40 character SHA-1
-checksum of the commit it points to" [4].
+forward as additional development is done" [2]. Pro Git puts it in the form worth memorising:
+a branch is "a lightweight movable pointer to one of these commits", cheap to make because it
+is "a simple file that contains the 40 character SHA-1 checksum of the commit it points to"
+[4].
 
 HEAD is one more step of indirection. It is "the current branch" [2], a pointer at a pointer.
 Pro Git: "How does Git know what branch you're currently on? It keeps a special pointer called
@@ -384,10 +383,10 @@ alternatives [6]. Ask that model for version 3 of file A and it has to walk back
 and replay.
 
 The right panel is git. Every commit names all three files. The word "link" in the caption is
-Pro Git's own hedge and it is doing real work: "if files have not changed, Git doesn't store
-the file again, just a link to the previous identical file it has already stored" [6]. Git is
-not wasteful, it is only conceptually complete. What a commit *means* is the whole tree, even
-where what it *costs* is one pointer.
+Pro Git's own hedge and it is doing real work: where a file has not changed, git stores "a
+link to the previous identical file it has already stored" rather than the file again [6].
+Git is not wasteful, it is only conceptually complete. What a commit *means* is the whole
+tree, even where what it *costs* is one pointer.
 
 ### If you see this
 
@@ -539,11 +538,11 @@ dependency bumps filed by robots and one is a human being who could not get help
 
 ## Stars, watchers and subscribers
 
-Starring is GitHub's bookmark. The documentation gives it two purposes, finding a repository
-again later and showing "appreciation to the repository maintainer" [13]. Watching is
-GitHub's notification subscription: unwatch a repository and "you unsubscribe from future
-updates from that repository unless you participate in a conversation or are @mentioned" [14].
-Different actions, different buttons, both on the page in your other window.
+Starring is GitHub's bookmark. The announcement that introduced it called stars "a new way to
+keep track of repositories that you find interesting" [16]. Watching is GitHub's notification
+subscription: unwatch a repository and "you unsubscribe from future updates from that
+repository unless you participate in a conversation or are @mentioned" [13]. Different
+actions, different buttons, both on the page in your other window.
 
 little-window has 39 stars. Predict its subscriber count before you run the next cell, and
 predict whether `watchers_count` counts the starrers or the subscribers.
@@ -562,16 +561,16 @@ is the bare `watchers` field. The number of people actually subscribed to notifi
 GitHub says so itself, on a documentation page nobody finds by accident: "In responses from
 the REST API, `subscribers_count` corresponds to the number of watchers, whereas `watchers`,
 `watchers_count`, and `stargazers_count` correspond to the number of users that have starred a
-repository" [15]. The reference page for the endpoint that serves these fields describes none
-of them [16].
+repository" [14]. The reference page for the endpoint that serves these fields describes none
+of them [15].
 
-The history is short and explains everything. In August 2012 GitHub split one button into two:
-"Stars are a new way to keep track of repositories that you find interesting. Any repositories
-you were previously watching can now be found on your stars page" [17]. A GitHub engineer
-wrote up the consequence a month later: "This works well on GitHub.com, but poses a problem
-for the GitHub API" [18]. The plan was to keep the old field name pointing at star data for
-backward compatibility and retire it in later phases. Those phases were cancelled in 2013 and
-the name has meant the wrong thing ever since.
+The history is short and explains everything. In August 2012 GitHub split one button into two,
+and told existing users where their old data had gone: "Any repositories you were previously
+watching can now be found on your stars page" [16]. A GitHub engineer wrote up the consequence
+a month later: "This works well on GitHub.com, but poses a problem for the GitHub API" [17].
+The plan was to keep the old field name pointing at star data for backward compatibility and
+retire it in later phases. Those phases were cancelled in 2013 and the name has meant the
+wrong thing ever since.
 
 Four repositories are cached here, so this is checkable rather than believable. Two of them,
 `oppia/oppia` and `philc/vimium`, are the pair the paper puts side by side as its OSS4SG and
@@ -657,7 +656,7 @@ mismatches = [n for n, r in repos.items() if r["watchers_count"] != r["stargazer
 
 Four repositories is not a proof, and the honest claim is narrower than the rule: the alias
 held on every repository this notebook could check. GitHub's documentation states it as
-policy [15], which is the stronger evidence; the four rows are what makes it yours.
+policy [14], which is the stronger evidence; the four rows are what makes it yours.
 
 </details>
 
@@ -729,20 +728,17 @@ https://docs.github.com/en/pull-requests/reference/pull-requests
 [12] GitHub Docs, "About issues." [Online]. Available:
 https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issues
 
-[13] GitHub Docs, "Saving repositories with stars." [Online]. Available:
-https://docs.github.com/en/get-started/exploring-projects-on-github/saving-repositories-with-stars
-
-[14] GitHub Docs, "Managing your subscriptions." [Online]. Available:
+[13] GitHub Docs, "Managing your subscriptions." [Online]. Available:
 https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-subscriptions-for-activity-on-github/managing-your-subscriptions
 
-[15] GitHub Docs, "Watching versus starring," *REST API: Watching*. [Online]. Available:
+[14] GitHub Docs, "Watching versus starring," *REST API: Watching*. [Online]. Available:
 https://docs.github.com/en/rest/activity/watching#watching-versus-starring
 
-[16] GitHub Docs, "Get a repository," *REST API: Repositories*. [Online]. Available:
+[15] GitHub Docs, "Get a repository," *REST API: Repositories*. [Online]. Available:
 https://docs.github.com/en/rest/repos/repos#get-a-repository
 
-[17] K. Neath, "Notifications & Stars," GitHub Blog, Aug. 6, 2012. [Online]. Available:
+[16] K. Neath, "Notifications & Stars," GitHub Blog, Aug. 6, 2012. [Online]. Available:
 https://github.blog/2012-08-06-notifications-stars/
 
-[18] R. Olson, "Watcher API," GitHub Developer Changes, Sep. 5, 2012. [Online]. Available:
+[17] R. Olson, "Watcher API," GitHub Developer Changes, Sep. 5, 2012. [Online]. Available:
 https://developer.github.com/changes/2012-09-05-watcher-api/

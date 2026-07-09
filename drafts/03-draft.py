@@ -151,8 +151,9 @@ entirely: "In REST, the global node ID field is named `node_id`. In GraphQL, it'
 field on the node interface" [10]. Carry that string into a GraphQL query and you get the
 same commit back.
 
-Ten more fields sit inside `commit`. These are git's own, written into the repository by
-the `git commit` that created them, and read back by GitHub without modification. `tree`
+Ten more rows cover what sits under `commit`: its own seven keys, plus the three
+sub-fields of `commit.author`. These are git's fields, written into the repository by the
+`git commit` that created them, and read back by GitHub without modification. `tree`
 points at the snapshot of the whole file structure at this commit, which is a different
 object in a different API.
 
@@ -276,8 +277,8 @@ fields
 
 #%% md
 One slice of that table is worth pulling out on its own, because it is the one that breaks
-code. Ten of the forty six fields can legitimately be absent or null, and the two you will
-meet first are the two `author` fields.
+code. A third of the forty six fields can legitimately be absent or null, and the two you
+will meet first are the two `author` fields.
 
 #%% code
 maybe_missing = fields[~fields["nullable"].str.startswith(("no", "see", "set", "present"))]
@@ -376,6 +377,10 @@ identity = pd.DataFrame(identity_rows(little_window, "little-window")
 
 print(identity.shape)
 
+#%% md
+Sixty rows, one per cached commit, four columns. Collapsing it to the distinct rows turns
+60 commits into however many identities they actually represent. Expect fewer than ten.
+
 #%% code
 identity.drop_duplicates()
 
@@ -383,10 +388,10 @@ identity.drop_duplicates()
 Seven distinct identities across 60 commits, and read the columns against each other
 before moving on.
 
-Row four is the one to sit with. `Sophie Hebdidge` and `sophieheb` are two different
-strings in `commit.author.name`, they share one email address, and GitHub resolves both to
-the same `author.login`. One human, two git identities, because two machines had two
-different `git config user.name` values.
+The `Sophie Hebdidge` row is the one to sit with. `Sophie Hebdidge` and `sophieheb` are
+two different strings in `commit.author.name`, they share one email address, and GitHub
+resolves both to the same `author.login`. One human, two git identities, because two
+machines had two different `git config user.name` values.
 
 That is the entire problem the paper's Section 4.2.1 has to solve. It evaluates three
 identity-resolution methods, email-based matching, username and email normalisation, and a

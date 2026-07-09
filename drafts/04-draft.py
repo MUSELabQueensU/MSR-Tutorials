@@ -75,8 +75,9 @@ print(f"{len(little_window)} keys")
 print(sorted(little_window)[:12])
 
 #%% md
-Eighty seven keys for `little-window`. Now compare all four repositories, taking the keys
-they share and the keys they do not.
+Eighty seven keys for `little-window`. The next two cells compare all four repositories: the
+first takes the keys they share and the keys they do not, the second reads one of the
+contested keys the safe way.
 
 #%% code
 repos = ["chaynHQ/little-window", "oppia/oppia", "philc/vimium", "OpenRefine/OpenRefine"]
@@ -89,15 +90,20 @@ for name, payload in payloads.items():
     print(f"{name:<24} {len(payload)} keys, missing {sorted(anywhere - set(payload))}")
 print(f"\n{len(everywhere)} keys present on all four, {len(anywhere)} across the union")
 
+#%% code
+for name, payload in payloads.items():
+    org = payload.get("organization")
+    print(f"{name:<24} owner type {payload['owner']['type']:<12} organization {org and org['login']}")
+
 #%% md
 `philc/vimium` carries 85 keys and the other three carry 87. The two it lacks are
-`organization` and `custom_properties`, and the reason is that `philc` is a person and the
-other three owners are organisations. The response shape follows the account type.
+`organization` and `custom_properties`, and the reason is on the second line of output:
+`philc` is a User and the other three owners are Organizations. The response shape follows
+the account type.
 
-This matters for code that reads a field by subscripting. `payload["organization"]` works
-on three of these four repositories and raises `KeyError` on the fourth, so a collector that
-runs over hundreds of projects should reach for `payload.get("organization")` and handle the
-`None`.
+This matters for code that reads a field by subscripting. `payload["organization"]` works on
+three of these four repositories and raises `KeyError` on the fourth, which is why the cell
+above uses `payload.get("organization")` and lets it come back `None`.
 
 ## Predict before you run
 
@@ -146,10 +152,11 @@ watch
 
 #%% md
 Star count and both watcher fields agree on every row: 39, 6747, 26712, 11925. The
-subscriber counts are 1, 246, 271 and 448, which is between one fortieth and one
-twenty-sixth of the star count in each case. A metric built on `watchers_count` would be
-star count reported twice under two headings, and the correlation between the two columns
-would be exactly 1 by construction.
+subscriber counts are 1, 246, 271 and 448. Dividing one column by the other gives 39.0,
+27.4, 98.6 and 26.6, so the two quantities are not even close to proportional [derived from
+the eight numbers above]. A metric built on `watchers_count` would be star count reported
+twice under two headings, and the correlation between those two columns would be exactly 1
+by construction.
 
 Table 3 of the paper reports Star Count, Subscriber Count and Fork Count under Popularity
 [1]. Subscriber Count is the field that is genuinely distinct from stars, so that choice is
@@ -160,9 +167,9 @@ organisation's repositories in bulk.
 
 ### Exercise 1
 
-Assert what you have just seen, on all four repositories at once. Fill in the two
-conditions: every repository has `watchers_count` equal to `stargazers_count`, and no
-repository has `subscribers_count` equal to `stargazers_count`.
+Assert what the four responses showed, all at once. Two conditions: every repository has
+`watchers_count` equal to `stargazers_count`, and no repository has `subscribers_count`
+equal to `stargazers_count`.
 
 #%% code
 mirrors_stars = all(p["watchers_count"] == p["stargazers_count"] for p in payloads.values())
@@ -260,7 +267,7 @@ of 50 items, not the repository's whole history, so 8 is a ceiling rather than a
 measurement.
 
 Reading `open_issues_count` as "open issues" would overstate this project's issue count by
-at least a factor of seven. Table 3 reports Open Issue Count and Open PR Count as separate
+a factor of at least 6.9 [derived: 55 divided by 8]. Table 3 reports Open Issue Count and Open PR Count as separate
 metrics [1], which is only possible if the two populations were separated before counting.
 
 ### Exercise 2
@@ -312,10 +319,18 @@ dates = pd.DataFrame(
 )
 dates
 
+#%% code
+gap = pd.to_datetime(dates["updated_at"], format="ISO8601", utc=True) - pd.to_datetime(
+    dates["pushed_at"], format="ISO8601", utc=True
+)
+for name, days in zip(dates["repo"], gap.dt.total_seconds() / 86400):
+    print(f"{name:<24} updated_at is {days:>7.2f} days after pushed_at")
+
 #%% md
-`little-window` was last pushed on 2023-06-21 and last updated on 2025-10-04. That is a gap
-of 837 days between the last commit and the last change to the repository object, on a
-project that is archived and therefore accepts no further commits at all.
+`little-window` was last pushed on 2023-06-21 and last updated on 2025-10-04, a gap of 836.93
+days between the last commit and the last change to the repository object, on a project that
+is archived and therefore accepts no further commits at all. The other three gaps are 0.00,
+2.25 and 0.93 days.
 
 GitHub's search documentation is the clearest official statement of the difference: "to find
 out when a repository was last updated, you'll want to use the `pushed` qualifier. The
@@ -490,8 +505,9 @@ readability_and_size = [
 ]
 
 #%% md
-Assemble the three lists into one DataFrame. Expect 23 rows and 5 columns, and the first row
-to read Popularity, Star Count, repository object.
+Assemble the three lists into one DataFrame, look at it, then count the three answers.
+Expect 23 rows and 5 columns, and the first row to read Popularity, Star Count, repository
+object.
 
 #%% code
 table3 = pd.DataFrame(
@@ -504,9 +520,6 @@ has_columns(table3, ["cluster", "metric", "where", "endpoint", "field"], "Every 
 
 #%% code
 table3
-
-#%% md
-Now count the three answers.
 
 #%% code
 print(table3["where"].value_counts().to_string())
@@ -527,8 +540,8 @@ from the collection side it is a list of separate machines that all have to work
 
 ### Exercise 4
 
-Assert the split you have just printed, so that a future edit to the mapping cannot change
-it silently.
+Assert the split you printed, so that a future edit to the mapping cannot change it
+silently.
 
 #%% code
 counts = table3["where"].value_counts().to_dict()
@@ -563,11 +576,13 @@ tell a merged pull request from a rejected one when `state` says `closed` for bo
 with `scripts/collect_github_data.py`, which runs the four calls this notebook made by hand
 over any list of repositories.
 
-Write down one thing before you move on. Of the 23 metrics, the nine that need a clone are
-also the nine the paper found least significant, with every Project Size and Readability
-p-value above 0.07 except Repository Size [1]. Whether that is a fact about software or a
-fact about measurement is not settled by Table 3, and it is the kind of question worth
-arriving at notebook 11 already holding.
+Write down one thing before you move on. Eight of the nine metrics that need a clone are
+also the paper's least significant results, with p-values of 0.98, 0.60, 0.57, 0.34, 0.31,
+0.19, 0.17 and 0.07 against a Bonferroni-corrected threshold of 0.0022 [1]. The ninth,
+Core Contributor Count, is significant at 0.00 and is the pivot of the paper's second
+research question. The expensive half of the collection produced one strong result and eight
+null ones, which is a fact about this study rather than about cloning, and the kind of
+question worth arriving at notebook 11 already holding.
 
 #%% md
 ## References
