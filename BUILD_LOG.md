@@ -593,3 +593,31 @@ So either the Project Size block is not normalised, or the reported values are
 not the ones the text describes. Two lines of the same paper disagree.
 Notebook 11 states both and does not reconcile them.
 
+### 2026-07-27 — Notebook 02 first pass
+
+Built from the writer's draft: 48 cells, 32 markdown, 16 code. Executed from a
+fresh kernel **with `.env` renamed away**, so no token and no live API:
+**clean, exit 0, 5 seconds**. The cached-response path works, which was the
+single riskiest requirement in Module B.
+
+Lint returned one problem: markdown is 67% of cells against the contract's 40
+to 50. Structural analysis shows 15 markdown cells sit directly beside another
+markdown cell, so merging the ones that are genuinely a single idea split in
+two would land near 50% without cutting a word. The reviewer is producing the
+merge list, with exercise and reference cells excluded from merging.
+
+Screenshots: 8 tiles, `review/screenshots/02/`, page height 11,986px.
+
+All 15 specs are now written, `specs/00` through `specs/14`.
+
+Five one-click scripts exist and run: `filter_projects.py`,
+`core_contributors.py`, `stats_tests.py`, `join_leave.py`,
+`collect_github_data.py`.
+
+`scripts/join_leave.py` verified against the published quadrant figures:
+OSS4SG Stable 59.7% against 60%, sticky 63.2% against 63.4%, OSS Unstable
+71.2% against 74%, magnetic 74.0% against 75.4%. Running it with
+`--thresholds per-category`, which is what the paper's method sentence
+describes, gives 50.7% and 49.3% and reproduces nothing. X18 confirmed a
+second time from a different entry point.
+
