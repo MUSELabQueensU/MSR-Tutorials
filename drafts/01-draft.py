@@ -53,7 +53,7 @@ which is worth a glance because it tells you exactly which request produced each
 cache = Path("../data/cache")
 
 for path in sorted(cache.glob("*.json")):
-    print(f"  {path.name:<64} {path.stat().st_size / 1000:>7.0f} kB")
+    print(f"  {path.stat().st_size / 1000:>7.0f} kB   {path.name}")
 
 #%% code
 repo, source = get("/repos/chaynHQ/little-window", token=None)
@@ -64,7 +64,7 @@ print(f"{len(repo)} top level fields in one repository object")
 #%% md
 ## Which of these does git know about
 
-87 fields. Git would recognise three of them.
+87 fields, and almost every one of them belongs to GitHub rather than to git.
 
 Git is a program that runs on your machine and manages a directory of files and their
 history. GitHub is a company that stores copies of git repositories on its servers and wraps
@@ -93,12 +93,14 @@ That is the sentence to carry into the rest of the series. When notebook 04 star
 counts out of the API, it is pulling GitHub's bookkeeping, not git's history, and the two have
 different failure modes.
 
-Now the top of the page you have open in the other window. Expect JavaScript, 7,110 KB, an MIT
+#%% md
+Now the top of the page you have open in the other window. The identity block GitHub prints
+under the repository name comes from these fields. Expect JavaScript, 7,110 KB, an MIT
 licence, created in January 2018, last pushed in June 2023, and archived.
 
 #%% code
 print(repo["full_name"])
-print(repo["description"][:88], "...")
+print(repo["description"][:88].rstrip() + " ...")
 print()
 print(f"language     {repo['language']}")
 print(f"size         {repo['size']:,} KB")
@@ -117,6 +119,7 @@ list you are about to load will look the same next year, and so will the screens
 head. The cost is honest and worth stating: there are no releases here, no tags, no running
 GitHub Actions, and the answer to "is this project still active" is no.
 
+#%% md
 ## A commit
 
 Git's own glossary defines a commit twice over. As a noun, "a single point in the Git
@@ -261,6 +264,7 @@ The two boxes above the chain are the whole of branching. `master` is a file hol
 `HEAD` is a file holding the word `master`. Make a commit and `master` moves one step right;
 nothing else in the picture changes.
 
+#%% md
 ### Exercise 1
 
 A merge commit is what git records when two lines of development come back together: "a
@@ -363,6 +367,7 @@ for j, x in enumerate(cols):
 
 left.text(0.5, 0.2, "each version is stored as changes against a base version", fontsize=9, color=MUTED)
 finish(left, title="Delta storage keeps the changes")
+fig2
 
 #%% code
 for j, x in enumerate(cols):
@@ -536,6 +541,7 @@ This is the kind of row that makes issue counts hard to interpret. `open_issues_
 55, which sounds like a maintenance backlog. Forty-six of the open items on this page are
 dependency bumps filed by robots and one is a human being who could not get help.
 
+#%% md
 ## Stars, watchers and subscribers
 
 Starring is GitHub's bookmark. The announcement that introduced it called stars "a new way to

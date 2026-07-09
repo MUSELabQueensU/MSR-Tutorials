@@ -5,7 +5,7 @@ One call, `GET /repos/{owner}/{repo}`, returns everything GitHub is willing to s
 repository in a single response. Eighty seven keys for `oppia/oppia`. Three of the paper's
 23 metrics come straight off it and a fourth needs one division.
 
-By the end of this notebook you will have built the rest of that answer: a table with one
+This notebook builds the rest of that answer: a table with one
 row per metric in Table 3 of the paper [1], naming the endpoint and the field that supplies
 it, or saying plainly that no endpoint does and a clone is required. That table is a
 data-collection plan, and it is the thing a methods section usually leaves out.

@@ -17,10 +17,10 @@ question notebook 03 set up: why does the paper clone instead of using the API?
 
 The commit list endpoint returns no `stats`. Only the single-commit endpoint
 does, so churn costs one request per commit. The paper covers more than three
-million commits. At 5,000 requests an hour that is over twenty-five years of
-continuous polling. A shallow clone of one repository takes seconds.
+million commits. At 5,000 requests an hour that is 600 hours, 25 days of
+continuous polling, against a shallow clone that takes seconds.
 
-The learner computes the years themselves before the answer is stated.
+The learner computes it themselves before the answer is stated.
 
 ## New concepts, maximum five
 
@@ -56,9 +56,9 @@ This is the single most practical thing in the notebook.
 
 ## Exercises, minimum three
 
-1. Compute the years of API polling needed for three million commits at 5,000
-   per hour and assert the order of magnitude. Failure message names the
-   arithmetic.
+1. Compute the hours of API polling needed for three million commits at 5,000
+   per hour and assert 600. Failure message names the arithmetic and warns
+   that the natural unit here is days, not years.
 2. Run `git log` with a format string and assert the field count per record.
    Failure message points at the separator.
 3. Find a commit whose message contains a newline and assert a naive

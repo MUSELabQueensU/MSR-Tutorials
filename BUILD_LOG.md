@@ -621,3 +621,25 @@ OSS4SG Stable 59.7% against 60%, sticky 63.2% against 63.4%, OSS Unstable
 describes, gives 50.7% and 49.3% and reproduces nothing. X18 confirmed a
 second time from a different entry point.
 
+### 2026-07-27 — I got an arithmetic fact wrong and a drafter caught it
+
+`specs/03-spec.md` and `specs/06-spec.md` both said that fetching churn for
+three million commits at 5,000 requests an hour would take "over twenty-five
+years". The drafting agent for notebook 03 refused the figure and recomputed:
+3,000,000 / 5,000 = 600 hours = **25.0 days**. The number 25 was right and the
+unit was wrong by a factor of 365.
+
+I verified it myself and the drafter is correct. Both specs corrected, and
+notebook 03 already carries the right figure because the drafter would not
+write a number it had not checked.
+
+This is the writer brief's truth rule working in the direction I did not
+anticipate: it caught the manager, not the writer.
+
+Separately, the same agent reported that `paper.txt` "does not exist anywhere
+on this drive". It does, at `/Volumes/T7/OSS4SG ICSE New Experements/paper.txt`,
+77,478 bytes, confirmed again this session. The agent's filesystem search
+failed, most likely on the spaces in the directory name. No harm done: its
+paper quotes came through `research/03-research.md`, which carries them
+verbatim with line references. Noting it so the same false negative is not
+trusted later.

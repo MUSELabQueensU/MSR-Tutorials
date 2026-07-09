@@ -303,7 +303,6 @@ you are, 403 means it knows and refuses anyway, so retrying a 403 with better cr
 achieves nothing [11]. And 403 against 429, which is the whole of the rate-limit section
 below.
 
-#%% md
 ## Predict: what does a 404 do to your program
 
 `requests` gives you two ways to react to a bad status, and the default catches people out.

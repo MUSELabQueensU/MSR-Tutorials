@@ -41,9 +41,9 @@ Both cached in `data/cache/`.
 
 That asymmetry is the paper's whole reason for cloning. Churn from the API
 costs one request per commit; the study covers more than three million
-commits. At 5,000 requests an hour that is over twenty-five years. The
-notebook computes that number rather than asserting it, and it is the bridge
-into notebook 06.
+commits. At 5,000 requests an hour that is 600 hours, 25 days of continuous
+polling, against a clone that takes seconds. The notebook computes that number
+rather than asserting it, and it is the bridge into notebook 06.
 
 ## Field table
 
