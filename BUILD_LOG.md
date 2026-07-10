@@ -715,3 +715,42 @@ which the paper cites for the 80/20 core rule, defines core developers purely
 by cumulative commit share with no "top 20%" clause. If that holds, the paper's
 top-20% phrasing (X05) is not supported by the source it cites for it.
 
+### 2026-07-27 — A critical defect I introduced, found by the notebook 02 reviewer
+
+**`data/cache/` was in `.gitignore` from the first commit.** Zero cache files
+were tracked. Every notebook in Module B promises the learner it runs from
+cached responses with no token, and on a fresh clone that promise was false:
+the cache directory would not exist, `get()` would fall through to the
+network, and with the network down the notebook would raise on its first API
+cell.
+
+The brief says it plainly, section 8: cache every response the lessons need
+"keyed by endpoint, **committed**, so the whole series runs with the network
+unplugged." I wrote the `.gitignore` in the first five minutes of the build
+and never re-read that line against it.
+
+Fixed. `data/cache/` is no longer ignored and all 12 response files are now
+tracked, 4.1 MB. `data/cache/repos/` stays ignored, since cloned repositories
+are working files rather than lesson data. The whole tracked repository is
+64 MB.
+
+The reviewer proved the failure rather than asserting it, by repointing
+`CACHE_DIR` at an empty directory and running the notebook two ways: with the
+network up it silently spent 4 of the learner's 60 anonymous requests, and
+with the network blocked it raised at the first uncaught API cell. That is the
+kind of check I asked for and did not run myself.
+
+Two more blocking findings from the same review, both real:
+
+- **All three of notebook 02's assertions are inside `if response is not None:`
+  branches, so a no-token run executes none of them.** The notebook passes its
+  own definition of done by asserting nothing. At least one exercise has to
+  take a cache-backed subject so it always fires.
+- **All three exercise cells ship with the answer already written in**, and
+  the `<details>` solution repeats the line visible three cells above. Nothing
+  is blanked. The learner runs a cell that already works.
+
+Also corrected by the reviewer: the notebook says a repository response has 85
+keys. Unauthenticated it has 84. The extra key is `permissions`, and the
+learner this notebook is written for is the unauthenticated one.
+

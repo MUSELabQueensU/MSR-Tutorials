@@ -1,9 +1,12 @@
 .env
 ._*
 .DS_Store
-data/cache/
 .ipynb_checkpoints/
 __pycache__/
 *.pyc
 .venv/
 review/html/
+
+# Cloned repositories are working files, not lesson data. The cached API
+# responses under data/cache/*.json ARE committed, so the series runs offline.
+data/cache/repos/

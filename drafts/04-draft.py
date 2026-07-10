@@ -355,12 +355,12 @@ The two orders disagree at the top. `oppia/oppia` pushed most recently, at 10:10
 been pushed two days earlier. Rank these four on development activity using `updated_at` and
 you put the wrong project first.
 
-The paper's fifth inclusion criterion removes projects not "updated at least once in the
-last year", which took out 81 projects, 56 OSS4SG and 25 OSS [1]. The word "updated" in that
-sentence has to mean `pushed_at`, because a project whose description was edited last month
-has not been developed. Notebook 08 rebuilds that filter against the study's own code, where
-the field is called `lastContribution`, and the gap between the two readings is worth
-carrying there in writing.
+One of the paper's five inclusion criteria removes projects not "updated at least once in
+the last year", and Table 1 records it taking out 81 projects, 56 OSS4SG and 25 OSS [1]. The
+word "updated" in that sentence has to mean `pushed_at`, because a project whose description
+was edited last month has not been developed. The shipped project tables do not settle it
+either way: they carry a `lastContribution` column and no `pushed_at`. Notebook 08 rebuilds
+the filter and that ambiguity is worth carrying there in writing.
 
 ### Exercise 3
 
@@ -444,12 +444,14 @@ itself.
 
 ## Mapping Table 3 onto the API
 
-Twenty three metrics, five clusters, one row each. For every metric the question is the
+Twenty three metrics, five sections, one row each. For every metric the question is the
 same: which endpoint returns it, and which field on that response carries it. Three answers
 are possible. The repository object you already have. A different endpoint, meaning another
 call and possibly many pages. Or nothing GitHub serves, meaning a clone.
 
-The metric names and their clusters are transcribed from Table 3 of the paper [1]. The
+The metric names and the five section headings are transcribed from Table 3 of the paper
+[1], which also carries a separate ID column recording which metrics correlate with each
+other. That column is a different idea and notebook 11 uses it. The
 sources come from the GitHub REST documentation [9] and its OpenAPI description [8].
 
 #%% code
@@ -512,11 +514,11 @@ object.
 #%% code
 table3 = pd.DataFrame(
     popularity_and_community + contributions + readability_and_size,
-    columns=["cluster", "metric", "where", "endpoint", "field"],
+    columns=["section", "metric", "where", "endpoint", "field"],
 )
 
-shape_is(table3, 23, 5, "Table 3 of the paper has 23 metric rows across five clusters.")
-has_columns(table3, ["cluster", "metric", "where", "endpoint", "field"], "Every row names an endpoint and a field.")
+shape_is(table3, 23, 5, "Table 3 of the paper has 23 metric rows across five sections.")
+has_columns(table3, ["section", "metric", "where", "endpoint", "field"], "Every row names an endpoint and a field.")
 
 #%% code
 table3
@@ -524,19 +526,22 @@ table3
 #%% code
 print(table3["where"].value_counts().to_string())
 print()
-print(table3["cluster"].value_counts().to_string())
+print(table3["section"].value_counts().to_string())
 
 #%% md
-Four metrics of 23 come off the repository object you loaded in the third cell of this
+Four metrics of 23 come off the repository object you loaded at the top of this
 notebook. Ten need a different endpoint, most of them paginated across every pull request or
 every commit a project ever had. Nine need the source code on disk, which the paper obtains
 by cloning, and which notebooks 06 and 07 build.
 
 That ratio is the finding of this notebook. "Get the repository" is 17 percent of the
-collection work behind Table 3 [derived: 4 of 23], and the metrics that carry the paper's
-most-cited comparisons, Commit Count and Closed PR Count and Repository Size, are spread
-across all three categories. A metrics table in a paper looks like a list of results. Read
-from the collection side it is a list of separate machines that all have to work.
+collection work behind Table 3 [derived: 4 of 23], and the categories cut across the paper's
+results rather than lining up with them: the three metrics with a large effect size, Star
+Count and Subscriber Count and Fork Count, all come off the repository object, while the two
+with a medium one, Core Contributor Count and Commit Count, need a clone or a walk through
+every commit [1]. A metrics table in a paper looks like a
+list of results. Read from the collection side it is a list of separate machines that all
+have to work.
 
 ### Exercise 4
 
@@ -570,19 +575,19 @@ fourth category, which comparing three integers would not.
 
 ## Where this goes
 
-Notebook 05 takes the ten "another endpoint" rows that concern pull requests and issues and
+Notebook 05 takes the six "another endpoint" rows that concern pull requests and issues and
 turns them into working counts, starting with the question this notebook left open: how you
 tell a merged pull request from a rejected one when `state` says `closed` for both. It ends
-with `scripts/collect_github_data.py`, which runs the four calls this notebook made by hand
-over any list of repositories.
+with `scripts/collect_github_data.py`, which runs the repository, commits, pull request and
+issue calls over any list of repositories.
 
-Write down one thing before you move on. Eight of the nine metrics that need a clone are
-also the paper's least significant results, with p-values of 0.98, 0.60, 0.57, 0.34, 0.31,
-0.19, 0.17 and 0.07 against a Bonferroni-corrected threshold of 0.0022 [1]. The ninth,
-Core Contributor Count, is significant at 0.00 and is the pivot of the paper's second
-research question. The expensive half of the collection produced one strong result and eight
-null ones, which is a fact about this study rather than about cloning, and the kind of
-question worth arriving at notebook 11 already holding.
+Write down one thing before you move on. Eight of the nine metrics that need a clone report
+p-values of 0.98, 0.60, 0.57, 0.34, 0.31, 0.19, 0.17 and 0.07, none of them near the
+Bonferroni-corrected threshold of 0.0022 the paper sets for 23 comparisons [1]. The ninth,
+Core Contributor Count, reports 0.00 and is the metric Table 4 of the paper is built on. The
+most expensive part of the collection produced one strong result and eight null ones, which
+is a fact about this study rather than about cloning, and the kind of question worth arriving
+at notebook 11 already holding.
 
 #%% md
 ## References

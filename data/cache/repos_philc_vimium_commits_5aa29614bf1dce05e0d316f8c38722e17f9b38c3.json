@@ -1,0 +1,113 @@
+{
+ "sha": "5aa29614bf1dce05e0d316f8c38722e17f9b38c3",
+ "node_id": "C_kwDOAATDxtoAKDVhYTI5NjE0YmYxZGNlMDVlMGQzMTZmOGMzODcyMmUxN2Y5YjM4YzM",
+ "commit": {
+  "author": {
+   "name": "Phil Crosby",
+   "email": "phil.crosby@gmail.com",
+   "date": "2026-07-25T04:38:33Z"
+  },
+  "committer": {
+   "name": "Phil Crosby",
+   "email": "phil.crosby@gmail.com",
+   "date": "2026-07-25T04:39:03Z"
+  },
+  "message": "Fix lint errors",
+  "tree": {
+   "sha": "f5cee59676e4357eb7adbfc31726230b5a9eb23a",
+   "url": "https://api.github.com/repos/philc/vimium/git/trees/f5cee59676e4357eb7adbfc31726230b5a9eb23a"
+  },
+  "url": "https://api.github.com/repos/philc/vimium/git/commits/5aa29614bf1dce05e0d316f8c38722e17f9b38c3",
+  "comment_count": 0,
+  "verification": {
+   "verified": false,
+   "reason": "unsigned",
+   "signature": null,
+   "payload": null,
+   "verified_at": null
+  }
+ },
+ "url": "https://api.github.com/repos/philc/vimium/commits/5aa29614bf1dce05e0d316f8c38722e17f9b38c3",
+ "html_url": "https://github.com/philc/vimium/commit/5aa29614bf1dce05e0d316f8c38722e17f9b38c3",
+ "comments_url": "https://api.github.com/repos/philc/vimium/commits/5aa29614bf1dce05e0d316f8c38722e17f9b38c3/comments",
+ "author": {
+  "login": "philc",
+  "id": 8598,
+  "node_id": "MDQ6VXNlcjg1OTg=",
+  "avatar_url": "https://avatars.githubusercontent.com/u/8598?v=4",
+  "gravatar_id": "",
+  "url": "https://api.github.com/users/philc",
+  "html_url": "https://github.com/philc",
+  "followers_url": "https://api.github.com/users/philc/followers",
+  "following_url": "https://api.github.com/users/philc/following{/other_user}",
+  "gists_url": "https://api.github.com/users/philc/gists{/gist_id}",
+  "starred_url": "https://api.github.com/users/philc/starred{/owner}{/repo}",
+  "subscriptions_url": "https://api.github.com/users/philc/subscriptions",
+  "organizations_url": "https://api.github.com/users/philc/orgs",
+  "repos_url": "https://api.github.com/users/philc/repos",
+  "events_url": "https://api.github.com/users/philc/events{/privacy}",
+  "received_events_url": "https://api.github.com/users/philc/received_events",
+  "type": "User",
+  "user_view_type": "public",
+  "site_admin": false
+ },
+ "committer": {
+  "login": "philc",
+  "id": 8598,
+  "node_id": "MDQ6VXNlcjg1OTg=",
+  "avatar_url": "https://avatars.githubusercontent.com/u/8598?v=4",
+  "gravatar_id": "",
+  "url": "https://api.github.com/users/philc",
+  "html_url": "https://github.com/philc",
+  "followers_url": "https://api.github.com/users/philc/followers",
+  "following_url": "https://api.github.com/users/philc/following{/other_user}",
+  "gists_url": "https://api.github.com/users/philc/gists{/gist_id}",
+  "starred_url": "https://api.github.com/users/philc/starred{/owner}{/repo}",
+  "subscriptions_url": "https://api.github.com/users/philc/subscriptions",
+  "organizations_url": "https://api.github.com/users/philc/orgs",
+  "repos_url": "https://api.github.com/users/philc/repos",
+  "events_url": "https://api.github.com/users/philc/events{/privacy}",
+  "received_events_url": "https://api.github.com/users/philc/received_events",
+  "type": "User",
+  "user_view_type": "public",
+  "site_admin": false
+ },
+ "parents": [
+  {
+   "sha": "2cca9fab58093f3a4e8e25196a1de36e5f34aaad",
+   "url": "https://api.github.com/repos/philc/vimium/commits/2cca9fab58093f3a4e8e25196a1de36e5f34aaad",
+   "html_url": "https://github.com/philc/vimium/commit/2cca9fab58093f3a4e8e25196a1de36e5f34aaad"
+  }
+ ],
+ "stats": {
+  "total": 38,
+  "additions": 23,
+  "deletions": 15
+ },
+ "files": [
+  {
+   "sha": "2d69ea1bf29ef967616253927a6c6349bd88add5",
+   "filename": "background_scripts/main.js",
+   "status": "modified",
+   "additions": 4,
+   "deletions": 4,
+   "changes": 8,
+   "blob_url": "https://github.com/philc/vimium/blob/5aa29614bf1dce05e0d316f8c38722e17f9b38c3/background_scripts%2Fmain.js",
+   "raw_url": "https://github.com/philc/vimium/raw/5aa29614bf1dce05e0d316f8c38722e17f9b38c3/background_scripts%2Fmain.js",
+   "contents_url": "https://api.github.com/repos/philc/vimium/contents/background_scripts%2Fmain.js?ref=5aa29614bf1dce05e0d316f8c38722e17f9b38c3",
+   "patch": "@@ -334,7 +334,7 @@ const BackgroundCommands = {\n       chrome.tabs.remove(tab.id);\n     });\n   },\n-  restoreTab: createRepeatCommand(async (request) => {\n+  restoreTab: createRepeatCommand(async (_request) => {\n     await chrome.sessions.restore(null);\n   }),\n   async togglePinTab({ count, tab }) {\n@@ -346,7 +346,7 @@ const BackgroundCommands = {\n   moveTabLeft: moveTab,\n   moveTabRight: moveTab,\n \n-  async setZoom({ tabId, registryEntry }) {\n+  setZoom({ tabId, registryEntry }) {\n     const level = registryEntry.options?.[\"level\"] ?? \"1\";\n     const newZoom = parseFloat(level);\n     if (!isNaN(newZoom)) {\n@@ -363,7 +363,7 @@ const BackgroundCommands = {\n     const newZoom = nextZoomLevel(currentZoom, -count);\n     chrome.tabs.setZoom(tabId, newZoom);\n   },\n-  async zoomReset({ tabId }) {\n+  zoomReset({ tabId }) {\n     chrome.tabs.setZoom(tabId, 0); // setZoom of 0 sets to the tab default.\n   },\n \n@@ -667,7 +667,7 @@ const sendRequestHandlers = {\n     HintCoordinator.prepareToActivateLinkHintsMode(sender.tab.id, sender.frameId, request);\n   },\n \n-  async initializeFrame(request, sender) {\n+  async initializeFrame(_request, sender) {\n     // Check whether the extension is enabled for the top frame's URL, rather than the URL of the\n     // specific frame that sent this request.\n     const enabledState = exclusions.isEnabledForUrl(sender.tab.url);"
+  },
+  {
+   "sha": "24d2b52108c8dfb9d273c820e8f9c5f02f4c2dbd",
+   "filename": "tests/unit_tests/completion/completers_test.js",
+   "status": "modified",
+   "additions": 19,
+   "deletions": 11,
+   "changes": 30,
+   "blob_url": "https://github.com/philc/vimium/blob/5aa29614bf1dce05e0d316f8c38722e17f9b38c3/tests%2Funit_tests%2Fcompletion%2Fcompleters_test.js",
+   "raw_url": "https://github.com/philc/vimium/raw/5aa29614bf1dce05e0d316f8c38722e17f9b38c3/tests%2Funit_tests%2Fcompletion%2Fcompleters_test.js",
+   "contents_url": "https://api.github.com/repos/philc/vimium/contents/tests%2Funit_tests%2Fcompletion%2Fcompleters_test.js?ref=5aa29614bf1dce05e0d316f8c38722e17f9b38c3",
+   "patch": "@@ -1,4 +1,5 @@\n import \"../test_helper.js\";\n+import { withPromise } from \"../test_helper.js\";\n import \"../../../background_scripts/tab_recency.js\";\n import \"../../../background_scripts/bg_utils.js\";\n import \"../../../background_scripts/completion/search_engines.js\";\n@@ -370,12 +371,15 @@ context(\"multi completer\", () => {\n context(\"command completer\", () => {\n   const commandCompleter = new CommandCompleter();\n   const multiCompleter = new MultiCompleter([commandCompleter]);\n-  const setZoom = allCommands.filter((command) => command.name == \"setZoom\")[0];\n \n   should(\"return all commands with default options if no mappings are specified\", async () => {\n-    stub(chrome.storage.session, \"get\", async () => ({\n-      commandToOptionsToKeys: {},\n-    }));\n+    stub(\n+      chrome.storage.session,\n+      \"get\",\n+      withPromise(() => ({\n+        commandToOptionsToKeys: {},\n+      })),\n+    );\n     stub(Commands, \"keyToRegistryEntry\", {});\n \n     const suggestions = await filterCompleter(commandCompleter, []);\n@@ -390,14 +394,18 @@ context(\"command completer\", () => {\n   });\n \n   should(\"create suggestions for different variations of the same command\", async () => {\n-    stub(chrome.storage.session, \"get\", async () => ({\n-      commandToOptionsToKeys: {\n-        \"setZoom\": {\n-          \"value=1.1\": [\"z1\"],\n-          \"value=1.2\": [\"z2\"],\n+    stub(\n+      chrome.storage.session,\n+      \"get\",\n+      withPromise(() => ({\n+        commandToOptionsToKeys: {\n+          \"setZoom\": {\n+            \"value=1.1\": [\"z1\"],\n+            \"value=1.2\": [\"z2\"],\n+          },\n         },\n-      },\n-    }));\n+      })),\n+    );\n \n     stub(Commands, \"keyToRegistryEntry\", {\n       \"z1\": new RegistryEntry(),"
+  }
+ ]
+}

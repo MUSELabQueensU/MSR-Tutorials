@@ -95,8 +95,8 @@ common reason a notebook that works on one machine fails on the next.
 There is one honest test, and you should run it before showing anyone your work: the
 Restart Kernel and Run All Cells command, which sits on the Kernel menu in the classic
 Notebook and on the Run menu in JupyterLab. Restarting throws away every variable the
-kernel holds [6], and running all cells then executes them in page order. That is the only workflow
-where the order you see and the order the machine used are the same order.
+kernel holds [6], and running all cells then executes them in page order. That is the only
+workflow where the order you see and the order the machine used are the same order.
 
 #%% md
 ## Which Python is this, exactly
@@ -212,7 +212,7 @@ skipped, or run before the cell that defines the name, or the kernel restarted i
 Every cell from here on depends on names the cells above it created, which is what makes
 this the error you are most likely to meet. The fix is not to hunt for the missing cell. It
 is Restart Kernel and Run All Cells, on the Kernel menu in the classic Notebook and on the
-Run menu in JupyterLab. A restart and run all of this notebook takes about five seconds end
+Run menu in JupyterLab. A restart and run all of this notebook takes about four seconds end
 to end, so the fix costs you almost nothing and it settles the question rather than
 narrowing it.
 
@@ -243,7 +243,7 @@ for path in sorted(sample.glob("Filtered-*.csv")):
 #%% md
 `pd.read_csv` reads a comma separated file into a DataFrame. pandas describes a DataFrame
 as two dimensional, size mutable, potentially heterogeneous tabular data with labelled
-rows and columns [9]. A spreadsheet, in other words, that Python can do arithmetic on.
+rows and columns [10]. A spreadsheet, in other words, that Python can do arithmetic on.
 
 The OSS4SG file is 797 kB. Expect the next cell to print
 `<class 'pandas.core.frame.DataFrame'>`.
@@ -259,7 +259,7 @@ How big is it, what is in it, and what does one row look like. In pandas those a
 `.shape`, `.columns` and `.head()`, and you will type them often enough that they stop
 being decisions.
 
-`.shape` returns a tuple of `(rows, columns)`, in that order [10]. Not columns then rows,
+`.shape` returns a tuple of `(rows, columns)`, in that order [11]. Not columns then rows,
 which is the mistake everyone makes once. Expect `(193, 27)`.
 
 #%% code
@@ -292,20 +292,21 @@ ones. Others you almost certainly did not.
 that defines them names two rules at once: the top 20 percent of a project's contributors,
 and the contributors responsible for 80 percent of its commits [1]. On most projects those
 two rules select different people, and notebook 09 implements both and shows where they
-part. Core Contributor Count is one of the metrics in Table 3, which reports RQ1. `lifespan` is a whole
-number, and comparing it against `startDate` and `lastContribution` on any row shows it is
-the count of days between the two. `SDG` carries a societal category for the project, and
-its values in this file look like `[3, 'Good Health and Well-Being']` or `Unknown`.
+part. Core Contributor Count is one of the metrics in Table 3, which reports RQ1.
+
+`lifespan` is a whole number, and comparing it against `startDate` and `lastContribution`
+on any row shows it is the count of days between the two. `SDG` carries a societal
+category for the project, and its values in this file look like
+`[3, 'Good Health and Well-Being']` or `Unknown`.
 
 The naming convention is camel case with a `num` prefix on every count. That belongs to
 the scraper that produced the file, not to pandas, and other datasets will do it
 differently.
 
 `.head()` returns the first n rows of a table, five by default [12]. It is a preview and
-nothing more: it does not
-sort, filter, or change the table. Beginners lose afternoons to this, convinced their data
-was truncated. Twenty seven columns will not fit across a screen, so ask for five of them
-by name.
+nothing more: it does not sort, filter, or change the table. Beginners lose afternoons to
+this, convinced their data was truncated. Twenty seven columns will not fit across a
+screen, so ask for five of them by name.
 
 #%% code
 columns_to_show = ["name", "language", "numStars", "numForks", "numCoreContributors"]
@@ -500,10 +501,10 @@ the thirty minute promise at the top of this notebook, delivered.
 
 One more thing about this file, and it is the kind of thing you find only by looking.
 
-Each row is meant to describe one GitHub repository, meaning one project's code and history
-as github.com holds it. `.nunique()` counts distinct values in a column [18] and
-`.duplicated()` returns a boolean Series marking every row whose value has been seen before
-[19], so summing it counts the repeats.
+Each row is meant to describe one GitHub repository, meaning one project's code and its
+history as github.com holds it. `.nunique()` counts distinct values in a column [18] and
+`.duplicated()` returns a boolean Series marking every row whose value has been seen
+before [19], so summing it counts the repeats.
 
 Predict the answer before you run the next cell. The table has 193 rows, so how many
 distinct project names does it hold?
@@ -514,11 +515,10 @@ print("distinct project names:", oss4sg["name"].nunique())
 print("difference:            ", len(oss4sg) - oss4sg["name"].nunique())
 
 #%% md
-The same question, asked twice more. `.duplicated()` on the `name` column counts rows whose
-name has appeared before, which should return the difference the last cell printed.
-`.duplicated()`
-on the whole table counts rows identical to an earlier row across all 27 columns, which is
-a different and much stronger claim. Expect 7 and 0.
+The same question, asked twice more. `.duplicated()` on the `name` column counts rows
+whose name has appeared before, which should return the difference the last cell printed.
+`.duplicated()` on the whole table counts rows identical to an earlier row across all 27
+columns, which is a different and much stronger claim. Expect 7 and 0.
 
 #%% code
 print("names appearing twice:    ", oss4sg["name"].duplicated().sum())
@@ -545,8 +545,8 @@ pair[["name", "lastContribution", "numCommits", "numStars", "SDG"]]
 
 #%% md
 Ten of the 27 columns differ between the two `medic/cht-core` rows. `lastContribution`
-records when the project last received a commit, not when the row was written, and it moves
-from 13:22:12 to 20:12:45 on 2024-10-25, six hours and fifty minutes apart. The commit
+records when the project last received a commit, not when the row was written, and it
+moves from 13:22:12 to 20:12:45 on 2024-10-25, six hours and fifty minutes apart. The commit
 count moves from 11,891 to 11,892, five issue and pull request counts move by one or two,
 the two contributor lists differ by one commit against one contributor's name, and `SDG`
 moves from `[3, 'Good Health and Well-Being']` to `Unknown`. Nothing in the file records

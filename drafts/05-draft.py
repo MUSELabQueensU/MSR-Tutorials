@@ -369,7 +369,7 @@ close_to(
     3.95,
     0.01,
     "Rule B (merged only) gives a median of 4.15 days and rule C (closed, excluding "
-    "drafts) gives 8.10, a gap of 3.95 days on the same 50 pull requests. If you got 0.0 "
+    "drafts) gives 8.10, a gap of 3.95 days off the same cached page of 50. If you got 0.0 "
     "you subtracted a series from itself. If you got about 1.98 you used rule A, which "
     "sits between the two at 6.13 days. The paper does not say which rule produced its "
     "number, so this gap is the size of the ambiguity, not an error in anyone's code.",
@@ -413,7 +413,7 @@ the stored ETag so an unchanged response returns 304, and pauses when
 Three of those four behaviours are about politeness rather than correctness, and the reason
 is arithmetic. The unauthenticated budget is 60 requests an hour and the authenticated one is
 5,000 [3]. Collecting four calls each from the paper's 289 surviving projects is 1,156
-requests, which fits inside one authenticated hour and would take just over nineteen hours
+requests, which fits inside one authenticated hour and takes a little over nineteen hours
 anonymously [derived: 289 times 4, then divided by 60 and by 5,000].
 
 #%% code
@@ -424,10 +424,11 @@ print(collect.__doc__.splitlines()[0])
 
 #%% md
 Now run it on two repositories. Eight calls, all of which are already cached, so expect the
-elapsed time to print below 0.20 seconds and the source column to read `cache` in all eight
-rows. With a token and an empty cache the same call makes eight real requests with a half
-second pause after each, so at least four seconds of deliberate waiting on top of whatever
-the round trips cost.
+elapsed time to print below two seconds and the source column to read `cache` in all eight
+rows. Under two seconds is the number to expect: the first read of a cached file off a slow
+disk costs more than the ones after it. With a token and an empty cache the same call makes
+eight real requests with a half second pause after each, so at least four seconds of
+deliberate waiting on top of whatever the round trips cost.
 
 Without a token it prints one line saying it is working from the cache, then works from the
 cache. That is the run the lessons use.
@@ -512,11 +513,11 @@ Module B closes here. You can read a repository, its commits, its pull requests 
 issues, you know which of the paper's 23 metrics each one supplies, and you have a script
 that collects all four for any list of projects.
 
-The next module leaves the API, and the reason is in a number from notebook 04. Commit Count
-and Average Commit Message Length both need every commit a project ever made. At 100 per
-page, `oppia/oppia` alone would take hundreds of requests, and the paper says it cloned
-repositories specifically "to reduce the mining time to obtain all commits" [1]. Notebook 06
-does the clone.
+The next module leaves the API, and the reason is in the mapping you built in notebook 04.
+Commit Count and Average Commit Message Length both need every commit a project ever made,
+which at 100 items per page is one request per hundred commits, and the paper's own filter
+kept only projects with at least 500 [1]. The paper says it cloned repositories specifically
+"to reduce the mining time to obtain all commits" [1]. Notebook 06 does the clone.
 
 Carry one open question forward. You computed three resolution times from one page of 50
 pull requests, and the paper computed one from every pull request in 289 projects. The gap
