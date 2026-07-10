@@ -2,13 +2,13 @@
 # 04. The repository object
 
 One call, `GET /repos/{owner}/{repo}`, returns everything GitHub is willing to say about a
-repository in a single response. Eighty seven keys for `oppia/oppia`. Three of the paper's
-23 metrics come straight off it and a fourth needs one division.
+repository in a single response. Three of the 23 metrics in Table 3 of the paper [1] come
+straight off it and a fourth needs one division.
 
-This notebook builds the rest of that answer: a table with one
-row per metric in Table 3 of the paper [1], naming the endpoint and the field that supplies
-it, or saying plainly that no endpoint does and a clone is required. That table is a
-data-collection plan, and it is the thing a methods section usually leaves out.
+The other nineteen are the work of this notebook. You will build a table with one row per
+metric in Table 3, naming the endpoint and the field that supplies it, or saying plainly
+that no endpoint does and a clone is required. That table is a data-collection plan, and it
+is the thing a methods section usually leaves out.
 
 Three fields in the response lie to you if you read them at face value. `watchers_count`
 does not count watchers. `open_issues_count` does not count issues. `updated_at` does not
@@ -66,9 +66,9 @@ character.
 
 ## How big is the response, and is it the same size every time
 
-The repository object is a flat dictionary of scalars, with a handful of nested objects for
-the owner, the license and the permissions. Counting its keys is the first honest question
-to ask of any API response, and the answer is less stable than you would guess.
+Most of the repository object is scalars at the top level, with a few nested objects for the
+owner, the license and the permissions. Counting its keys is the first honest question to
+ask of any API response, and the answer is less stable than you would guess.
 
 #%% code
 print(f"{len(little_window)} keys")
@@ -153,10 +153,9 @@ watch
 #%% md
 Star count and both watcher fields agree on every row: 39, 6747, 26712, 11925. The
 subscriber counts are 1, 246, 271 and 448. Dividing one column by the other gives 39.0,
-27.4, 98.6 and 26.6, so the two quantities are not even close to proportional [derived from
-the eight numbers above]. A metric built on `watchers_count` would be star count reported
-twice under two headings, and the correlation between those two columns would be exactly 1
-by construction.
+27.4, 98.6 and 26.6, so the two quantities are not even close to proportional. A metric
+built on `watchers_count` would be star count reported twice under two headings, and the
+correlation between those two columns would be exactly 1 by construction.
 
 Table 3 of the paper reports Star Count, Subscriber Count and Fork Count under Popularity
 [1]. Subscriber Count is the field that is genuinely distinct from stars, so that choice is
@@ -172,8 +171,9 @@ Assert what the four responses showed, all at once. Two conditions: every reposi
 equal to `stargazers_count`.
 
 #%% code
-mirrors_stars = all(p["watchers_count"] == p["stargazers_count"] for p in payloads.values())
-subscribers_differ = all(p["subscribers_count"] != p["stargazers_count"] for p in payloads.values())
+responses = payloads.values()
+mirrors_stars = all(p["watchers_count"] == p["stargazers_count"] for p in responses)
+subscribers_differ = all(p["subscribers_count"] != p["stargazers_count"] for p in responses)
 
 check(
     mirrors_stars and subscribers_differ,
@@ -188,8 +188,9 @@ check(
 <details><summary>Solution</summary>
 
 ```python
-mirrors_stars = all(p["watchers_count"] == p["stargazers_count"] for p in payloads.values())
-subscribers_differ = all(p["subscribers_count"] != p["stargazers_count"] for p in payloads.values())
+responses = payloads.values()
+mirrors_stars = all(p["watchers_count"] == p["stargazers_count"] for p in responses)
+subscribers_differ = all(p["subscribers_count"] != p["stargazers_count"] for p in responses)
 ```
 
 `watchers` behaves identically to `watchers_count` and could stand in for it here. Three
@@ -266,28 +267,31 @@ visible in the cached page suggests the true number is lower still. The cache ho
 of 50 items, not the repository's whole history, so 8 is a ceiling rather than a
 measurement.
 
-Reading `open_issues_count` as "open issues" would overstate this project's issue count by
-a factor of at least 6.9 [derived: 55 divided by 8]. Table 3 reports Open Issue Count and Open PR Count as separate
-metrics [1], which is only possible if the two populations were separated before counting.
+Fifty five divided by eight is 6.9, so reading `open_issues_count` as "open issues" would
+overstate this project's issue count by a factor of at least that. Table 3 reports Open
+Issue Count and Open PR Count as separate metrics [1], which is only possible if the two
+populations were separated before counting.
 
 ### Exercise 2
 
 Count the open issues for `little-window` from the cached issues response, excluding pull
-requests, and assert the result is below `open_issues_count`. The list comprehension you
-need is the negation of the one you wrote two cells ago.
+requests. Two conditions are needed, the state and the absence of the `pull_request` key you
+counted three cells ago, and leaving either one out gives a wrong answer that looks
+plausible.
 
 #%% code
 open_issues_only = [i for i in issues if i["state"] == "open" and "pull_request" not in i]
 
 check(
-    len(open_issues_only) < little_window["open_issues_count"],
-    "Every pull request is also an issue, so open_issues_count (55 here) is open issues "
-    "plus open pull requests and can never be smaller than the issue-only count. Getting "
-    "50 means you counted every item in the response including the pull requests. Getting "
-    "0 means you tested `item['pull_request'] is None`, which raises or misses, because "
-    "the key is absent on issues rather than present and null.",
+    len(open_issues_only) == 1 < little_window["open_issues_count"],
+    "One item on the cached page is open and has no pull_request key, against an "
+    "open_issues_count of 55. Getting 50 means neither condition fired. Getting 47 means "
+    "you filtered on the state and forgot the pull_request key, so every open pull request "
+    "stayed in. Getting 0 means you tested `item['pull_request'] is None`, which raises "
+    "KeyError on the first plain issue it meets, because GitHub omits the key rather than "
+    "setting it to null.",
 )
-print(f"{len(open_issues_only)} open issue in the cached page, against {little_window['open_issues_count']} reported")
+print(f"{len(open_issues_only)} of {len(issues)} cached items, against {reported} reported")
 
 #%% md
 <details><summary>Solution</summary>
@@ -307,7 +311,8 @@ issue, because GitHub omits the key rather than setting it to null.
 Every repository response carries `created_at`, `pushed_at` and `updated_at`. The first is
 unambiguous. The other two are the reason activity filters go wrong.
 
-Expect `little-window` to be the oldest-pushed of the four by a wide margin.
+Expect `little-window` to be the oldest-pushed of the four by a wide margin. The cell after
+the table turns each pair of timestamps into a gap in days.
 
 #%% code
 dates = pd.DataFrame(
@@ -385,11 +390,14 @@ check(
 <details><summary>Solution</summary>
 
 ```python
-check(
-    oppia["pushed_at"] > vimium["pushed_at"] and oppia["updated_at"] < vimium["updated_at"],
-    ...,
-)
+pushed_more_recently = oppia["pushed_at"] > vimium["pushed_at"]
+updated_more_recently = oppia["updated_at"] > vimium["updated_at"]
+
+check(pushed_more_recently and not updated_more_recently, "...")
 ```
+
+Naming the two comparisons before combining them is worth the extra line, because a failure
+then tells you which half went wrong rather than that the conjunction was false.
 
 String comparison works here only because these timestamps are zero-padded, fixed-width and
 all in UTC with a trailing `Z`. Any format that varies in width or carries an offset needs
@@ -400,7 +408,7 @@ timestamps.
 
 ## Size, license and topics
 
-Three more fields worth a paragraph each before the mapping.
+Three more fields, each carrying a caveat that only shows up on the project where it bites.
 
 `size` is in kilobytes, and Table 3's Repository Size metric is in megabytes, so the paper's
 figure is this field divided by 1024. GitHub's own specification of the field says "The size
@@ -442,6 +450,8 @@ on. Getting subscriber counts for 289 projects means 289 separate calls, which i
 line item in a collection budget and the reason notebook 05 ends with a collector that paces
 itself.
 
+Counting calls like that is the habit the rest of this notebook is for.
+
 ## Mapping Table 3 onto the API
 
 Twenty three metrics, five sections, one row each. For every metric the question is the
@@ -449,10 +459,13 @@ same: which endpoint returns it, and which field on that response carries it. Th
 are possible. The repository object you already have. A different endpoint, meaning another
 call and possibly many pages. Or nothing GitHub serves, meaning a clone.
 
-The metric names and the five section headings are transcribed from Table 3 of the paper
-[1], which also carries a separate ID column recording which metrics correlate with each
-other. That column is a different idea and notebook 11 uses it. The
-sources come from the GitHub REST documentation [9] and its OpenAPI description [8].
+The metric names and the five section headings below are transcribed from Table 3 of the
+paper [1]. That table also carries an ID column recording which metrics correlate with each
+other, which is a separate idea that notebook 11 takes up. The endpoints and fields come
+from the GitHub REST documentation [9] and its OpenAPI description [8].
+
+Three cells build the mapping, one per group of sections, and a fourth turns them into a
+DataFrame. The first covers Popularity and Community Composition.
 
 #%% code
 OBJ = "/repos/{owner}/{repo}"
@@ -472,15 +485,17 @@ anonymous [9], which is why the paper reaches for the GraphQL API for "contribut
 data that the REST API does not fully expose" [1]. Core Contributor Count needs a commit
 count per author across the entire history, which notebook 09 derives from a clone.
 
+The Contributions section is next, and it is the longest of the five at seven rows.
+
 #%% code
 contributions = [
     ("Contributions", "Commit Count", "another endpoint", OBJ + "/commits", "sha, counted"),
-    ("Contributions", "Open PR Count", "another endpoint", OBJ + "/pulls?state=open", "number, counted"),
-    ("Contributions", "Closed PR Count", "another endpoint", OBJ + "/pulls?state=closed", "number, counted"),
-    ("Contributions", "Merged PR Count", "another endpoint", OBJ + "/pulls?state=closed", "merged_at not null"),
-    ("Contributions", "Open Issue Count", "another endpoint", OBJ + "/issues?state=open", "items with no pull_request key"),
-    ("Contributions", "Closed Issue Count", "another endpoint", OBJ + "/issues?state=closed", "items with no pull_request key"),
-    ("Contributions", "Average PR Resolution Time", "another endpoint", OBJ + "/pulls?state=closed", "closed_at minus created_at"),
+    ("Contributions", "Open PR Count", "another endpoint", OBJ + "/pulls", "state=open, counted"),
+    ("Contributions", "Closed PR Count", "another endpoint", OBJ + "/pulls", "state=closed, counted"),
+    ("Contributions", "Merged PR Count", "another endpoint", OBJ + "/pulls", "merged_at not null"),
+    ("Contributions", "Open Issue Count", "another endpoint", OBJ + "/issues", "open, no pull_request key"),
+    ("Contributions", "Closed Issue Count", "another endpoint", OBJ + "/issues", "closed, no pull_request key"),
+    ("Contributions", "Average PR Resolution Time", "another endpoint", OBJ + "/pulls", "closed_at - created_at"),
 ]
 
 #%% md
@@ -499,9 +514,9 @@ readability_and_size = [
     ("Readability", "Comment-to-Code Ratio", "clone", "cloned source tree", "two counts, divided"),
     ("Readability", "Code-to-Comment Character Ratio", "clone", "cloned source tree", "two counts, divided"),
     ("Project Size", "Total Lines of Code", "clone", "cloned source tree", "lines"),
-    ("Project Size", "Non-Comment Line Count", "clone", "cloned source tree", "lines minus comment lines"),
+    ("Project Size", "Non-Comment Line Count", "clone", "cloned source tree", "lines minus comments"),
     ("Project Size", "Total Character Count", "clone", "cloned source tree", "characters"),
-    ("Project Size", "Code Character Count", "clone", "cloned source tree", "characters minus comment characters"),
+    ("Project Size", "Code Character Count", "clone", "cloned source tree", "characters minus comments"),
     ("Project Size", "README Character Count", "another endpoint", OBJ + "/readme", "content, base64 decoded"),
     ("Project Size", "Repository Size (MB)", "repository object", OBJ, "size, divided by 1024"),
 ]
@@ -517,8 +532,16 @@ table3 = pd.DataFrame(
     columns=["section", "metric", "where", "endpoint", "field"],
 )
 
-shape_is(table3, 23, 5, "Table 3 of the paper has 23 metric rows across five sections.")
-has_columns(table3, ["section", "metric", "where", "endpoint", "field"], "Every row names an endpoint and a field.")
+shape_is(
+    table3, 23, 5,
+    "Table 3 of the paper has 23 metric rows across five sections. 22 or 24 means a tuple "
+    "was dropped or duplicated between the three lists.",
+)
+has_columns(
+    table3, ["section", "metric", "where", "endpoint", "field"],
+    "A row that does not name its section, metric, kind of source, endpoint and field "
+    "cannot be read as a collection plan.",
+)
 
 #%% code
 table3
@@ -529,19 +552,18 @@ print()
 print(table3["section"].value_counts().to_string())
 
 #%% md
-Four metrics of 23 come off the repository object you loaded at the top of this
-notebook. Ten need a different endpoint, most of them paginated across every pull request or
-every commit a project ever had. Nine need the source code on disk, which the paper obtains
-by cloning, and which notebooks 06 and 07 build.
+Four metrics of 23 come off the repository object you loaded at the top of this notebook.
+Ten need a different endpoint, most of them paginated across every pull request or every
+commit a project ever had. Nine need the source code on disk, which the paper obtains by
+cloning, and which notebooks 06 and 07 build.
 
-That ratio is the finding of this notebook. "Get the repository" is 17 percent of the
-collection work behind Table 3 [derived: 4 of 23], and the categories cut across the paper's
-results rather than lining up with them: the three metrics with a large effect size, Star
-Count and Subscriber Count and Fork Count, all come off the repository object, while the two
-with a medium one, Core Contributor Count and Commit Count, need a clone or a walk through
-every commit [1]. A metrics table in a paper looks like a
-list of results. Read from the collection side it is a list of separate machines that all
-have to work.
+That split is the finding of this notebook. One call supplies four rows of Table 3 and no
+more, and the three categories cut across the paper's results rather than lining up with
+them: the three metrics with a large effect size, Star Count and Subscriber Count and Fork
+Count, all come off the repository object, while the two with a medium one, Core Contributor
+Count and Commit Count, need a clone or a walk through every commit [1]. A metrics table in
+a paper looks like a list of results. Read from the collection side it is a list of separate
+machines that all have to work.
 
 ### Exercise 4
 
@@ -584,10 +606,11 @@ issue calls over any list of repositories.
 Write down one thing before you move on. Eight of the nine metrics that need a clone report
 p-values of 0.98, 0.60, 0.57, 0.34, 0.31, 0.19, 0.17 and 0.07, none of them near the
 Bonferroni-corrected threshold of 0.0022 the paper sets for 23 comparisons [1]. The ninth,
-Core Contributor Count, reports 0.00 and is the metric Table 4 of the paper is built on. The
-most expensive part of the collection produced one strong result and eight null ones, which
-is a fact about this study rather than about cloning, and the kind of question worth arriving
-at notebook 11 already holding.
+Core Contributor Count, reports 0.00 and is the metric Table 4 of the paper is built on. So
+the most expensive part of the collection produced one strong result and eight null ones.
+
+That is a fact about this study and not about cloning, and it is worth arriving at notebook
+11 already holding, because notebook 11 is where the p-values get built rather than read.
 
 #%% md
 ## References

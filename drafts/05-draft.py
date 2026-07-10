@@ -3,20 +3,20 @@
 
 A pull request has three interesting fates and GitHub gives you two words for them. `state`
 is `open` or `closed`, and nothing else, ever. The pull request that was merged and the pull
-request that was rejected both read `closed`, and telling them apart is the first thing this
+request that was rejected both read `closed`. Telling them apart is the first thing this
 notebook does.
 
-The second is that every pull request is also an issue. Ask GitHub for a repository's issues
-and it hands back pull requests mixed in, which means any issue count taken at face value is
+The second thing is separating pull requests from issues. Ask GitHub for a repository's
+issues and it hands back pull requests mixed in, so any issue count taken at face value is
 too high. On one of the two repositories cached here it is too high by a factor of 50.
 
 The third is Average PR Resolution Time, a row in Table 3 of the paper [1] that the paper
 never defines. You will compute it three defensible ways and watch the answer move from 4.15
-days to 8.10 days without a single number changing.
+days to 8.10 days with no number changing underneath it.
 
-Then `scripts/collect_github_data.py`, which does the four calls of Module B over any list of
-repositories, caches every response, paces itself, and says one calm line and keeps going
-when there is no token.
+The notebook closes with `scripts/collect_github_data.py`, which runs the four calls of
+Module B over any list of repositories, caches every response, paces itself between them,
+and falls back to the cache in one printed line when there is no token.
 
 ## What is on disk
 
@@ -116,7 +116,8 @@ def categorise(pulls):
     merged = [p for p in pulls if p["merged_at"] is not None]
     closed_unmerged = [p for p in pulls if p["state"] == "closed" and p["merged_at"] is None]
     still_open = [p for p in pulls if p["state"] == "open"]
-    return {"open": len(still_open), "closed, unmerged": len(closed_unmerged), "merged": len(merged)}
+    return {"open": len(still_open), "closed, unmerged": len(closed_unmerged),
+            "merged": len(merged)}
 
 #%% code
 fates = pd.DataFrame(
@@ -266,17 +267,25 @@ check against the responses already loaded.
 #%% code
 print("'comments' on an issue item:", "comments" in vimium_issues[0])
 print("'comments' on a pull item:  ", "comments" in vimium_pulls[0])
-print("comment-bearing urls on a pull item:", [k for k in vimium_pulls[0] if "comment" in k])
+print("comment urls on a pull item:", [k for k in vimium_pulls[0] if "comment" in k])
+
+conversation = [i["comments"] for i in vimium_issues]
+print(f"conversation comments across 50 issue items: {sum(conversation)}, "
+      f"most on one: {max(conversation)}")
 
 #%% md
-Three endpoints return three different things and the names do not help. Review comments,
-from `/pulls/{number}/comments`, are anchored to a line of the diff during a review. Issue
-comments, from `/issues/{number}/comments`, are the conversation tab, and they exist on pull
-requests too because a pull request is an issue [5]. Commit comments, from
-`/commits/{sha}/comments`, hang off a raw commit and need no pull request at all [6].
+Forty comments across the 50 items, and 18 of them on a single one. That integer counts one
+of three kinds, and the names do not help you guess which.
 
-The `comments` integer on an issue counts the second kind only [5]. Across `vimium`'s 50
-cached issue items it totals 40, with a maximum of 18 on a single item.
+Review comments, from `/pulls/{number}/comments`, are anchored to a line of the diff during a
+review. Issue comments, from `/issues/{number}/comments`, are the conversation tab, and they
+exist on pull requests too because a pull request is an issue [5]. Commit comments, from
+`/commits/{sha}/comments`, hang off a raw commit and need no pull request at all [6]. The
+`comments` integer counts the second kind only [5], so a pull request with 30 line-level
+review comments and no conversation reports zero here.
+
+Three endpoints, three objects, one shared word. Which brings us to a metric where the
+ambiguity is not GitHub's fault but the paper's.
 
 ## Resolution time is a decision
 
@@ -342,8 +351,8 @@ spread = pd.DataFrame(
 spread.round(2)
 
 #%% md
-The medians differ by a factor of 1.95 between rule B and rule C [derived: 8.10 divided by
-4.15]. The means are 40.90, 22.87 and 42.67 days, between five and seven times their own
+The medians differ by a factor of 1.95 between rule B and rule C, 8.10 divided by 4.15. The
+means are 40.90, 22.87 and 42.67 days, between five and seven times their own
 medians, because one pull request in this set sat open for 322 days before being closed. A
 published "average resolution time" is meaningless until you know whether it is a mean or a
 median, and Table 3's row label says only "Average".
@@ -356,6 +365,12 @@ Both are the formula deciding the result.
 The honest way to publish this metric is to state the rule beside the number. The paper does
 not, so any replication of that row is a guess at which of these three columns to compare
 against.
+
+Two further questions sit underneath all three rules, and neither has a clean answer. A draft
+that became ready for review carries no `ready_for_review_at` field, so timing it from the
+moment it actually asked for review means reconstructing that instant from the Timeline
+Events API. A pull request that was closed, reopened and closed again carries only the final
+`closed_at`, so its clock silently swallows the dormant stretch in the middle.
 
 ### Exercise 3
 
@@ -370,9 +385,9 @@ close_to(
     0.01,
     "Rule B (merged only) gives a median of 4.15 days and rule C (closed, excluding "
     "drafts) gives 8.10, a gap of 3.95 days off the same cached page of 50. If you got 0.0 "
-    "you subtracted a series from itself. If you got about 1.98 you used rule A, which "
-    "sits between the two at 6.13 days. The paper does not say which rule produced its "
-    "number, so this gap is the size of the ambiguity, not an error in anyone's code.",
+    "you subtracted a median from itself. If you got about 1.98 you used rule A, which sits "
+    "between the two at 6.13 days. The paper does not say which rule produced its number, "
+    "so this gap is the size of the ambiguity, not an error in anyone's code.",
 )
 
 #%% md
@@ -382,10 +397,9 @@ close_to(
 gap = rule_c.median() - rule_b.median()
 ```
 
-Two more questions this notebook does not answer, both real. A draft that became ready for
-review has no `ready_for_review_at` field to time from, and reconstructing it needs the
-Timeline Events API. A pull request that was closed, reopened, and closed again carries only
-the final `closed_at`, so its clock silently includes the dormant stretch in the middle.
+Subtracting medians rather than taking the median of the differences is deliberate: the two
+rules are computed over different populations, seven pull requests and twenty three, so there
+are no pairs to difference.
 
 </details>
 
@@ -401,6 +415,9 @@ format="ISO8601", utc=True)` parses the column and tolerates the nulls that open
 requests carry in `closed_at`. Passing `format="ISO8601"` rather than letting pandas guess
 keeps the parse deterministic across pandas versions.
 
+Every mechanism in this notebook is now in place. What is missing is a way to apply them to
+more than two repositories without babysitting the process.
+
 ## The collector
 
 Four calls per repository, run by hand, is what this module has been doing since notebook 02.
@@ -410,28 +427,33 @@ the same filenames `tutorial/github_api.py` reads, waits half a second between c
 the stored ETag so an unchanged response returns 304, and pauses when
 `x-ratelimit-remaining` falls below 50.
 
-Three of those four behaviours are about politeness rather than correctness, and the reason
-is arithmetic. The unauthenticated budget is 60 requests an hour and the authenticated one is
-5,000 [3]. Collecting four calls each from the paper's 289 surviving projects is 1,156
-requests, which fits inside one authenticated hour and takes a little over nineteen hours
-anonymously [derived: 289 times 4, then divided by 60 and by 5,000].
+Pacing, the ETag and the rate-limit pause are about politeness rather than correctness, and
+the reason is arithmetic. The unauthenticated budget is 60 requests an hour and the
+authenticated one is 5,000 [3]. Four calls each from the paper's 289 surviving projects is
+1,156 requests, which fits inside one authenticated hour and takes a little over nineteen
+hours at 60 an hour.
+
+The next cell imports the collector and prints the two constants that govern its manners.
 
 #%% code
-from scripts.collect_github_data import PACE_SECONDS, RATE_LIMIT_FLOOR, collect, collect_repository
+from scripts.collect_github_data import (
+    PACE_SECONDS, RATE_LIMIT_FLOOR, collect, collect_repository
+)
 
-print(f"pace between calls: {PACE_SECONDS}s, pause when remaining drops below {RATE_LIMIT_FLOOR}")
+print(f"pace: {PACE_SECONDS}s per call, pause below {RATE_LIMIT_FLOOR} remaining")
 print(collect.__doc__.splitlines()[0])
 
 #%% md
 Now run it on two repositories. Eight calls, all of which are already cached, so expect the
-elapsed time to print below two seconds and the source column to read `cache` in all eight
-rows. Under two seconds is the number to expect: the first read of a cached file off a slow
-disk costs more than the ones after it. With a token and an empty cache the same call makes
-eight real requests with a half second pause after each, so at least four seconds of
-deliberate waiting on top of whatever the round trips cost.
+source column to read `cache` in all eight rows and the elapsed time to print below two
+seconds. It will usually be far below that, and the first run after opening the notebook is
+the slow one, because reading a cached file off disk costs more the first time than the ones
+after it.
 
-Without a token it prints one line saying it is working from the cache, then works from the
-cache. That is the run the lessons use.
+With a token and an empty cache the same call makes eight real requests with a half second
+pause after each, so at least four seconds of deliberate waiting on top of whatever the round
+trips cost. Without a token it prints one line saying it is working from the cache, then
+works from the cache. That is the run these notebooks use.
 
 #%% code
 import time
@@ -448,10 +470,11 @@ current, and `missing` if there were no cached file and no token to go and fetch
 
 The 304 case is the one worth understanding. GitHub's best-practices page says a conditional
 request "does not count against your primary rate limit if a `304` response is returned and
-the request was made while correctly authorized" [7]. The research behind this notebook
-tested that both ways: authenticated, two consecutive 304 responses cost nothing out of
-5,000; unauthenticated, each 304 cost one request out of 60, the same as a fresh fetch. ETag
-caching is a saving for authenticated collectors and no saving at all for anonymous ones.
+the request was made while correctly authorized" [7]. Tested both ways against the live API,
+that sentence holds exactly: authenticated, two consecutive 304 responses cost nothing out of
+5,000, and unauthenticated, each 304 cost one request out of 60, the same as a fresh fetch.
+ETag caching is a saving for authenticated collectors and no saving at all for anonymous
+ones, which is why `--refresh` needs a token to be worth using.
 
 `collect_repository` returns the payloads themselves rather than a summary, which is what you
 want when the collection is a step in an analysis rather than the end of one.
@@ -497,7 +520,8 @@ check(
 <details><summary>Solution</summary>
 
 ```python
-check(len(summary) == 8 and set(summary["source"]) <= offline_sources, ...)
+offline_sources = {"cache", "not-modified"}
+check(len(summary) == 8 and set(summary["source"]) <= offline_sources, "...")
 ```
 
 The subset test rather than an equality test is deliberate. A run that answered every part
@@ -508,10 +532,6 @@ is not a failure.
 </details>
 
 ## Where this goes
-
-Module B closes here. You can read a repository, its commits, its pull requests and its
-issues, you know which of the paper's 23 metrics each one supplies, and you have a script
-that collects all four for any list of projects.
 
 The next module leaves the API, and the reason is in the mapping you built in notebook 04.
 Commit Count and Average Commit Message Length both need every commit a project ever made,

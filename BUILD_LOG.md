@@ -793,3 +793,37 @@ contiguous 1 to 30.** Screenshots re-shot, 11 tiles.
 which raced against the drive's AppleDouble `._` files disappearing between
 glob and delete. Now `missing_ok=True`.
 
+### 2026-07-27 — `scripts/extract_commits.py`, and the bug that makes churn come out zero
+
+Written as the one-click end of Module C. Clones shallow or full, reads the
+log with sentinel separators that survive commit messages containing newlines,
+commas and quotes, drops merges, flags bots, normalises identities, computes
+churn.
+
+**It produced zero churn on the first run, and the cause is worth teaching.**
+I put the record separator at the END of the `--pretty=format:` string. With
+`--numstat`, git prints the per-file counts *after* the header line, so
+splitting on a trailing separator attaches every commit's file counts to the
+**previous** commit, and the last chunk has none at all. Every churn figure
+came out zero.
+
+That is very likely the same class of bug behind X04, the all-zero churn in
+`RQ2_commits_with_core.csv`. I cannot prove it without the script that
+produced that file, so the notebooks will present it as a plausible cause and
+not as a finding.
+
+Fixed by leading with the record separator instead of trailing it. After the
+fix, on `chaynHQ/little-window`: 497 commits, 150 merges, 12 bot commits, 331
+of 485 non-merge commits with non-zero churn, median 5, maximum 18,598.
+
+Two things the script surfaces that notebook 07 will teach:
+
+- **Merge commits carry no numstat at all** under plain `git log --numstat`.
+  Verified: every one of the 150 merges has churn 0. Counting merge churn
+  needs `-m` or `--first-parent`, and a study that drops merges (as this one
+  does) sidesteps the question.
+- The bot filter has a `KNOWN_HUMANS` escape hatch holding `greenrobot`,
+  `shawnbot`, `acrobot`, `slowbot` and `robot`, because a bare `bot` substring
+  match calls all five of them robots. Those names are real contributors in
+  `commits_with_churn.csv`.
+
