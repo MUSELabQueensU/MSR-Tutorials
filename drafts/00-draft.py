@@ -15,7 +15,6 @@ saved figure. No statistics and no terminal.
 If something breaks, it will almost certainly be one of three errors. Each one has a box
 in this notebook with the exact text you will see and the exact fix.
 
-#%% md
 ## Running a cell
 
 The grey box below this paragraph is a code cell. Click once anywhere inside it. A
@@ -98,7 +97,6 @@ Notebook and on the Run menu in JupyterLab. Restarting throws away every variabl
 kernel holds [6], and running all cells then executes them in page order. That is the only
 workflow where the order you see and the order the machine used are the same order.
 
-#%% md
 ## Which Python is this, exactly
 
 A kernel is one specific Python interpreter, chosen when you opened the notebook. If you
@@ -392,6 +390,11 @@ print("conventional OSS:", oss.shape)
 print("OSS4SG:          ", oss4sg.shape)
 print("same 27 columns? ", list(oss.columns) == list(oss4sg.columns))
 
+#%% md
+Two tables, the same 27 columns, 193 rows against 90. Now the number itself.
+Expect 217.0 for OSS4SG and 5393.5 for conventional OSS.
+
+#%% code
 oss4sg_median_stars = oss4sg["numStars"].median()
 oss_median_stars = oss["numStars"].median()
 
@@ -564,7 +567,6 @@ unfiltered files, which is where the question gets answered rather than guessed 
 Write the question down. Carrying seven unexplained rows into an analysis is how a paper
 acquires an erratum.
 
-#%% md
 The repeats also change what the medians above counted. Every median in this notebook so
 far was taken over 193 rows, and 186 of those rows is one row per project.
 `drop_duplicates` keeps the first row for each name and drops the rest [20], which is
@@ -679,13 +681,15 @@ ax2.set_ylim(0, max(subscriber_medians) * 1.15)
 finish(ax2, title="Median subscriber count by project type", xlabel="Project type",
        ylabel="Subscribers (median)")
 subscriber_path = savefig(fig2, "../figures/00-median-subscribers.png")
+fig2
+
+#%% code
 check(
     subscriber_path.exists(),
     "Nothing arrived at figures/00-median-subscribers.png. A chart on screen is not a file "
     "on disk, and savefig is the step that writes one. Check the filename for a typo, and "
     "check the path starts with ../ because you are inside notebooks/.",
 )
-fig2
 
 #%% md
 <details><summary>Solution</summary>

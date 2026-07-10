@@ -754,3 +754,42 @@ Also corrected by the reviewer: the notebook says a repository response has 85
 keys. Unauthenticated it has 84. The extra key is `permissions`, and the
 learner this notebook is written for is the unauthenticated one.
 
+### 2026-07-27 — Notebook 00 review cycle 2 applied, and a linter bug of mine
+
+The fix agent applied 28 of the 30 review findings and reported honestly on
+the two it could not: both named sentences that did not exist in the draft, so
+it corrected the nearest real ones instead of pretending. It also caught a
+second absolute-path leak I had not flagged, a cell printing
+`sample.resolve()` which baked `/Volumes/T7/MSR-Tutorials/data/sample` into
+the committed notebook. The notebook now contains no absolute path at all.
+
+**My linter was too lenient.** I wrote the markdown-share check as
+`40 <= share <= 55` when the contract says 40 to 50. Notebook 00 came back
+from the fix pass at 53.3% and passed a lint it should have failed. Tightened
+to 50 and re-audited every notebook: only 00 was out of band, the other five
+sit between 47.6% and 50.0%.
+
+Bringing 00 back inside took four surgical edits rather than cutting prose:
+split the load-and-compare cell from the median cell, split the figure build
+from its assertion, merged the title cell into the first heading, and merged
+the two duplicate-row paragraphs, which were one idea in two cells.
+
+I broke it once on the way. My first attempt folded a closing paragraph
+backwards into what turned out to be a **code** cell, and the prose became
+Python:
+
+```
+SyntaxError: leading zeros in decimal integer literals are not permitted
+```
+
+Caught immediately because the execute step runs on every rebuild. Reverted
+and merged a genuine markdown pair instead.
+
+**Notebook 00 final: 60 cells, 30 markdown (50%), lint 0 problems, executes
+clean from a fresh kernel with no token, zero error outputs, execution counts
+contiguous 1 to 30.** Screenshots re-shot, 11 tiles.
+
+`review/tools/shoot.py` also hardened: it deleted old PNGs with `unlink()`,
+which raced against the drive's AppleDouble `._` files disappearing between
+glob and delete. Now `missing_ok=True`.
+

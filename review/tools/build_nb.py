@@ -107,7 +107,7 @@ def lint(nb, path=""):
         problems.append(f"SIZING: {n} cells, contract says 30 to 60")
     if n:
         share = 100 * len(md) / n
-        if not 40 <= share <= 55:
+        if not 40 <= share <= 50:
             problems.append(f"SIZING: markdown is {share:.0f}% of cells, contract says 40 to 50")
 
     md_words = sum(len("".join(c["source"]).split()) for c in md)
