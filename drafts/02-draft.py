@@ -52,8 +52,8 @@ token = get_token()
 offline_banner(token)
 
 #%% md
-Whichever line printed, keep going. The notebook branches in three places and announces
-itself at all three.
+Whichever line printed, keep going. Every cell that needs the network says so in its own
+output when it cannot get there, and then the notebook carries on.
 
 ## The rule about tokens, stated once
 
@@ -162,16 +162,19 @@ except requests.exceptions.ConnectionError:
 if octocat is not None:
     print("content type: ", octocat.headers["content-type"])
     print("body length:  ", len(octocat.text), "characters")
-    print("version used: ", octocat.headers["x-github-api-version-selected"])
+    print("version used: ", octocat.headers.get("x-github-api-version-selected"))
 
 #%% md
-`200` is the status code for "the request succeeded". The content type is
-`application/octocat-stream`, the body runs to a few hundred characters, and GitHub echoed
-back the API version it applied, which matches the one the helper asked for.
+`200` is the status code for "the request succeeded". The body is a bit under a thousand
+characters. GitHub also echoed back the API version it applied, which is the one the helper
+asked for, and that echo is how you confirm a version header was honoured rather than
+ignored.
 
-`application/octocat-stream` is not JSON. That is the first surprise in this notebook and
-it is worth sitting with, because GitHub's recommended first call returns an ASCII drawing
-of a cat holding a speech bubble. The wisdom in the bubble changes between calls. Print it.
+The content type is `application/octocat-stream`, which is not JSON. That is the first
+surprise in this notebook and it is worth sitting with, because GitHub's recommended first
+call returns an ASCII drawing of a cat holding a speech bubble. The quotation in the bubble
+changes between calls, which is why the character count moves if you run the cell twice.
+Print it.
 
 #%% code
 if octocat is not None:
@@ -407,7 +410,8 @@ that GitHub has marked as closing down, so read `resources.core` and ignore `rat
 The most useful property of this endpoint: calling it spends none of your budget [12]. You
 can ask how much money is in the account without paying a fee to ask.
 
-Expect a dict with four keys. Without a token, `limit` is 60. With one, it is 5000.
+Two cells. The first asks, and prints nothing at all when it works. The second prints the
+four fields that came back. Without a token, `limit` is 60. With one, it is 5000.
 
 #%% code
 try:
@@ -471,8 +475,9 @@ Every response GitHub sends carries the same numbers in its own headers, so a se
 is rarely needed. GitHub's advice is to read the headers rather than poll `/rate_limit`
 [13].
 
-Five headers, written lowercase by convention and case insensitive in practice [4], quoted
-from GitHub's documentation [13]:
+Five headers. GitHub's documentation writes them in lowercase and the response prints them
+capitalised, and both are the same header, because header names are case insensitive [4].
+The descriptions below are GitHub's own [13]:
 
 | Header | GitHub's description |
 |---|---|
@@ -504,9 +509,15 @@ else:
     )
 
 #%% md
+Those five numbers may disagree with the ones `/rate_limit` printed a few cells ago. They
+are two snapshots taken at two different moments, and if an hour boundary fell between them
+the window reset in between. A header describes the request that carried it, not the
+present.
+
 `reset` is the field that trips people. It is not a number of seconds to wait. It is a Unix
-timestamp, meaning seconds elapsed since 1 January 1970, UTC [13]. Read as a duration it
-looks like fifty thousand years, which is at least a memorable way to find the mistake.
+timestamp, meaning seconds elapsed since 1 January 1970, UTC [13]. Feed a value like
+`1785153180` to `timedelta(seconds=...)` and Python reports 20,661 days, which is a little
+over fifty six years, and that absurdity is a memorable way to find the mistake.
 
 `datetime.fromtimestamp(value, tz=timezone.utc)` turns it into a real moment. Leave the
 `tz` argument off and Python reads it in your local zone instead, which is a quieter bug
@@ -530,8 +541,8 @@ else:
         reset_at > now,
         f"reset_at came out as {reset_at}, which is not in the future. The header value "
         f"{core['reset']} is epoch seconds, an absolute moment, not a count of seconds left "
-        "to wait. Passing it to timedelta(seconds=...) or adding it to now() lands you tens "
-        "of thousands of years out. Use datetime.fromtimestamp(value, tz=timezone.utc).",
+        "to wait. Passing it to timedelta(seconds=...) or adding it to now() lands you more "
+        "than fifty years out. Use datetime.fromtimestamp(value, tz=timezone.utc).",
     )
     print("refills at", reset_at.isoformat(), "in", round((reset_at - now).total_seconds() / 60), "minutes")
 
@@ -569,12 +580,18 @@ https://www.githubstatus.com/ says which.
 ### If you see this
 
 ```
-403 Client Error: rate limit exceeded for url: https://api.github.com/repos/philc/vimium
+status_code               403
+x-ratelimit-remaining     0
 ```
 
-or the same sentence with `429` in it, do not retry in a loop. Print
-`response.headers["x-ratelimit-reset"]`, convert it the way you did above, and either wait
-or get a token. A token turns 60 into 5,000, which is usually the whole of the fix.
+or the same pair with `429` in the first line, you are out of budget. Do not retry in a
+loop. Print `response.headers["x-ratelimit-reset"]`, convert it the way you did above, and
+either wait or get a token. A token turns 60 into 5,000, which is usually the whole of the
+fix.
+
+GitHub does not publish a fixed wording for the message in the body of a rate-limited
+response, so match on the status code and the header rather than on a string. Print
+`response.text` and read whatever actually arrived.
 
 #%% md
 ## The other limit, the one you cannot see coming
@@ -608,8 +625,8 @@ column proves it.
 Two of the four are OSS4SG projects from the paper's dataset [17], one is conventional OSS,
 and `chaynHQ/little-window` is in neither file. Notebook 08 explains why.
 
-Expect four rows, every one of them reading `cache`, and star counts spanning three orders
-of magnitude.
+Expect four rows, every one of them reading `cache`, and star counts running from 39 up to
+26,712.
 
 #%% code
 slugs = ["philc/vimium", "oppia/oppia", "OpenRefine/OpenRefine", "chaynHQ/little-window"]
@@ -620,8 +637,9 @@ for slug in slugs:
 
 #%% md
 Four `cache` rows and no network traffic at all. That is the design of this series. The
-expensive part happened once, the result is on disk, and every rerun after that is free.
-Notebook 03 takes the caching apart and shows you when it lies to you.
+expensive part happened once, the result sits on disk, and every rerun after that is free.
+The cost of that bargain is staleness, which is the same gap you measured against the CSV a
+few cells ago, and `get(..., refresh=True)` is how you pay to close it.
 
 Now check what the loop actually cost, by reading the budget again and comparing.
 
@@ -650,7 +668,8 @@ the list GitHub offers you, and choose yourself under **Resource owner**.
 Then stop. Do not touch the **Permissions** section at all. GitHub's own wording: "Tokens
 always include read-only access to all public repositories on GitHub" [18]. Every
 repository this series reads is public, so a token with zero permissions granted does
-everything you need, and a token with zero permissions can do no damage if it leaks.
+everything you need, and a token with zero permissions granted can read nothing that was
+not already public.
 
 Fine-grained tokens have been generally available since 18 March 2025 [19]. If you land on
 a page calling them a beta, that page predates the announcement.
@@ -699,7 +718,9 @@ it. The link in that message is an old docs URL that still redirects rather than
 stale-looking link in an error message is not necessarily a broken one.
 
 `headers()` in this repository always sets a `User-Agent`, so the notebooks never hit this.
-Hand-rolled `requests.get(url)` calls with no `headers=` argument are the ones at risk.
+Neither does a bare `requests.get(url)` with no `headers=` argument, because `requests`
+supplies `python-requests/2.32.3` of its own accord and GitHub accepts it. The calls at risk
+are the ones that strip the header deliberately, which `curl -H "User-Agent:"` does.
 
 #%% md
 ## What you can do now
@@ -710,10 +731,10 @@ know which of the two `requests` does by default. You can read your remaining bu
 any response without spending a request to find it, and turn the reset field into a moment
 rather than a duration.
 
-Notebook 03 takes the next step, and it is the awkward one: pagination. GitHub hands back
-30 items per page by default, `len()` on that list says 30, and nothing anywhere on the
-response says the word "truncated". Every commit count in the paper depends on getting that
-right.
+Notebook 03 takes the commit object apart field by field, and with it the awkward part of
+this API: pagination. GitHub hands back 30 items per page by default, `len()` on that list
+says 30, and nothing anywhere on the response says the word "truncated". Every commit count
+in the paper depends on getting that right.
 
 #%% md
 ## References

@@ -643,3 +643,75 @@ failed, most likely on the spaces in the directory name. No harm done: its
 paper quotes came through `research/03-research.md`, which carries them
 verbatim with line references. Noting it so the same false negative is not
 trusted later.
+### 2026-07-27 — Notebooks 01, 03, 04 built and executed
+
+All three built from their drafts, linted, and executed from a fresh kernel
+**with `.env` renamed away**, so no token and no live API.
+
+| Notebook | Cells | Markdown | Lint | Execute | Screenshots |
+|---|---|---|---|---|---|
+| 01 what-is-a-repository | 50 | 24 (48%) | clean | **exit 0, 8s** | 11 tiles |
+| 03 commits-through-the-api | 59 | 29 (49%) | clean | **exit 0, 4s** | 11 tiles |
+| 04 the-repository-object | 46 | 22 (48%) | one opener, fixed | **exit 0, 5s** | 7 tiles |
+
+Notebook 04's draft opened with "By the end of this notebook you will have
+built...", which is on the banned-opener list. Rewritten to "This notebook
+builds..." and rebuilt clean.
+
+I inspected notebook 01's diagram tiles myself. The three hand-drawn figures
+render correctly: the commit graph carries real short SHAs pulled from the
+cached response (`06dbe55`, `b36a08b`, `71fad81`, `46420af`, `6f41059`), the
+arrows run newer-to-older with the caption "each arrow points from a commit to
+its parent", and the HEAD-to-master-to-commit indirection is drawn as two
+stacked boxes with an arrow into the tip. The prose beside it quotes Pro Git
+with citations and flags the `master` against `main` default-branch change,
+which is a real trap for anyone mining repositories created before 2020.
+
+### 2026-07-27 — Bots were never removed before core classification, and three citations are wrong
+
+Two independent findings, both verified by me directly, not taken from an
+agent's report.
+
+### X33 — every bot commit in the RQ2 sample is flagged as a core contributor
+
+`data/sample/RQ2_commits_with_core.csv`, checked this session:
+
+- 1,244 of 19,467 commits (6.39%) have `[bot]` in the author field.
+- The two accounts are `dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>`
+  and `dependabot-preview[bot] <27856297+dependabot-preview[bot]@users.noreply.github.com>`.
+- **All 1,244 are flagged `core_contributor = True`. Every single one.**
+- 1,180 in `OpenRefine` (labelled oss4sg), 64 in `free-programming-books`
+  (labelled oss).
+- The messages are the textbook Dependabot pattern:
+  `chore(deps): bump tj-actions/changed-files from 46.0.4 to 46.0.5 (#11862)`.
+
+The paper's methodology describes bot removal. In this file nothing removed
+them before the 80% cut ran, so a dependency-bumping robot is counted among
+the people who carry a project. `OpenRefine`'s core commit share is 88.3%, and
+1,180 of its commits are Dependabot.
+
+The same check on `data/sample/commits_with_churn.csv` finds 448 bot-ish
+contributors of 44,286, of which 395 are flagged `is_core`. That file's names
+are older-style (`greenkeeperio-bot`, `renovate-bot`), and the pattern also
+catches false positives like `greenrobot` and `shawnbot`, which is itself the
+lesson notebook 07 teaches about naive name matching.
+
+This is the strongest finding in the build. Notebook 09 opens with it.
+
+### X34 — three citation errors in the paper, all verified against `paper.txt`
+
+| # | Claim | Cited as | What the reference actually is |
+|---|---|---|---|
+| a | "Kruskal-Wallis test [48], p = 0.94" (`paper.txt:314`) | [48] | **Charles Spearman, 1961, "General Intelligence Objectively Determined and Measured"** (`paper.txt:1246`). Spearman's intelligence paper is not the Kruskal-Wallis test. The same [48] is used correctly two pages earlier for Spearman rank clustering (`paper.txt:282`), so one key is doing two jobs and one of them is wrong. |
+| b | "separating groups only when differences exhibit medium or large effect sizes [41]" (`paper.txt:394-397`) | [41] | **Pinto, Steinmacher and Gerosa, 2016, "More Common Than You Think: An In-depth Study of Casual Contributors", SANER** (`paper.txt:1223`). A paper about casual contributors, cited for the behaviour of the Scott-Knott ESD variant. The correct citation would be Tantithamthavorn et al. |
+| c | Cliff's delta thresholds 0.147 / 0.33 / 0.474 (`paper.txt:276-278`) | [31] | **Macbeth, Razumiejczyk and Ledesma, 2011, "Cliff's Delta Calculator", Universitas Psychologica** (`paper.txt:1190`). The research agent read all eleven pages and reports it contains no numeric thresholds at all, only qualitative guidance. The thresholds trace to Romano et al. 2006 by way of the R `effsize` package. I could not open the Macbeth PDF myself, so this row is agent-verified rather than self-verified, and the notebooks will say so. |
+
+(b) compounds X29: the paper claims an ESD variant, the code implements no
+effect size, and the citation for the ESD behaviour points at an unrelated
+paper.
+
+A fourth, from the same agent and not yet self-verified: Ferreira et al. 2020,
+which the paper cites for the 80/20 core rule, defines core developers purely
+by cumulative commit share with no "top 20%" clause. If that holds, the paper's
+top-20% phrasing (X05) is not supported by the source it cites for it.
+

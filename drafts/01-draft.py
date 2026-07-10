@@ -23,6 +23,7 @@ the browser is right and the cache is old.
 #%% code
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, "..")
@@ -127,8 +128,8 @@ history"; as a verb, "the action of storing a new snapshot of the project's stat
 history" [2]. Both senses matter and beginners tend to hold only the verb.
 
 Every commit is named by a SHA: "the unique identifier of an object", "usually represented by
-a 40 character hexadecimal string" [2]. GitHub shows you the first seven characters because
-seven is enough to be unique in a repository this size, and because nobody can read forty.
+a 40 character hexadecimal string" [2]. All forty come back in the response. The first seven
+are what people quote to each other, and what this notebook prints.
 
 And every commit "contains a (possibly empty) list of the logical predecessor(s) in the line
 of development, i.e. its parents" [2]. That list is the entire structure of git history. There
@@ -182,7 +183,8 @@ print("short form:        ", commits[0]["sha"][:7])
 #%% md
 `master`, not `main`. GitHub switched the default for new repositories in 2020 and this one
 was created in 2018 [3]. Git has no privileged branch name; either string behaves identically
-to git, and code that assumes `main` will silently miss half the repositories you mine.
+to git, and code that hard-codes `main` will miss every repository older than the change
+without telling you it missed anything.
 
 ## Drawing it
 
@@ -191,9 +193,9 @@ ones to reach for, and they are licensed CC BY-NC-SA 3.0 [5], whose NonCommercia
 them out for material whose distribution terms are not settled. Redrawing costs about twenty
 lines each and settles the question.
 
-These three carry a title and no axes, because there is no measured quantity on either
-direction. The zero-based-axis and labelled-value rules this series applies elsewhere are
-rules about charts of data, and none of what follows is that.
+These three carry a title and no axes, because there is no measured quantity on either axis to
+label. The zero-based-axis and labelled-value rules this series applies elsewhere are rules
+about charts of data, and none of what follows is a chart of data.
 
 Three helpers first, so the figure cells stay about the drawing.
 
@@ -300,9 +302,9 @@ merge_commits = [c for c in commits if len(c["parents"]) > 1]
 Both messages start `Merge pull request`, which is GitHub's wording, written by GitHub's merge
 button. The two-parent shape underneath is git's.
 
-Notice what this does to counting. Two of the thirty commits on this page are not anybody's
-work, they are the record of work arriving. Notebook 09 has to decide whether a merge commit
-counts towards a contributor's activity, and the answer changes the numbers.
+Notice what this does to counting. Two of the thirty commits on this page record work arriving
+rather than work being done. Notebook 09 has to decide whether a merge commit counts towards a
+contributor's activity, and the answer changes the numbers.
 
 </details>
 
@@ -337,8 +339,8 @@ and you would conclude a commit stores changes.
 
 `tree` is the commit. A commit object "specifies the top-level tree for the snapshot of the
 project at that point; the parent commits if any ...; the author/committer information" [7].
-`289e8be` names the entire directory listing of little-window as it stood at 14:05 on 24
-November 2020, every file, changed or not.
+`289e8be` names the entire directory listing of little-window as it stood when that commit was
+made on 24 November 2020, every file, changed or not.
 
 So nothing in the commit holds `+3 -3`. Given a tree and a parent tree, that line follows by
 comparison, and GitHub computed it before answering because a human asking about a commit
@@ -417,12 +419,11 @@ lives in your namespace, and you can push to it" [9]. GitHub's own documentation
 git could never store: "A fork has its own settings and permissions but stays connected to the
 upstream repository" [10]. That connection is a row in GitHub's database.
 
-Three fields in the repository object are about forking. Expect `False`, 6 and 6.
+Two fields in the repository object are about forking. Expect `False` and 6.
 
 #%% code
 print("is this repository itself a fork?", repo["fork"])
-print("forks_count  ", repo["forks_count"])
-print("network_count", repo["network_count"])
+print("forks_count                      ", repo["forks_count"])
 
 #%% code
 fig3, ax3 = plt.subplots(figsize=(9.5, 4.4))
@@ -451,11 +452,11 @@ fig3
 #%% md
 The dashed line is the whole distinction. A fork never leaves GitHub. A clone never stays.
 
-Six forks means six accounts pressed the button, and GitHub can tell you their names because
-it wrote them down. How many people have cloned little-window is not a number anyone has,
-because a clone is a conversation between a laptop and a server that leaves no row anywhere
-you can read. Any study that treats fork count as a proxy for use is choosing that proxy for
-lack of the other one, and should say so.
+Six forks are six copies GitHub made and recorded, and it can list them for you because it
+wrote them down. How many people have cloned little-window is not a number anyone has, because
+a clone is a conversation between a laptop and a server that leaves no row anywhere you can
+read. Any study that treats fork count as a proxy for use is choosing that proxy for lack of
+the other one, and should say so.
 
 One trap on the way past. The `git clone` documentation says the new branch is "forked from"
 the cloned repository's active branch [8]. That is the ordinary English "branched off from",
@@ -509,6 +510,8 @@ real = [i for i in issues if "pull_request" not in i]
 print(f"{len(issues)} items came back")
 print(f"  {len(disguised)} carry a 'pull_request' key")
 print(f"  {len(real)} do not")
+print()
+print("who opened the ones that do:", Counter(i["user"]["login"] for i in disguised).most_common())
 
 #%% md
 One.
@@ -518,8 +521,12 @@ requests. They arrive with a `pull_request` key that the others lack, and that k
 thing distinguishing them in the response. Count the length of this list and call it the issue
 count and you are wrong by a factor of fifty on this repository.
 
-The single survivor is worth reading, because it is what an issue looks like when a real
-person files one.
+Forty-three of the forty-nine were opened by `dependabot[bot]` or `snyk-bot`. Robots file a
+great deal of what GitHub records, and any count that does not separate them is measuring
+automation as though it were community.
+
+The single survivor is worth reading, because it is what an issue looks like when a person
+files one.
 
 #%% code
 issue = real[0]
@@ -534,12 +541,12 @@ print(" ", lines[4].strip())
 
 #%% md
 No code, no branch, no labels, no reply, and a parenthesis apologising for possibly doing it
-wrong. Issue #279 is a user telling a charity its chatbot is down, and it is still open five
-years later because the project was archived around it.
+wrong. Issue #279 is a user telling a charity that its chatbot is down, and it is still open,
+because the project was archived around it.
 
 This is the kind of row that makes issue counts hard to interpret. `open_issues_count` reads
-55, which sounds like a maintenance backlog. Forty-six of the open items on this page are
-dependency bumps filed by robots and one is a human being who could not get help.
+55, and a reader who has not looked will picture 55 bug reports. Exactly one item on this page
+is a bug report, and you are reading it.
 
 #%% md
 ## Stars, watchers and subscribers
@@ -692,8 +699,8 @@ told you what it counted and was wrong. `open_issues_count` counts pull requests
 on a commit is computed rather than stored.
 
 Notebook 02 makes the first live request and meets the rate limit. Notebook 04 collects stars,
-forks and subscribers across all 283 projects in the paper's corpus, and every one of the
-three names above turns up again there attached to a decision.
+forks and subscribers for the paper's corpus, and every one of the three names above turns up
+there again attached to a decision.
 
 ## References
 

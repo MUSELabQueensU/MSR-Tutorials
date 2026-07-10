@@ -132,6 +132,8 @@ def fetch(path, token=None, params=None, refresh=False, pace=PACE_SECONDS):
 def _merge_sources(sources):
     """One word for where a multi-page listing came from."""
     unique = set(sources)
+    if not unique:
+        return "missing"
     if len(unique) == 1:
         return sources[0]
     return "mixed"
@@ -151,7 +153,13 @@ def collect_repository(repo, token=None, refresh=False, pages=1, pace=PACE_SECON
 
     Returns {part: (payload, source)}. The listing parts come back as flat lists
     with the pages already concatenated, so `len()` is the record count.
+
+    A token of None means "go and look for one", the same as in `collect`. A
+    cached response still wins over a fetch unless refresh is True, so this is
+    safe to call offline whether or not a token turns up.
     """
+    if token is None:
+        token = get_token()
     parts = {}
     parts["repository"] = fetch(f"/repos/{repo}", token=token, refresh=refresh, pace=pace)
 
