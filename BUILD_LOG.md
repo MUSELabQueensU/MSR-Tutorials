@@ -847,3 +847,29 @@ twenty-five-years arithmetic (found by the notebook 03 drafter), and the
 over-lenient markdown check in my own linter (found by re-auditing after the
 notebook 00 fix pass came back at 53.3%).
 
+### 2026-07-27 — `review/tools/verify_all.py`
+
+One command that checks every notebook against the definition of done: error
+outputs, execution-count ordering, the full style lint, leaked secrets and
+absolute paths (including `/Volumes/T7`, so a hardcoded drive path is caught
+as well as a home directory), a References section, and whether any cached API
+responses are actually tracked in git.
+
+First run, all six existing notebooks:
+
+| notebook | cells | md% | longest code cell | figures | assertions | status |
+|---|---|---|---|---|---|---|
+| 00-hello-jupyter | 60 | 50 | 9 | 5 | 4 | ok |
+| 01-what-is-a-repository | 50 | 48 | 19 | 9 | 3 | ok |
+| 02-your-first-api-call | 48 | 50 | 14 | 0 | 5 | ok |
+| 03-commits-through-the-api | 59 | 49 | 16 | 0 | 3 | ok |
+| 04-the-repository-object | 46 | 48 | 13 | 0 | 8 | ok |
+| 05-pull-requests-and-issues | 42 | 48 | 12 | 0 | 7 | ok |
+
+**0 problems across all six.** 173 tracked files, 12 of them cached API
+responses, so the offline path is real rather than promised.
+
+Notebooks 02 to 05 produce no figures, which is expected: they are API
+field-table notebooks and their output is tables. Notebooks 00 and 01 carry 5
+and 9 rendered images respectively.
+
