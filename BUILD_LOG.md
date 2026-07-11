@@ -827,3 +827,23 @@ Two things the script surfaces that notebook 07 will teach:
   match calls all five of them robots. Those names are real contributors in
   `commits_with_churn.csv`.
 
+### 2026-07-27 07:55 — Status at the halfway mark
+
+Six agents running: four drafting notebooks 06 and 08 through 14, two
+reviewing 01/03 and 04/05, plus a fix pass on 02.
+
+Built, lint clean, executing offline: **00, 01, 02, 03, 04, 05**.
+Six one-click scripts written and verified: `filter_projects`,
+`core_contributors`, `stats_tests`, `join_leave`, `extract_commits`,
+`collect_github_data`.
+All 15 specs written. Eleven research packs complete.
+
+Findings so far: **34 numbered discrepancies**, X01 to X34. Roughly a dozen
+are defects in the published paper rather than in the tutorials.
+
+Three errors of my own, all caught by reviewers or drafters rather than by me:
+the gitignored cache (found by the notebook 02 reviewer), the
+twenty-five-years arithmetic (found by the notebook 03 drafter), and the
+over-lenient markdown check in my own linter (found by re-auditing after the
+notebook 00 fix pass came back at 53.3%).
+
