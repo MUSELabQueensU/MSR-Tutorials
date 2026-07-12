@@ -873,3 +873,56 @@ Notebooks 02 to 05 produce no figures, which is expected: they are API
 field-table notebooks and their output is tables. Notebooks 00 and 01 carry 5
 and 9 rendered images respectively.
 
+### X35 — the replication script clones one commit deep and then reads full history
+
+`experiment_commit_analysis.py:130` clones with `--depth 1`:
+
+```python
+"git", "clone", "--depth", "1",
+```
+
+and then runs `git log` over the result to extract every commit.
+
+**Tested directly this session.** Cloning `chaynHQ/little-window` with
+`--depth 1` and running `git log --oneline | wc -l` returns **1**. The same
+repository fully cloned returns **497**. A depth-1 clone contains exactly one
+commit, and `--numstat` on it reports every file in the tree as a fresh
+addition, since there is no parent to diff against.
+
+So the script as written cannot have produced the study's own commit data,
+which runs to hundreds of thousands of commits. Either a different pipeline
+made those files, or the clone step was changed and the change never reached
+this copy.
+
+This is a plausible partial explanation for X04, the all-zero churn in
+`RQ2_commits_with_core.csv`, alongside the record-separator bug I hit myself.
+**I have not proved it caused X04** and the notebooks will not claim it did.
+What is proved is narrower and still worth teaching: this script's clone depth
+is incompatible with the history extraction it performs, and a learner who
+copies it will get one commit per repository and wonder why.
+
+The same file never passes `--no-merges` (grep count: 0), so merge commits are
+carried into the analysis. Under plain `git log --numstat` a merge reports no
+file counts at all, which I verified separately: all 150 merges in
+`little-window` have churn 0. Merges therefore enter the commit count while
+contributing nothing to churn.
+
+### The bot-count discrepancy, resolved
+
+The notebook 07 research agent recomputed my bot figure for
+`commits_with_churn.csv` and got 563 where I reported 448. **Both are right,
+for different patterns**, and I had not said which I used:
+
+| Pattern | Rows | Distinct names |
+|---|---|---|
+| `\[bot\]\|bot$\|dependabot\|renovate` (mine) | 448 | 6: Acrobot, greenkeeperio-bot, greenrobot, renovate-bot, shawnbot, slowbot |
+| plain substring `bot` (the agent's) | 563 | 8: the six above plus botraunak and greenrobot-team |
+
+The plain substring is the better teaching example, since it catches four
+humans (`Acrobot`, `botraunak`, `greenrobot`, `shawnbot`) and a team account
+(`greenrobot-team`) alongside the two real bots. Notebook 07 uses 563 and the
+eight names, and states the pattern that produced them.
+
+The agent was right to recompute rather than take my number, and right to
+report the difference instead of quietly adopting mine.
+

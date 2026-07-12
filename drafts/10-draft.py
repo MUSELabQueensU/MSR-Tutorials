@@ -237,8 +237,8 @@ pandas returns `NaN`.
 
 Zero on both rates does not mean the project is dead. It means no contributor arrived and
 none departed across every window that was measured, which is what a small stable team
-looks like. The retention ratio simply has nothing to say about it, and `scott_knott.py`
-line 25 drops it with `.dropna()` before clustering. Notebook 12 counts the consequences.
+looks like. The retention ratio has nothing to say about it either way, and
+`scott_knott.py` line 25 drops it with `.dropna()` before clustering. Notebook 12 counts the consequences.
 
 The quadrant classification below uses the two raw rates and not the ratio, so `HandBrake`
 survives into every count on this page.
@@ -310,7 +310,17 @@ median_leave = df[LEAVE].median()
 print(f"global median join rate:  {median_join:.6f}")
 print(f"global median leave rate: {median_leave:.6f}")
 
+#%% code
+print(df.groupby("ecosystem")[[JOIN, LEAVE]].median().round(6).to_string())
+
 #%% md
+Three median pairs now, and the global one is not between the other two on either axis.
+
+The global join median of 0.181235 sits above OSS4SG's 0.159388 and below conventional
+OSS's 0.267258, closer to the OSS4SG value because 144 of the 217 rows are OSS4SG. Pooling
+two groups of unequal size drags the pooled median toward the larger one, which is exactly
+why the choice of rule changes the answer.
+
 ### Exercise 1
 
 Recompute the global median join rate yourself into `my_median_join`, and check it to six
@@ -364,6 +374,7 @@ def classify(frame, join_cut, leave_cut):
         default="Unattractive",
     )
 
+#%% code
 df["profile"] = classify(df, median_join, median_leave)
 df["profile"].value_counts().to_frame("projects")
 
@@ -487,6 +498,17 @@ against 75.4. The global rule reproduces all four within 2.8 points.
 So the sentence at `paper.txt:364-365` does not describe the computation that produced the
 numbers at `paper.txt:572-577`. That is the finding. It is not a bug in your code and it is
 not something to tune away, and reporting it is more useful than either.
+
+### If your quadrant counts come back empty
+
+A `crosstab` or a `value_counts` that returns nothing, or a share of 0.0 in every cell,
+almost always means the comparison ran against a different frame than the one you filtered.
+The cell above builds `per_cat` and then loops over `per_cat.groupby("ecosystem")`, writing
+back through `per_cat.loc[group.index, ...]`. Write `df.loc[...]` there instead and the
+profiles land on the wrong table, leaving `per_cat["profile"]` as the empty strings it was
+initialised with. There is no error message; there is only a column of `""`.
+
+Check with `per_cat["profile"].value_counts()` before you take any share of it.
 
 #%% md
 ### Exercise 2
@@ -678,6 +700,16 @@ from scripts.join_leave import load, classify as script_classify, summarise
 
 script_output = summarise(script_classify(load("all"), thresholds="global"))
 print(script_output.to_string(index=False))
+
+#%% code
+from pathlib import Path
+
+keep = ["Repo", "ecosystem", JOIN, LEAVE, "profile", "sticky", "magnetic"]
+out = Path("../data/derived/quadrants.csv")
+out.parent.mkdir(parents=True, exist_ok=True)
+df[keep].to_csv(out, index=False)
+
+print(f"wrote {out}, {len(df)} rows")
 
 #%% md
 The same four percentages, from a file you can run from a terminal with
