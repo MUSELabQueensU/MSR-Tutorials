@@ -926,3 +926,31 @@ eight names, and states the pattern that produced them.
 The agent was right to recompute rather than take my number, and right to
 report the difference instead of quietly adopting mine.
 
+### 2026-07-27 — Notebook 10 built, executed, inspected
+
+57 cells, 28 markdown (49%), lint clean, **executes offline in 6 seconds**,
+11 screenshot tiles.
+
+I read the quadrant section myself. The drafter handled X18 better than my
+spec asked for. It does not merely report that the per-category rule fails to
+reproduce the paper. It explains *why the rule cannot work*:
+
+> "Both sit within a point of half, which is what a median split does by
+> definition when you apply it inside the group you are then describing. A
+> median cuts its own group in two, so a share derived from one median lands
+> at 50% give or take the projects sitting between two medians. Under this
+> rule the answer for OSS4SG and the answer for conventional OSS are almost
+> the same number, and the paper's entire stability finding disappears."
+
+That is the actual mathematical reason, and I had not articulated it. Then it
+lands the point without hedging: "the sentence at `paper.txt:364-365` does not
+describe the computation that produced the numbers at `paper.txt:572-577`.
+That is the finding. It is not a bug in your code and it is not something to
+tune away, and reporting it is more useful than either."
+
+The error-recovery box is real rather than generic: a `crosstab` that comes
+back empty because the learner wrote `df.loc[...]` where the loop writes
+`per_cat.loc[group.index, ...]`, leaving the profile column as the empty
+strings it was initialised with, **with no error message**. That is a failure
+mode you only know about by having hit it.
+

@@ -146,9 +146,10 @@ repeated = df[df["Repo"].duplicated(keep=False)].sort_values("Repo")
 print(repeated.to_string(index=False))
 
 #%% md
-Seven names appear twice, so 217 rows describe 210 repositories. Six of the seven pairs are
-identical rows in the same ecosystem, which notebook 00 met in a different file and
-notebook 08 chases down.
+Seven names appear twice, so 217 rows describe 210 repositories. Five of the seven pairs are
+byte-identical rows in the same ecosystem, which notebook 00 met in a different file and
+notebook 08 chases down. A sixth, `platform`, appears twice in OSS4SG carrying two
+different pairs of rates, so one of those two rows is measuring something the other is not.
 
 The seventh is different, and it is worth a hard look. `scratch-blocks` appears once with
 `SG = 1` and once with `SG = 0`, carrying the same join rate and the same leave rate in
@@ -215,13 +216,14 @@ print("share == (signed + 1) / 2 ?", np.allclose(share, (signed + 1) / 2, equal_
 print("largest disagreement:", float((share - (signed + 1) / 2).abs().max()))
 
 #%% md
-They agree to one part in ten quadrillion, which is floating point saying yes.
+The largest disagreement across all 217 rows is 1.1e-16, which is floating point saying yes.
 
 So the two formulas rank the 217 projects identically. Any test that only cares about order,
 Mann-Whitney U for instance, gives the same answer under either. What changes is where zero
 sits, and therefore what a sign means. Under `(J-L)/(J+L)` a negative number says this
 project lost more contributors than it gained, which is a sentence you can put in a paper.
-Under `J/(J+L)` the same project scores 0.43, and nothing about that number announces which
+A project scoring -0.14 on that formula has lost ground. Put the
+same project through `J/(J+L)` and it scores 0.43, and nothing about 0.43 announces which
 side of balance it falls on.
 
 Pick the one whose zero means something.
@@ -258,7 +260,7 @@ for ax, values, centre, name in [
     ax.hist(values.dropna(), bins=30, color=OSS4SG, alpha=0.75)
     ax.axvline(centre, color="#1E293B", linewidth=1.6, linestyle="--")
     finish(ax, title=name, xlabel="Retention ratio", ylabel="Projects (of 216)")
-    ax.set_ylim(0, 30)
+    ax.set_ylim(0, 38)
 
 fig.tight_layout()
 fig
@@ -316,8 +318,8 @@ print(df.groupby("ecosystem")[[JOIN, LEAVE]].median().round(6).to_string())
 #%% md
 Three median pairs now, and the global one is not between the other two on either axis.
 
-The global join median of 0.181235 sits above OSS4SG's 0.159388 and below conventional
-OSS's 0.267258, closer to the OSS4SG value because 144 of the 217 rows are OSS4SG. Pooling
+The global join median of 0.181235 sits above OSS4SG's 0.159412 and below conventional
+OSS's 0.267308, closer to the OSS4SG value because 144 of the 217 rows are OSS4SG. Pooling
 two groups of unequal size drags the pooled median toward the larger one, which is exactly
 why the choice of rule changes the answer.
 
@@ -333,8 +335,8 @@ close_to(
     my_median_join,
     0.181235,
     1e-6,
-    "The global median join rate over all 217 rows is 0.181235. If you got 0.159388 you "
-    "filtered to OSS4SG first, and if you got 0.267258 you filtered to conventional OSS. "
+    "The global median join rate over all 217 rows is 0.181235. If you got 0.159412 you "
+    "filtered to OSS4SG first, and if you got 0.267308 you filtered to conventional OSS. "
     "The word global means every row in the file, both ecosystems together.",
 )
 
@@ -345,7 +347,7 @@ close_to(
 my_median_join = df[JOIN].median()
 ```
 
-The two per-ecosystem medians are 0.159388 for OSS4SG and 0.267258 for conventional OSS,
+The two per-ecosystem medians are 0.159412 for OSS4SG and 0.267308 for conventional OSS,
 and neither is the global one. A median of a pooled sample is not the average of the two
 sub-medians, and with 144 rows on one side and 73 on the other the pooled value sits nearer
 the larger group.
@@ -447,7 +449,7 @@ denominators produce different percentages from the same rule, and no amount of 
 tuning changes that.
 
 The sticky figure proves it outright. 63.4% of 144 projects would be 91.3 projects, and a
-project count is an integer. The next cell prints the two integers on either side.
+project count is an integer. The next cell prints the three integer counts nearest to it.
 
 #%% code
 for k in [90, 91, 92]:
@@ -651,7 +653,7 @@ fig4
 
 #%% md
 Two tall bars in opposite corners and six short ones in between. The gap at Stable is 37.8
-points and the gap at Unstable is 37.2, and the two middle profiles hold under 6% of either
+points and the gap at Unstable is 37.2, and the two middle profiles hold under 7% of either
 ecosystem.
 
 A reader who sees only the two published sentences, 60% Stable and 74% Unstable, would
@@ -687,7 +689,7 @@ is the sticky half of the paper's claim. Lower join rate is the part the summary
 leaves out: OSS4SG projects are not only losing fewer people, they are taking in fewer.
 
 That is a different community than "stable" alone suggests, and it is visible in the medians
-too. OSS4SG's median join rate is 0.159388 against conventional OSS's 0.267258.
+too. OSS4SG's median join rate is 0.159412 against conventional OSS's 0.267308.
 
 ## The one-click version
 
