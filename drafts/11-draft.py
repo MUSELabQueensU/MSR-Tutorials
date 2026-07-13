@@ -25,14 +25,16 @@ sys.path.insert(0, "..")
 
 import numpy as np
 import pandas as pd
+import scipy
 import matplotlib.pyplot as plt
 from scipy import stats
 
 from tutorial.style import OSS4SG, OSS, MUTED, apply_style, label_bars, finish, savefig
-from tutorial.checks import check, close_to, compare_to_paper
+from tutorial.checks import check, close_to, compare_to_paper, ensure_dirs
 
 apply_style()
-print("scipy", stats.__name__.split(".")[0], "ready")
+ensure_dirs()
+print("scipy", scipy.__version__, "ready")
 
 #%% md
 ## The two files
@@ -660,22 +662,25 @@ label = magnitude(supplied_delta)
 Effect-size bands are conventions, not measurements, and a delta near a boundary should be
 reported as a number rather than as a letter.
 
+</details>
+
 The next figure puts the seven metrics' deltas against those bands at once.
 
 #%% code
 seven = popularity + [("numContributors", "Contributor Count")] + rest
-deltas = [(label, cliffs_delta(oss4sg[c].dropna().values, oss[c].dropna().values))
-          for c, label in seven]
+deltas = [(name, cliffs_delta(oss4sg[c].dropna().values, oss[c].dropna().values))
+          for c, name in seven]
 
 fig_d, ax_d = plt.subplots(figsize=(9, 5))
-for low, high, name in [(0, 0.147, "negligible"), (0.147, 0.33, "small"),
+for low, high, band in [(0, 0.147, "negligible"), (0.147, 0.33, "small"),
                         (0.33, 0.474, "medium"), (0.474, 1.0, "large")]:
     for sign in (1, -1):
-        ax_d.axhspan(sign * low, sign * high, color=MUTED, alpha=0.08 + 0.04 * (high > 0.33))
-    ax_d.annotate(name, (6.6, (low + high) / 2), fontsize=8, color=MUTED, ha="right")
+        ax_d.axhspan(sign * low, sign * high, color=MUTED, alpha=0.10)
+    ax_d.annotate(band, xy=(0.995, (low + high) / 2), xycoords=("axes fraction", "data"),
+                  fontsize=8, color=MUTED, ha="right", va="center")
 
-bars = ax_d.bar([n for n, _ in deltas], [d for _, d in deltas],
-                color=[OSS4SG if d > 0 else OSS for _, d in deltas])
+ax_d.bar([n for n, _ in deltas], [d for _, d in deltas],
+         color=[OSS4SG if d > 0 else OSS for _, d in deltas])
 ax_d.axhline(0, color=MUTED, linewidth=1)
 ax_d.set_ylim(-1, 1)
 label_bars(ax_d, fmt="{:+.2f}")

@@ -685,10 +685,21 @@ agent's report.
 - The messages are the textbook Dependabot pattern:
   `chore(deps): bump tj-actions/changed-files from 46.0.4 to 46.0.5 (#11862)`.
 
-The paper's methodology describes bot removal. In this file nothing removed
-them before the 80% cut ran, so a dependency-bumping robot is counted among
-the people who carry a project. `OpenRefine`'s core commit share is 88.3%, and
-1,180 of its commits are Dependabot.
+A dependency-bumping robot is counted among the people who carry a project.
+`OpenRefine`'s core commit share is 88.3%, and 1,180 of its commits are
+Dependabot.
+
+**Correction to my own first draft of this entry.** I originally wrote that
+"the paper's methodology describes bot removal". It does not. The word "bot"
+appears **exactly once in the entire paper**, at `paper.txt:972`, and it is in
+the Discussion, about excluding personal email providers and bot accounts from
+a corporate-email-domain statistic. The methodology never mentions removing
+bots from the commit data, and Table 1's five criteria contain no bot step.
+
+That makes the finding sharper rather than weaker. The study does not claim to
+remove bots and did not remove them, so 6.39% of the commits in this sample
+are a robot, all of them classified as core contributors, and nothing in the
+paper tells a reader that.
 
 The same check on `data/sample/commits_with_churn.csv` finds 448 bot-ish
 contributors of 44,286, of which 395 are flagged `is_core`. That file's names
@@ -953,4 +964,16 @@ back empty because the learner wrote `df.loc[...]` where the loop writes
 `per_cat.loc[group.index, ...]`, leaving the profile column as the empty
 strings it was initialised with, **with no error message**. That is a failure
 mode you only know about by having hit it.
+
+### 2026-07-27 — Two more findings from the notebook 06 and 07 research
+
+| # | Finding | Evidence |
+|---|---|---|
+| X36 | The paper describes identity resolution as "username and email normalization ... following Zhu and Wei" (`paper.txt:306-309`). The study's own `merge_identities.py:21-31` normalises by stripping whitespace and lowercasing **only**: no Gmail dot removal, no `+tag` stripping. The implemented normalisation is weaker than the method it names. | agent-read source, `Experiment 4/scripts/merge_identities.py:21-31` |
+| X37 | The shipped commit sample carries strict ISO-8601 dates with offsets (`2025-06-01T15:20:36-04:00`), which is git's `%aI`. `experiment_commit_analysis.py` formats with `%ad`, whose default output looks like `Thu Jan 1 00:00:00 1970 +0000`. Either the machine had `log.date` set globally, or a different extraction path produced the shipped file. Unresolved, and notebook 06 presents it as an open question rather than an answer. | agent-read source plus the shipped CSV |
+
+The notebook 07 research agent also flagged that it **could not confirm**
+BotHunter (Abdellatif et al., MSR 2022) from any source it could reach, and
+recorded it as unconfirmed rather than citing it. That is the correct
+behaviour and the notebook will not cite it.
 
