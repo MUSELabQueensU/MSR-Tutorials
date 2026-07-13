@@ -486,6 +486,10 @@ Table 1 presents the five criteria in a fixed order and reports what each remove
 per-step counts are not properties of the criteria. They are properties of the criteria in
 that order, because every filter after the first sees only what earlier ones left.
 
+The order Table 1 prints is not the order the code runs. `narrowDownRepos()` loops over the
+repositories testing `isRepoActive()` first and `lifespan` last, with the contributor, commit
+and pull request tests in between. Table 1 moves the activity row from first to fourth.
+
 Predict what happens to the activity row if the activity filter runs first instead of fourth,
 and predict what happens to the final count. Write both down.
 
