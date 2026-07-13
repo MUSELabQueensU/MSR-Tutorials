@@ -3,7 +3,7 @@
 
 Six groups: conventional OSS and OSS4SG, each cut into early, mid and late life stages. The
 paper reports one ranking over all six rather than fifteen pairwise verdicts, and it names
-the procedure that produced the ranking at `paper.txt:391`.
+the procedure that produced the ranking at `paper.txt:391` [1].
 
 This page runs that procedure. It runs the lab's own 96-line implementation, unmodified,
 loaded straight out of the file that ships in `data/sample/`, and every one of the six
@@ -53,7 +53,7 @@ so every pairwise test you run is testing a true null hypothesis. If you run all
 tests at alpha 0.05 and treat any one of them coming back significant as a finding, what is
 the chance you report at least one difference that is not there? Write down a percentage.
 
-Most people guess something near 5%.
+The intuitive answer is 5%, and it is not close.
 
 #%% code
 n_pairs = comb(6, 2)
@@ -188,8 +188,7 @@ close_to(
     0.001,
     "Early-stage OSS4SG has a mean retention ratio of 9.3531%. If you got 54.68 you used "
     "J / (J + L) rather than (J - L) / (J + L), which is bounded [0, 1] and centred at 0.5. "
-    "If you got 8.4782 you took the median. If you got 9.28 you forgot the .dropna() and "
-    "numpy propagated the one undefined row.",
+    "If you got 8.4782 you took the median. If you got 5.5373 you read the OSS row.",
 )
 
 #%% md
@@ -234,11 +233,15 @@ for i in range(1, len(order)):
     print(f"cut after {i}: {str(order[:i]):<62} F = {F:>8.4f}  p = {p:.3g}")
 
 #%% md
-The cut after position 4 gives F = 81.0330, more than fifteen times the next largest. It
-separates the four mid and late groups from the two early ones, and its p-value is 7.9e-18.
+All five cuts come back with p below 1e-5, which is what a strongly ordered set of groups
+looks like: wherever you cut it, the two halves differ. The algorithm does not care how many
+cuts are significant. It takes the largest F, and that is the cut after position 4, at
+F = 81.0330 against 78.5041 for the cut after position 3.
 
-That is the first split, and it is not close. Whatever else this data says, early-life
-retention and later-life retention are different populations.
+Those two are close, 3.2% apart. The winning cut separates the four mid and late groups from
+the two early ones at p = 7.9e-18, and the runner-up would have put mid OSS on the other
+side. Nothing in the algorithm reports that the decision was near, which is worth knowing
+about any greedy procedure: it commits to a maximum and never revisits it.
 
 ### Exercise 2
 
@@ -255,9 +258,9 @@ best_cut = int(np.argmax(f_by_cut)) + 1
 check(
     best_cut == 4,
     "The best first cut is after position 4, separating the four mid and late groups from "
-    "the two early ones. If you got 3 or 5 you are close and probably compared p-values "
-    "rather than F. If you got 0, remember argmax indexes from zero while the cuts are "
-    "numbered from one, because a cut at position 0 would leave an empty half.",
+    "the two early ones. If you got 3, argmax gave you the list position and the cuts are "
+    "numbered from one, because a cut at position 0 would leave one half empty. If you got "
+    "something else, check that `order` is sorted by mean ascending and not by median.",
 )
 
 #%% md
@@ -403,8 +406,9 @@ different sentences, and only the second one is supported.
 
 ## Figure: the paper's Figure 2, rebuilt
 
-Box plots of all six groups in mean order, coloured by assigned cluster. Two cells again:
-the first draws, the second labels.
+Box plots of all six groups in mean order, coloured by assigned cluster. `Axes.boxplot`
+draws a box from the quartiles with whiskers at 1.5 times the interquartile range [9]. Two
+cells again: the first draws, the second labels.
 
 #%% code
 rank_colour = {4: OSS4SG, 3: "#34D399", 2: "#A5B4FC", 1: OSS}
@@ -564,8 +568,11 @@ can check in ten seconds. Quote the query, the file, the line count, and the res
 
 The research pack for this notebook read Herbold's peer-reviewed comment in *IEEE
 Transactions on Software Engineering* in full [4], and it is the most precise source
-available on what the ESD variant changes mechanically. Two things, quoted from its
-Section 3:
+available on what the ESD variant changes mechanically. Herbold's introduction names the
+2017 paper of Tantithamthavorn et al. as the one that proposed the extension [3]; the
+current CRAN package cites a different paper by the same authors as its reference [8],
+which is a tangle this notebook flags rather than resolves. Two things change, quoted from
+Herbold's Section 3:
 
 > 1) Normality correction: prior to the application of the Scott-Knott test,
 > Tantithamthavorn et al. propose a log-transformation of the data, such that x' = log(x+1).
@@ -580,7 +587,7 @@ overstates how strict the test is [4].
 
 The log transform has its own history: Herbold argued it can break the ANOVA assumptions it
 was meant to repair, and the original authors removed it in package version 1.2.2 in May
-2017 [4]. So "ESD log-transforms" is version-dependent and needs a date attached.
+2017 [4]. CRAN now carries version 2.0.3 [8]. So "ESD log-transforms" is version-dependent and needs a date attached.
 
 None of that appears in the file you searched a moment ago. What it means for this
 analysis is the next two cells.

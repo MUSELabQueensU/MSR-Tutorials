@@ -303,7 +303,8 @@ Both comparisons use `>` on both axes, so a project exactly on a median counts a
 217 continuous values that boundary case does not arise here, but the choice has to be made
 somewhere and it may as well be made out loud.
 
-Expect a join median near 0.1812 and a leave median near 0.1688.
+`.median()` on a Series returns the median of that column [6]. Expect a join median near
+0.1812 and a leave median near 0.1688.
 
 #%% code
 median_join = df[JOIN].median()
@@ -356,7 +357,9 @@ the larger group.
 
 ## Four profiles from two medians
 
-Two binary comparisons make four boxes, and the paper names all four at
+Two binary comparisons make four boxes. `np.select` picks one result per row from a list
+of conditions, evaluated in order, with a fallback for rows no condition matched [7], which
+is how three comparisons become four labels. The paper names all four at
 `paper.txt:366-368`: Stable is low join and low leave, Unstable is high join and high leave,
 Attractive is high join and low leave, Unattractive is low join and high leave. The model
 comes from Ferreira et al.'s work on turnover among core developers [4].
@@ -390,7 +393,8 @@ Then predict the same for OSS4SG. The paper's headline claim is that OSS4SG comm
 their people while conventional OSS replaces them, so use that claim to reason with, and
 notice afterwards whether your share was close or whether you only got the direction.
 
-Expect four rows of counts per ecosystem in the cell below.
+`pd.crosstab` counts rows for every combination of two columns [8]. Expect four columns of
+counts and two rows in the cell below.
 
 #%% code
 counts = pd.crosstab(df["ecosystem"], df["profile"])
@@ -582,8 +586,9 @@ sticky, and one of only five OSS4SG rows in that quadrant.
 
 One panel per ecosystem, join rate up the y-axis and leave rate along the x, the two global
 medians drawn as lines, the four quadrants shaded in the series colours and named in their
-corners. A kernel density estimate underneath the dots shows where the mass actually sits,
-which a scatter of 144 overlapping points does not.
+corners. A kernel density estimate underneath the dots shows where the mass actually sits, which a
+scatter of 144 overlapping points does not, and `seaborn.kdeplot` draws one from a pair of
+coordinates [9].
 
 This takes two cells. The first draws the data, the second annotates it, and the figure
 object survives in between.
@@ -665,7 +670,8 @@ model has two live categories and two vestigial ones on this data.
 Two shares out of a median split are not a test. The paper claims the stability difference
 carries "strong statistical significance (p < 0.001) and a large effect size"
 (`paper.txt:569-571`), and the rates themselves are what to test. Notebook 11 builds
-Mann-Whitney U and Cliff's delta properly; here they get imported and run.
+Mann-Whitney U and Cliff's delta properly; here `scipy.stats.mannwhitneyu` [10] and the
+lab's own `cliffs_delta` get imported and run.
 
 Expect two p-values far below 0.001 and two deltas beyond the paper's large threshold of
 0.474 [5].

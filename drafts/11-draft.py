@@ -457,7 +457,7 @@ TypeError: ufunc 'isnan' not supported for the input types, and the inputs could
 safely coerced to any supported types according to the casting rule ''safe''
 ```
 
-you handed a text column to `mannwhitneyu`. Six of the 27 columns in these files hold
+you handed a text column to `mannwhitneyu`. Ten of the 27 columns in the OSS4SG file hold
 strings, `name` and `language` among them, and the error arrives from deep inside numpy
 rather than from scipy, so it names no column. Print `frame[metric].dtype` for the metric
 you passed; anything reading `object` is the culprit.
