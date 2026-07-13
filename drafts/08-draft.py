@@ -405,7 +405,7 @@ side_by_side
 for label, s in [("numAuthenticatedContributors", survivors_auth), ("numContributors", survivors_plain)]:
     print(f"{label:<30} {len(s):>4} remaining "
           f"({(s.category == 'OSS4SG').sum()} OSS4SG, {(s.category == 'OSS').sum()} OSS)")
-compare_to_paper("remaining projects", len(survivors_auth), 289)
+_ = compare_to_paper("remaining projects", len(survivors_auth), 289)
 
 #%% md
 Neither column lands on 289. The authenticated column gives 284 (194 OSS4SG, 90 OSS); the
@@ -438,11 +438,11 @@ exactly one repository, `getodk/build`, which my funnel keeps and the shipped fi
 
 Look at why. It has 12 authenticated contributors, 624 commits, 132 closed pull requests, and
 a lifespan of 5,115 days, so it clears four of the five criteria with room to spare. Its last
-contribution is dated 2023-11-02, six days after the boundary a 2024-10-30 cutoff draws.
+contribution is dated 2023-11-02, two days after the boundary a 2024-10-30 cutoff draws.
 
-So it fails the fifth criterion only for a run performed after 2024-11-02. Which means the
-Active/Inactive split and the Filtered list inside the same shipped package were produced on
-different days.
+So it fails the activity criterion only for a run performed on or after 2024-11-02. Which
+means the Active/Inactive split and the Filtered list inside the same shipped package were
+produced on different days.
 
 #%% code
 exact = []
@@ -460,7 +460,7 @@ print(f"at {exact[0]}: removals {list(r['removed'])} leaving {len(s)} "
 A cutoff anywhere from 2024-11-02 to 2024-11-28 reproduces the shipped Filtered lists exactly,
 all 283 projects, 193 OSS4SG and 90 OSS. The Active/Inactive split needs 2024-10-27 to
 2024-10-30. Two artefacts in one download, produced by the same code, disagree about what "the
-last year" meant by roughly a week.
+last year" meant by at least three days.
 
 That is the residual gap, and it is not closable from this side. The published 289 came from a
 third run on a third day, earlier still, and no cutoff date recovers it because the catalogue
@@ -509,19 +509,30 @@ def funnel_ordered(df, order, cutoff="2024-10-30"):
     return remaining, rows
 
 #%% code
-reversed_order = ["inactive", "lifespan", "closed_prs", "commits", "contributors"]
+code_order = ["inactive", "contributors", "commits", "closed_prs", "lifespan"]
 lifespan_first = ["lifespan", "contributors", "commits", "closed_prs", "inactive"]
 
+surviving_sets = {}
 for label, order in [("Table 1 order", list(removals_auth.index)),
-                     ("activity first", reversed_order),
+                     ("code order", code_order),
                      ("lifespan first", lifespan_first)]:
     s, counts = funnel_ordered(catalogue, order)
-    print(f"{label:<16} {counts}  -> {len(s)}")
+    surviving_sets[label] = set(s.index)
+    print(f"{label:<15} {counts}  -> {len(s)}")
+
+print("\nall three orders keep the identical set of projects:",
+      len(set(map(frozenset, surviving_sets.values()))) == 1)
 
 #%% md
-Every order ends at 284. The per-step counts move by an order of magnitude: the activity
+Every order ends at the same 284 projects, and the last line proves it is the same 284 and not
+merely the same count. The per-step numbers move by an order of magnitude: the activity
 criterion removes 86 projects when it runs fourth and 634 when it runs first, and the lifespan
 criterion removes 0 when it runs fifth and 132 when it runs first.
+
+The code's own order gives 634, 63, 50, 8, 0. Table 1 prints 517, 131, 21, 81, 0. So Table 1
+was not transcribed from the counters `narrowDownRepos()` prints, which is a small thing to
+notice and a useful one: it tells you the table was rebuilt for presentation, and that the
+rebuild is what you are trying to reproduce.
 
 Which brings the fifth row of Table 1 into focus. It reports zero removals at every level, and
 a reader might reasonably ask why a criterion that excluded nothing was printed at all.
@@ -589,12 +600,12 @@ ax.set_xlim(0, 1250)
 ax.invert_yaxis()
 finish(ax, title="1,039 projects to 284, one criterion at a time",
        xlabel="Projects surviving the criterion", ylabel="Criterion applied", legend=True)
-savefig(fig, "../figures/08-filtering-funnel.png")
+_ = savefig(fig, "../figures/08-filtering-funnel.png")
 
 #%% md
 The first bar is the only one where conventional OSS is the larger block. By the second bar
 the ecosystems have swapped, and the remaining three criteria barely change the picture. One
-criterion out of five does 88 percent of the removing [derived: 514 divided by the 755 total
+criterion out of five does 68 percent of the removing [derived: 514 divided by the 755 total
 removed].
 
 That is worth saying plainly in a methods section and the paper does not say it. Table 1 gives

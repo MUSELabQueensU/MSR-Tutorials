@@ -977,3 +977,42 @@ BotHunter (Abdellatif et al., MSR 2022) from any source it could reach, and
 recorded it as unconfirmed rather than citing it. That is the correct
 behaviour and the notebook will not cite it.
 
+### 2026-07-27 — X25 upgraded: the study's effective cutoff date recovered by search
+
+The notebook 08 drafter went past what I asked and swept the cutoff date
+across a range, testing at each day whether the funnel's output matches the
+shipped `Filtered-*-Project-Info.csv` name sets exactly. **I re-ran the sweep
+myself and it holds.**
+
+| Cutoff | Removals | Remaining | Matches the shipped Filtered lists? |
+|---|---|---|---|
+| 2024-10-31 | 514 / 133 / 22 / 86 / 0 | 284 (194, 90) | no |
+| **2024-11-02 to 2024-11-28** | **514 / 133 / 22 / 87 / 0** | **283 (193, 90)** | **yes, exactly, both ecosystems** |
+| published Table 1 | 517 / 131 / 21 / 81 / 0 | 289 (198, 91) | n/a |
+
+A 27-day window of cutoff dates reproduces the study's own filtered output
+**project for project in both ecosystems**. So the filter is not merely
+deterministic once you replace `datetime.now()` with a constant, it is
+*recoverable*: the effective date the study's filter ran can be found by
+search, and it lands in early-to-late November 2024.
+
+That also settles something the earlier run only hinted at. Filtering on the
+shipped `Active`/`Inactive` split gives 284, while filtering on a recovered
+cutoff gives 283. **The Active/Inactive split and the Filtered lists inside
+the same replication package were produced on different days.**
+
+The residual gap to the published 289 is therefore not a date problem at all.
+It is a different catalogue snapshot, and no cutoff date closes it.
+
+The same notebook makes a sharper point than I did about the other candidate
+column. `numContributors` reaches a total of 289, matching the published
+total, but its components are 199 and 90 against the published 198 and 91, and
+its per-step removals of 453 / 172 / 31 / 94 match none of the published
+517 / 131 / 21 / 81. In the drafter's words: "A total that agrees while every
+part disagrees is not a match."
+
+It also explains `getodk/build`, the one repository my funnel keeps and the
+shipped file drops: 12 authenticated contributors, 624 commits, 132 closed
+pull requests, a 5,115-day lifespan, and a last contribution dated 2023-11-02,
+which puts it just the wrong side of the one-year activity boundary.
+

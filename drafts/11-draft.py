@@ -93,7 +93,7 @@ positive means the long tail points right.
 Two panels make the same point visually. A histogram shows the pile and the tail. A
 quantile-quantile plot ranks your values against the values a normal distribution would
 have produced and draws them against each other; if the data were normal the points would
-sit on the straight reference line [11].
+sit on the straight reference line [10].
 
 #%% code
 print("skew, OSS4SG          ", round(oss4sg["numStars"].skew(), 2))
@@ -110,6 +110,7 @@ for ax in axes:
     ax.set_xlim(0, None)
     ax.set_ylim(0, None)
 fig.tight_layout()
+savefig(fig, "../figures/11-star-count-histograms.png")
 
 #%% code
 fig_qq, axes_qq = plt.subplots(1, 2, figsize=(11, 4))
@@ -120,6 +121,7 @@ for ax, values, colour, name in [
     stats.probplot(values, dist="norm", plot=ax)
     ax.get_lines()[0].set(marker="o", markersize=3, color=colour, linestyle="none")
     ax.get_lines()[1].set(color=MUTED, linewidth=1.5)
+    ax.set_title("")  # probplot writes its own centred title over the one finish() sets
     finish(ax, title=f"{name}: star counts against a normal",
            xlabel="Theoretical quantile of a normal distribution",
            ylabel="Observed star count")
@@ -133,7 +135,7 @@ distribution has.
 
 That rules out a t-test, which assumes the two populations being compared are
 approximately normal. A formal check exists as well. Shapiro and Wilk's W statistic tests
-the composite hypothesis of normality [10]; scipy returns W and a p-value, and a small
+the composite hypothesis of normality [9]; scipy returns W and a p-value, and a small
 p-value means the data is inconsistent with having come from a normal distribution.
 
 Expect W near 0.23 for OSS4SG and near 0.30 for conventional OSS, with p-values below
@@ -150,7 +152,7 @@ wide margin.
 
 Read that result with one caution attached. Shapiro-Wilk's power to detect any departure
 from normality grows with sample size, so at large n it flags departures far too small to
-matter for the validity of a t-test [12]. A rejection belongs beside the histogram and the
+matter for the validity of a t-test [11]. A rejection belongs beside the histogram and the
 QQ plot, never on its own. Here the visual evidence and the formal test agree, and a skew
 of 10.7 is not a small departure, so the conclusion holds: compare these groups with a
 test that does not assume normality.
@@ -260,10 +262,11 @@ One correction to a definition you will meet everywhere. Mann-Whitney is commonl
 described as a test of medians, and that is accurate only when the two distributions have
 the same shape and differ purely by a shift in location. Without that assumption the
 honest description is Mann and Whitney's own: it tests whether one distribution is
-stochastically larger than the other [2], a claim about the whole distribution. Two
-groups with identical medians but different spreads can produce a significant result [4],
-and scipy states the general two-sided hypothesis as the distributions being unequal, that
-is F(u) not equal to G(u) for at least one u [3].
+stochastically larger than the other [2], a claim about the whole distribution. Research
+pack 11 traces this point to the medical-statistics literature and reports that two groups
+with identical medians but different spreads can produce a significant result [11]. scipy
+states the general two-sided hypothesis as the distributions being unequal, that is F(u)
+not equal to G(u) for at least one u [3].
 
 The figure below draws the ten toy values on one axis with their pooled ranks written
 above them, so the interleaving the test measures is visible rather than asserted.
@@ -289,7 +292,7 @@ savefig(fig_dots, "../figures/11-toy-ranks.png")
 ## What a p-value is, and what it is not
 
 The American Statistical Association issued a statement in 2016 for exactly this purpose,
-and its informal definition is worth having word for word [5]:
+and its informal definition is worth having word for word [4]:
 
 > "Informally, a p-value is the probability under a specified statistical model that a
 > statistical summary of the data (e.g., the sample mean difference between two compared
@@ -330,9 +333,11 @@ weighted toward finding something.
 
 Bonferroni's answer is blunt. Divide the threshold by the number of tests. It has a real
 cost, stated plainly by Perneger: reducing type I errors "cannot decrease [...] without
-inflating type II errors" [6], so a threshold 23 times stricter makes a genuine difference
+inflating type II errors" [5], so a threshold 23 times stricter makes a genuine difference
 correspondingly harder to detect. Benjamini and Hochberg's false discovery rate is the
-standard less conservative alternative [7].
+standard less conservative alternative, controlling the expected proportion of false
+positives among the results called significant rather than the probability of any false
+positive at all [11].
 
 ### Exercise 1
 
@@ -445,6 +450,18 @@ Everything needed for a row is now in place: a Mann-Whitney U test, a corrected 
 and the two medians. The helper below is the same code that ships as
 `scripts/stats_tests.py`, which is what you would run over all the metrics at once.
 
+### If you see this
+
+```
+TypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be
+safely coerced to any supported types according to the casting rule ''safe''
+```
+
+you handed a text column to `mannwhitneyu`. Six of the 27 columns in these files hold
+strings, `name` and `language` among them, and the error arrives from deep inside numpy
+rather than from scipy, so it names no column. Print `frame[metric].dtype` for the metric
+you passed; anything reading `object` is the culprit.
+
 #%% code
 def compare(metric, label):
     a = oss4sg[metric].dropna().values
@@ -538,16 +555,16 @@ a ratio of 2.80. There is no reading of this file under which that row reproduce
 Every p-value above says something about how surprising the data would be if the two
 ecosystems were identical. None of them says how far apart the ecosystems are. That is a
 separate measurement and it needs a separate statistic, which is principle 5 of the ASA
-statement made operational [5].
+statement made operational [4].
 
-Cliff's delta is the ordinal one [8]. Take the same 25 pairs from the toy example, count
+Cliff's delta is the ordinal one [6]. Take the same 25 pairs from the toy example, count
 the pairs where A wins, subtract the pairs where A loses, and divide by the number of
 pairs:
 
 delta = (#(x1 > x2) - #(x1 < x2)) / (n1 x n2)
 
 which for the toy groups is (17 - 8) / 25 = 0.36. The formula is the one Macbeth,
-Razumiejczyk and Ledesma print as their Equation 1 [9]. Note that the numerator's two
+Razumiejczyk and Ledesma print as their Equation 1 [7]. Note that the numerator's two
 counts are the same two counts U was built from, so a Mann-Whitney U and a Cliff's delta
 computed on tie-free data are two readings of one tally.
 
@@ -563,14 +580,14 @@ the two groups overlap completely, to +1, meaning every A value wins.
 
 The paper's four bands are negligible below 0.147, small below 0.33, medium below 0.474,
 and large at 0.474 and above (`paper.txt:277-278`). It cites Macbeth et al. (2011) for
-them [9].
+them [7].
 
 Research pack 11 read that paper in full, all eleven pages including its reference list,
 and reports that it contains no numeric thresholds anywhere in its text; its own
-interpretation guidance is qualitative, covering only the meanings of 0, +1 and -1 [13].
+interpretation guidance is qualitative, covering only the meanings of 0, +1 and -1 [11].
 The pack traces the four numbers instead to Romano, Kromrey, Coraggio and Skowronek
 (2006), a conference presentation cited by name for exactly these brackets in the
-documentation of the R `effsize` package [10, 13]. The pack also notes it could not obtain
+documentation of the R `effsize` package [8, 11]. The pack also notes it could not obtain
 Romano et al.'s own full text, so the attribution rests on the secondary citation.
 
 The thresholds are still the ones to use here, because they are the ones the paper used.
@@ -671,6 +688,10 @@ seven = popularity + [("numContributors", "Contributor Count")] + rest
 deltas = [(name, cliffs_delta(oss4sg[c].dropna().values, oss[c].dropna().values))
           for c, name in seven]
 
+for name, d in deltas:
+    print(f"{name:<24} {d:+.4f}  {magnitude(d)}")
+
+#%% code
 fig_d, ax_d = plt.subplots(figsize=(9, 5))
 for low, high, band in [(0, 0.147, "negligible"), (0.147, 0.33, "small"),
                         (0.33, 0.474, "medium"), (0.474, 1.0, "large")]:
@@ -683,6 +704,7 @@ ax_d.bar([n for n, _ in deltas], [d for _, d in deltas],
          color=[OSS4SG if d > 0 else OSS for _, d in deltas])
 ax_d.axhline(0, color=MUTED, linewidth=1)
 ax_d.set_ylim(-1, 1)
+ax_d.set_xlim(-0.7, len(deltas) - 0.3 + 1.3)  # right margin, or the band labels land on a bar
 label_bars(ax_d, fmt="{:+.2f}")
 plt.setp(ax_d.get_xticklabels(), rotation=30, ha="right")
 finish(ax_d, title="Cliff's delta, OSS4SG against conventional OSS, raw metrics",
@@ -762,6 +784,7 @@ scoreboard["effect"] = scoreboard["cliffs delta"].map(magnitude)
 scoreboard["paper p"] = [0.00, 0.00, 0.00, 0.58, 0.00, 0.00, 0.00]
 scoreboard["paper effect"] = ["L", "L", "L", "S", "M", "M", "M"]
 
+#%% code
 out = "../data/derived/11_table3_seven_rows.csv"
 scoreboard.to_csv(out, index=False)
 print(scoreboard[["metric", "p", "significant", "cliffs delta", "effect",
@@ -795,39 +818,32 @@ pp. 50-60, 1947. https://doi.org/10.1214/aoms/1177730491
 [3] SciPy developers, "scipy.stats.mannwhitneyu." [Online]. Available:
 https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html
 
-[4] A. Hart, "Mann-Whitney test is not just a test of medians: differences in spread can be
-important," *BMJ*, vol. 323, pp. 391-393, 2001. https://doi.org/10.1136/bmj.323.7309.391
-
-[5] R. L. Wasserstein and N. A. Lazar, "The ASA's Statement on p-Values: Context, Process,
+[4] R. L. Wasserstein and N. A. Lazar, "The ASA's Statement on p-Values: Context, Process,
 and Purpose," *The American Statistician*, vol. 70, no. 2, pp. 129-133, 2016.
 https://doi.org/10.1080/00031305.2016.1154108
 
-[6] T. V. Perneger, "What's wrong with Bonferroni adjustments," *BMJ*, vol. 316, no. 7139,
+[5] T. V. Perneger, "What's wrong with Bonferroni adjustments," *BMJ*, vol. 316, no. 7139,
 pp. 1236-1238, 1998. https://doi.org/10.1136/bmj.316.7139.1236
 
-[7] Y. Benjamini and Y. Hochberg, "Controlling the False Discovery Rate: A Practical and
-Powerful Approach to Multiple Testing," *Journal of the Royal Statistical Society, Series
-B*, vol. 57, no. 1, pp. 289-300, 1995. https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
-
-[8] N. Cliff, "Dominance Statistics: Ordinal Analyses to Answer Ordinal Questions,"
+[6] N. Cliff, "Dominance Statistics: Ordinal Analyses to Answer Ordinal Questions,"
 *Psychological Bulletin*, vol. 114, no. 3, pp. 494-509, 1993.
 https://doi.org/10.1037/0033-2909.114.3.494
 
-[9] G. Macbeth, E. Razumiejczyk, and R. D. Ledesma, "Cliff's Delta Calculator: A
+[7] G. Macbeth, E. Razumiejczyk, and R. D. Ledesma, "Cliff's Delta Calculator: A
 Non-parametric Effect Size Program for Two Groups of Observations," *Universitas
 Psychologica*, vol. 10, no. 2, pp. 545-555, 2011.
 
-[10] J. Romano, J. D. Kromrey, J. Coraggio, and J. Skowronek, "Appropriate statistics for
+[8] J. Romano, J. D. Kromrey, J. Coraggio, and J. Skowronek, "Appropriate statistics for
 ordinal level data: Should we really be using t-test and Cohen's d for evaluating group
 differences on the NSSE and other surveys?" Annual meeting of the Florida Association of
 Institutional Research, Cocoa Beach, FL, 2006.
 
-[11] S. S. Shapiro and M. B. Wilk, "An Analysis of Variance Test for Normality (Complete
+[9] S. S. Shapiro and M. B. Wilk, "An Analysis of Variance Test for Normality (Complete
 Samples)," *Biometrika*, vol. 52, no. 3/4, pp. 591-611, 1965.
 https://doi.org/10.2307/2333709
 
-[12] SciPy developers, "scipy.stats.shapiro." [Online]. Available:
-https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.shapiro.html
+[10] SciPy developers, "scipy.stats.probplot." [Online]. Available:
+https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.probplot.html
 
-[13] MSR Tutorials series, "Research Pack 11: Mann-Whitney U and Effect Sizes,"
-`research/11-research.md`, sections 4.2 and 4.3, 2026.
+[11] MSR Tutorials series, "Research Pack 11: Mann-Whitney U and Effect Sizes,"
+`research/11-research.md`, sections 1.2, 3.3, 4.2, 4.3 and 5.2, 2026.

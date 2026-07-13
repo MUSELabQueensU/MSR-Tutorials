@@ -116,7 +116,19 @@ def lint(nb, path=""):
         problems.append(f"DENSITY: text:code word ratio is {md_words/code_words:.1f}:1, contract says near 3:1")
 
     all_text = "\n".join("".join(c["source"]) for c in cells)
-    md_text = "\n".join("".join(c["source"]) for c in md).lower()
+
+    # Banned-word checks skip the references. A cited paper's real title is not
+    # ours to edit, and several genuinely contain words on the list, for example
+    # "Mann-Whitney test is not just a test of medians" and Benjamini and
+    # Hochberg's "a Practical and Powerful Approach to Multiple Testing".
+    # A references heading can sit partway through a cell, so cut from the
+    # heading onward rather than skipping whole cells.
+    prose_cells = []
+    for c in md:
+        body = "".join(c["source"])
+        cut = re.search(r"^#+\s*references\b", body, re.I | re.M)
+        prose_cells.append(body[: cut.start()] if cut else body)
+    md_text = "\n".join(prose_cells).lower()
 
     em = all_text.count("—")
     if em > 1:
