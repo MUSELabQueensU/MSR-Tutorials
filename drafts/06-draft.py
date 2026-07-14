@@ -205,7 +205,8 @@ as you would edit them, and a `.git` folder, which is the entire history in comp
 The working tree is the part you can read. The `.git` folder is the part the rest of this
 notebook queries.
 
-Expect 18 visible entries plus `.git`, and expect most of the 5.7 MB to be inside `.git`.
+Expect 19 entries at the top level, one of which is `.git`, and expect three quarters of the
+5.6 MB to be inside it.
 
 #%% code
 if HAVE_CLONE:
@@ -226,9 +227,10 @@ if HAVE_CLONE:
     print(f"of which .git {history / 1e6:>6.1f} MB  ({history / whole * 100:.0f}%)")
 
 #%% md
-Nearly all of it is history. That ratio is the argument against `--depth 1`, the shallow clone
-option, which truncates history to the number of commits you ask for. The truncated commits
-have their parent links, in git's own wording, cauterized away, and `git log` traversal simply
+Three quarters of the clone is history, and only the remaining quarter is files you could open
+in an editor. That ratio is the argument against `--depth 1`, the shallow clone option, which
+truncates history to the number of commits you ask for. The truncated commits
+have their parent links, in git's own wording, cauterized away, and `git log` traversal
 stops at the boundary with nothing in the output to say that it did [3]. A shallow clone of
 this repository would hand `git log` one commit and look entirely normal doing it.
 
@@ -383,7 +385,7 @@ Eight commits out of 497, and the parser does not crash. That is the answer to t
 and it is the bad one.
 
 `Redux, Conversation container component` splits into four fields instead of three. A parser
-that takes `fields[2]` as the subject gets `Redux` and throws the rest away. A parser that
+that takes the third field as the subject gets `Redux` and throws the rest away. A parser that
 takes the last field gets `Conversation container component` and throws away the beginning.
 Neither raises an error, so eight rows of your dataset are quietly wrong and nothing in the run
 tells you.
@@ -561,8 +563,8 @@ if HAVE_CLONE:
 
 #%% md
 A parser that calls `int()` on those dashes raises `ValueError` and stops the run. The guard in
-`scripts/extract_commits.py` is the `bits[0] != "-"` test you saw in `parse_and_total` above,
-which skips binary rows rather than crashing on them.
+`scripts/extract_commits.py` is the test for a dash in the first count column that you saw in
+`parse_and_total` above, which skips binary rows rather than crashing on them.
 
 `--shortstat` prints the same information collapsed to one line, which is convenient to read
 and useless to parse per file. Expect it to agree with the numeric rows above and to ignore the
@@ -600,6 +602,7 @@ print(commits_df.groupby("is_merge")["churn"].agg(["size", "median", "max"]))
 
 #%% md
 Every one of the 150 merge commits has churn 0. Not a low median: a maximum of zero.
+The other 347 commits have a median of 17 and a maximum of 18,598.
 
 This is documented behaviour, not a bug. A merge commit's diff is a combined diff, which git
 defines as listing only files modified relative to all parents, and the default for merge
@@ -622,18 +625,22 @@ print(f"  {(non_merge.churn == 0).sum()} with churn of exactly zero")
 print(non_merge["churn"].describe().round(1).to_string())
 
 #%% md
-Four non-merge commits also report zero. Two of them touched only files whose changes git
-records as binary, and the other two changed nothing tracked. Zero churn is therefore not a
-reliable signal of "this is a merge", which is why the pipeline tests `%P` rather than the
-churn column.
+Six non-merge commits also report zero, and they get there three different ways. Two print no
+file rows at all. One touched six image files, so every row reads `-` in both count columns.
+Three touched files whose rows read `0` and `0`, which is what git prints for a file that had
+no lines in it to begin with.
 
-The maximum is 18,598 lines in a single commit, against a median of 17. Any average taken over
-this column describes that one commit more than it describes the project.
+Zero churn is therefore not a reliable signal of "this is a merge", which is why the pipeline
+tests `%P` rather than the churn column.
+
+The maximum is 18,598 lines in a single commit against a median of 17, and the mean sits at
+291.1. Any average taken over this column describes that one commit more than it describes the
+project.
 
 ## The figure
 
 Two bars, one per commit type, showing the share of commits reporting zero churn. Expect 100
-percent for merges and about 1 percent for everything else.
+percent for merges and 1.7 percent for everything else.
 
 #%% code
 shares = [
@@ -652,7 +659,7 @@ fig
 finish(
     ax,
     title="Commits reporting zero churn under git log --numstat",
-    xlabel="Commit type (chaynHQ/little-window, 485 commits after bot removal)",
+    xlabel="Commit type (chaynHQ/little-window, all 497 commits on the main branch)",
     ylabel="Share reporting zero churn (%)",
 )
 savefig(fig, "../figures/06-zero-churn-by-commit-type.png")
@@ -671,20 +678,23 @@ Run from a terminal it is one line:
 python scripts/extract_commits.py chaynHQ/little-window --keep-merges
 ```
 
-From here, import it. Expect 497 commits read, 150 merges and 12 bot commits identified, and
-485 rows after the bots come out.
+From here, import it. `keep_bots=True` holds the automated accounts in so the next exercise can
+look at them. Expect 497 rows carrying 14 distinct identities, and 485 rows once the 12 bot
+commits come out.
 
 #%% code
 from scripts.extract_commits import extract
 
-extracted = extract(["chaynHQ/little-window"], keep_merges=True)
+extracted = extract(["chaynHQ/little-window"], keep_merges=True, keep_bots=True)
+people = extracted[~extracted.is_bot]
 
 print(f"\n{len(extracted)} rows, {extracted.identity.nunique()} distinct identities")
+print(f"{len(people)} rows after bot removal, {people.identity.nunique()} identities")
 close_to(
-    extracted.churn.median(), 5.0, 0.01,
-    "Median churn across all 485 rows is 5.0, held down by the 150 merges at zero. Drop the "
-    "merges and the median of the remaining 335 rows is 17.0. If you got 0.0, the record "
-    "separator is trailing the format string rather than leading it.",
+    people.churn.median(), 5.0, 0.01,
+    "Median churn across the 485 non-bot rows is 5.0, held down by the 150 merges at zero. "
+    "Drop the merges too and the median of the remaining 335 rows is 17.0. If you got 0.0, the "
+    "record separator is trailing the format string rather than leading it.",
 )
 
 #%% md
@@ -695,7 +705,7 @@ in `scripts/extract_commits.py` matches names ending in `[bot]` and a handful of
 automation accounts, and it carries a `KNOWN_HUMANS` set for names like `greenrobot` and
 `shawnbot` that a substring match would misread.
 
-Count how many of `little-window`'s distinct author names the heuristic flags, and check the
+Count how many of `little-window`'s 13 distinct author names the heuristic flags, and check the
 list by eye. Put the count in `bot_names`.
 
 #%% code
@@ -719,9 +729,12 @@ check(
 bot_names = sum(looks_like_a_bot(name) for name in all_names)
 ```
 
-One name, twelve commits, out of thirteen distinct identities in a 497-commit repository. On a
-larger project the ratio moves and so does the risk: every name the heuristic gets wrong is a
-contributor added to or removed from a count that a table in the paper later reports.
+One name, twelve commits, out of thirteen distinct author names in a 497-commit repository.
+Those thirteen names resolve to fourteen identities, because one person committed under two
+email addresses and `normalise_identity` keeps them apart. Notebook 07 is about that gap.
+
+On a larger project the bot ratio moves and so does the risk: every name the heuristic gets
+wrong is a contributor added to or removed from a count that a table in the paper later reports.
 
 </details>
 
@@ -733,7 +746,7 @@ whole vocabulary.
 
 Notebook 07 takes the commit table this notebook produced and turns it into contributors, which
 means deciding when two email addresses belong to the same person. Notebook 09 uses churn to
-separate core contributors from casual ones, and the column it uses is the one you just watched
+separate core contributors from casual ones, and the column it uses is the one you watched
 come out of `--numstat`.
 
 ## References

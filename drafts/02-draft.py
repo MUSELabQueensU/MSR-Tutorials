@@ -139,13 +139,51 @@ for name, value in sorted(headers(None).items()):
     print(f"{name:<22} {value}")
 
 #%% md
-Three headers without a token and four with one. The fourth is `Authorization`, and it is
-the only difference between an anonymous request and one charged to you.
+### Exercise 1
 
+The two dictionaries printed above differ by exactly one name. Count the names in each and
+put the name that only the second one has into `extra_header`.
+
+`headers()` is ordinary Python and touches no network, so this exercise runs identically
+whether or not you have a token and whether or not you are online.
+
+#%% code
+anonymous = set(headers(None))
+authenticated = set(headers("not-a-real-token"))
+extra_header = (authenticated - anonymous).pop()  # ships filled in so the notebook runs; cover it and write your own first
+
+check(
+    len(anonymous) == 3 and len(authenticated) == 4 and extra_header == "Authorization",
+    f"headers(None) should carry 3 names and headers(a token) should carry 4, and the one "
+    f"extra name should be Authorization. You have {len(anonymous)} and "
+    f"{len(authenticated)}, with {extra_header!r} as the extra. If the two counts came back "
+    "equal, the token argument arrived as an empty string or a None, and headers() treats "
+    "both as no token at all. If the extra name is something else, you subtracted the two "
+    "sets the other way round.",
+)
+
+#%% md
+<details><summary>Solution</summary>
+
+```python
+extra_header = (set(headers("not-a-real-token")) - set(headers(None))).pop()
+```
+
+`Authorization` is the whole of the difference between an anonymous request and one charged
+to you. Three headers go out either way, and the fourth is what buys you the 5,000.
+
+Sets subtract in one direction only. `anonymous - authenticated` is empty, which is a
+different true statement about the same two dictionaries and not the one the exercise asked
+for.
+
+</details>
+
+#%% md
 ## Predict, then run
 
 Now the first real request. `requests.get(url, headers=...)` sends it and hands back a
-`Response` object [7].
+`Response` object [7]. `timeout=30` is a ceiling in seconds, not milliseconds and not a
+count of retries: give up if GitHub has sent nothing for thirty seconds.
 
 GitHub's own quickstart uses `GET /octocat` as its worked first example [5], so this
 notebook does the same. Predict two things before running the cell and write them down:
@@ -168,6 +206,9 @@ if octocat is not None:
     print("content type: ", octocat.headers["content-type"])
     print("body length:  ", len(octocat.text), "characters")
     print("version used: ", octocat.headers.get("x-github-api-version-selected"))
+else:
+    print("no live response to read, because the cell above could not reach the network")
+    print("the paragraph below says what these three lines read when it can")
 
 #%% md
 `200` is the status code for "the request succeeded". The body is a bit under a thousand
@@ -184,6 +225,9 @@ Print it.
 #%% code
 if octocat is not None:
     print(octocat.text)
+else:
+    print("the cat lives on the network only and was never written to ../data/cache/")
+    print("nothing downstream depends on it, and every cell below reads from the cache")
 
 #%% md
 ## Where beginners lose an afternoon
@@ -191,7 +235,25 @@ if octocat is not None:
 `.text` gives you the body as a string. `.json()` parses that string as JSON and hands back
 a Python object, usually a `dict` or a `list` [7]. When the body is not JSON, it raises.
 
-Predict what `octocat.json()` does before running the next cell.
+Predict what `octocat.json()` does before running the next cell. Two outcomes are plausible
+and only one of them happens.
+
+#%% code
+if octocat is not None:
+    try:
+        octocat.json()
+    except requests.exceptions.JSONDecodeError as problem:
+        print(type(problem).__name__)
+        print(problem)
+else:
+    print("no live response, so there is nothing here to fail to parse")
+    print("the error box below carries the exact text this prints when it can run")
+
+#%% md
+It raised. The exception class is `requests.exceptions.JSONDecodeError`, added in requests
+2.27.0 in January 2022. On an older pinned version the same mistake raises
+`json.decoder.JSONDecodeError` or a bare `ValueError`, so the name in a search result may
+not match the name on your screen [9].
 
 ### If you see this
 
@@ -201,26 +263,12 @@ requests.exceptions.JSONDecodeError: Expecting value: line 2 column 16 (char 16)
 
 the response body is not JSON. Three usual causes, commonest first: you asked `github.com`
 instead of `api.github.com` and got an HTML page back; the endpoint does not serve JSON at
-all, which is exactly the case here; or the response was a `204 No Content` with an empty
-body [8].
+all, which is what happened here; or the response was a `204 No Content` with an empty body
+[8].
 
 The fix is to look at `.text` and `.headers["content-type"]` before anything else. The
 variant `Expecting value: line 1 column 1 (char 0)` is the same error against a completely
 empty body.
-
-#%% code
-if octocat is not None:
-    try:
-        octocat.json()
-    except requests.exceptions.JSONDecodeError as problem:
-        print(type(problem).__name__)
-        print(problem)
-
-#%% md
-The exception class is `requests.exceptions.JSONDecodeError`, added in requests 2.27.0 in
-January 2022. On an older pinned version the same mistake raises `json.decoder.JSONDecodeError`
-or a bare `ValueError`, so the name in a search result may not match the name on your
-screen [9].
 
 ## An endpoint that does return JSON
 
@@ -235,7 +283,10 @@ there. It returns a pair, `(data, source)`, where `source` is the string `cache`
 `network`.
 
 `philc/vimium` is one of the 90 conventional OSS projects in the file notebook 00 loaded.
-Expect `source` to read `cache`, the type to be `dict`, and the key count to be 85.
+Expect `source` to read `cache` and the type to be `dict`. The key count is 84 or 85
+depending on whether you sent a token, and the extra one is `permissions`, which GitHub
+attaches only to a request it can pin to an account. The copy in `../data/cache/` was saved
+from an authenticated call, so reading it prints 85 in either mode.
 
 #%% code
 repo, source = get("/repos/philc/vimium", token=token)
@@ -245,9 +296,9 @@ print("type:  ", type(repo).__name__)
 print("keys:  ", len(repo))
 
 #%% md
-Eighty-five keys for one repository. GitHub returns everything it knows and leaves you to
-ignore the parts you did not want, which is the opposite of how a database query behaves
-and takes some getting used to.
+Eighty-four or eighty-five keys for one repository. GitHub returns everything it knows and
+leaves you to ignore the parts you did not want, which is the opposite of how a database
+query behaves and takes some getting used to.
 
 Six of those keys carry most of what this series needs. Nested values work the same way,
 one bracket at a time: `repo["owner"]` is itself a `dict`, and `repo["license"]` is either
@@ -262,6 +313,41 @@ for key in ["full_name", "language", "created_at", "stargazers_count", "forks_co
 #%% code
 print("owner login:", repo["owner"]["login"])
 print("licence:    ", repo["license"]["name"] if repo["license"] else "none")
+
+#%% md
+### Exercise 2
+
+`repo` came out of `../data/cache/repos_philc_vimium.json`, a file committed to this
+repository, so it is on your disk whether or not you have a token and whether or not you
+are online. Put the number of keys in it into `repo_keys`.
+
+The assertion checks the owner login at the same time, because a key count on its own would
+pass for the wrong repository as readily as for the right one.
+
+#%% code
+repo_keys = len(repo)  # ships filled in so the notebook runs; cover it and write your own first
+
+check(
+    repo_keys in (84, 85) and repo["owner"]["login"] == "philc",
+    f"A repository object carries 84 keys for an anonymous request and 85 for an "
+    f"authenticated one, the difference being permissions. You counted {repo_keys} and got "
+    f"{repo['owner']['login']!r} as the owner. If you counted 6, you measured the list of "
+    "field names two cells up rather than the object itself. If the owner is somebody else, "
+    "the slug in the get() call above was edited and a different repository answered.",
+)
+
+#%% md
+<details><summary>Solution</summary>
+
+```python
+repo_keys = len(repo)
+```
+
+`len()` on a `dict` is its key count, the same number `len(repo.keys())` returns. Neither
+one recurses. `repo["owner"]` is a `dict` in its own right with its own keys, and none of
+those are counted here.
+
+</details>
 
 #%% md
 ## Beside the file from notebook 00
@@ -306,10 +392,13 @@ The number GitHub sends back before anything else. Nine of them turn up in this 
 | 429 | too many requests in a time window | rate limits |
 | 500 | the server broke | GitHub having a bad day |
 
-Two pairs are worth pulling apart. 401 against 403: 401 means the server does not know who
-you are, 403 means it knows and refuses anyway, so retrying a 403 with better credentials
-achieves nothing [11]. And 403 against 429, which is the whole of the rate-limit section
-below.
+Two pairs are worth pulling apart. 401 against 403: a 401 says the request carried no valid
+credentials, so supplying them is the fix. A 403 says the server understood the request and
+refused it, and MDN is exact about what separates the two, in that for a 403 "authenticating
+or re-authenticating makes no difference" [11][15]. That is why a request with no
+`User-Agent` comes back 403 rather than 401. The server has no idea who sent it, and no
+credential would have helped. And 403 against 429, which is the whole of the rate-limit
+section below.
 
 ## Predict: what does a 404 do to your program
 
@@ -341,6 +430,9 @@ if absent is not None:
     except requests.exceptions.HTTPError as problem:
         print(type(problem).__name__)
         print(problem)
+else:
+    print("no live response, so there is nothing here to raise on")
+    print("the error box below carries the exact text this prints when it can run")
 
 #%% md
 The first cell raised nothing. `requests.get()` handed back a `Response` whose
@@ -366,10 +458,10 @@ requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://api.
 read the URL at the end character by character. A capital letter in the wrong place, a
 missing `/repos/` segment, or an owner who has since renamed their account all produce it.
 
-### Exercise 1
-
-Confirm the behaviour rather than trusting the paragraph. `absent` holds the response from
-the missing repository. Put its status code into `absent_status`.
+Confirm that rather than trusting the paragraph. `absent` holds the response from the
+missing repository, and the cell below reads its status code and asserts on it. That
+assertion needs a live response, so it prints a line and stops when there is none, which is
+why it is not one of the three numbered exercises.
 
 #%% code
 if absent is None:
@@ -386,17 +478,9 @@ else:
     )
 
 #%% md
-<details><summary>Solution</summary>
-
-```python
-absent_status = absent.status_code
-```
-
 `requests` never raises on a 4xx or a 5xx of its own accord. It raises for problems
 underneath HTTP: DNS failures, refused connections, timeouts, TLS errors. Anything the
 server answered, however unhappily, arrives as a `Response`.
-
-</details>
 
 ## The budget
 
@@ -406,17 +490,18 @@ GitHub caps how many REST requests you may make in an hour. Predict the two numb
 running the next cells: how many does an anonymous request get, and how many does an
 authenticated one get. The gap between your two guesses matters more than either guess.
 
-#%% md
 The `/rate_limit` endpoint reports the current state of every budget GitHub keeps for you.
 `rate_limit()` in `tutorial/github_api.py` calls it and returns the `core` block, which is
 the one governing ordinary REST calls. The response also carries a top-level `rate` object
 that GitHub has marked as closing down, so read `resources.core` and ignore `rate` [12].
 
-The most useful property of this endpoint: calling it spends none of your budget [12]. You
-can ask how much money is in the account without paying a fee to ask.
+The useful property of this endpoint, in GitHub's own words: calling it "does not count
+against your primary rate limit, but it can count against your secondary rate limit" [13].
+You can ask how much money is in the account without paying a fee to ask, so long as you do
+not ask hundreds of times a minute.
 
-Two cells. The first asks, and prints nothing at all when it works. The second prints the
-four fields that came back. Without a token, `limit` is 60. With one, it is 5000.
+Two cells. The first asks, and prints nothing at all when it works. The second prints four
+field names and the four numbers behind them.
 
 #%% code
 try:
@@ -436,16 +521,18 @@ Four keys: `limit`, `used`, `remaining`, and `reset`.
 **60 requests per hour without a token, counted per IP address** [13]. Per address, not per
 person, so a shared campus network, a lab machine, a VPN exit node or a CI runner spends one
 bucket between everybody sitting behind it. Sixty an hour is one repository a minute. A loop
-over the 283 projects from notebook 00 stops working on the sixty-first one.
+over the 90 conventional OSS projects from notebook 00 stops working on the sixty-first one.
 
 **5,000 requests per hour with a personal access token, counted per user** [13]. The same
 number for classic and fine-grained tokens. That is more than eighty times the anonymous
 allowance, and it is the entire reason the token section exists.
 
-### Exercise 2
+The 60 is shared with everyone behind your IP address, which is why `remaining` can start
+lower than you expect on a first run. Somebody else on the same network may have spent it.
 
-Assert that the limit you are running under is one of those two documented numbers, then
-print which mode you are in.
+The cell below asserts that the limit you are running under is one of those two documented
+numbers, then prints which mode you are in. It needs a live reading, so it stops politely
+without one.
 
 #%% code
 if core is None:
@@ -463,26 +550,19 @@ else:
     print("mode:", "authenticated" if core["limit"] == 5000 else "anonymous")
 
 #%% md
-<details><summary>Solution</summary>
-
-```python
-check(core["limit"] in (60, 5000), "...")
-```
-
-The 60 is shared with everyone behind your IP address, which is why `remaining` can start
-lower than you expect on a first run. Somebody else on the same network may have spent it.
-
-</details>
-
 ## Reading the budget without asking for it
 
 Every response GitHub sends carries the same numbers in its own headers, so a separate call
 is rarely needed. GitHub's advice is to read the headers rather than poll `/rate_limit`
 [13].
 
-Five headers. GitHub's documentation writes them in lowercase and the response prints them
-capitalised, and both are the same header, because header names are case insensitive [4].
-The descriptions below are GitHub's own [13]:
+Five headers. GitHub's documentation writes them in lowercase, and the cell below prints
+them back as `X-RateLimit-Limit` and its four siblings, because that is the casing GitHub's
+server puts on the wire. Both spellings name one header. HTTP header names are case
+insensitive [4], and `requests` stores a response's headers in a dictionary that honours
+that, so `response.headers["x-ratelimit-limit"]` and `response.headers["X-RateLimit-Limit"]`
+return the same value. Write the lowercase form, match on the lowercase form, and stop
+thinking about it. The descriptions below are GitHub's own [13]:
 
 | Header | GitHub's description |
 |---|---|
@@ -493,13 +573,25 @@ The descriptions below are GitHub's own [13]:
 | `x-ratelimit-resource` | the rate limit resource that the request counted against |
 
 The `octocat` response from earlier carries all five. It cost one request, and here is the
-receipt. The second cell checks the only arithmetic in this section.
+receipt. The second cell looks one of those headers up twice, once in each casing, and gets
+the same number back both times. The third checks the only arithmetic in this section.
 
 #%% code
 if octocat is not None:
     for name, value in sorted(octocat.headers.items()):
         if name.lower().startswith("x-ratelimit"):
             print(f"{name:<24} {value}")
+else:
+    print("no live response, so no headers to print")
+    print("the five names and GitHub's descriptions of them are in the table above")
+
+#%% code
+if octocat is not None:
+    print("lowercase:", octocat.headers["x-ratelimit-limit"])
+    print("as sent:  ", octocat.headers["X-RateLimit-Limit"])
+else:
+    print("no live response, so no header to look up two ways")
+    print("the point stands regardless: requests matches header names ignoring case")
 
 #%% code
 if core is None:
@@ -528,7 +620,10 @@ over fifty six years, and that absurdity is a memorable way to find the mistake.
 `tz` argument off and Python reads it in your local zone instead, which is a quieter bug
 that only shows up when you are not in London.
 
-### Exercise 3
+### Exercise 3, the optional one
+
+This is the only exercise here that needs the network. Without a live reading it prints one
+line and stops, and the two exercises above have already run their assertions by this point.
 
 Turn `core["reset"]` into a `datetime`, put it in `reset_at`, and confirm it lies in the
 future. The window is an hour long, so the answer sits somewhere between now and an hour
@@ -540,7 +635,7 @@ from datetime import datetime, timezone
 if core is None:
     print("no live reading available, so this assertion is skipped")
 else:
-    reset_at = datetime.fromtimestamp(core["reset"], tz=timezone.utc)
+    reset_at = datetime.fromtimestamp(core["reset"], tz=timezone.utc)  # ships filled in so the notebook runs; cover it and write your own first
     now = datetime.now(timezone.utc)
     check(
         reset_at > now,
@@ -565,6 +660,7 @@ downstream of it.
 
 </details>
 
+#%% md
 ## When the budget runs out
 
 Two things happen at once, and they are separate facts.
@@ -598,7 +694,6 @@ GitHub does not publish a fixed wording for the message in the body of a rate-li
 response, so match on the status code and the header rather than on a string. Print
 `response.text` and read whatever actually arrived.
 
-#%% md
 ## The other limit, the one you cannot see coming
 
 Secondary rate limits sit on top of the hourly budget and catch bursts rather than volume
@@ -665,10 +760,17 @@ your machine is also talking to GitHub. Four repositories read, nothing spent.
 Sixty requests an hour is enough for this notebook and nowhere near enough for notebook 05.
 The click path, current as of GitHub's documentation today [18]:
 
-your profile picture in the top right corner of any GitHub page, then **Settings**, then
-**Developer settings** in the left sidebar, then **Personal access tokens**, then
-**Fine-grained tokens**, then **Generate new token**. Give it a name, pick an expiry from
-the list GitHub offers you, and choose yourself under **Resource owner**.
+verify your email address first if you have not already, because that is step one of
+GitHub's own list and nothing further works without it. Then your profile picture in the
+top right corner of any GitHub page, then **Settings**, then **Developer settings** in the
+left sidebar, then **Personal access tokens**, then **Fine-grained tokens**, then
+**Generate new token**. Give it a name, pick an expiry from the list GitHub offers you, and
+choose yourself under **Resource owner**.
+
+The next field is required, and it is where people stall. Under **Repository access**, choose
+**Public Repositories (read-only)**. **All repositories** with nothing granted underneath it
+does the same job. GitHub's instruction is to take the smallest access that meets your
+need [18], and for this series the smallest is the public one.
 
 Then stop. Do not touch the **Permissions** section at all. GitHub's own wording: "Tokens
 always include read-only access to all public repositories on GitHub" [18]. Every
@@ -727,7 +829,6 @@ Neither does a bare `requests.get(url)` with no `headers=` argument, because `re
 supplies `python-requests/2.32.3` of its own accord and GitHub accepts it. The calls at risk
 are the ones that strip the header deliberately, which `curl -H "User-Agent:"` does.
 
-#%% md
 ## What you can do now
 
 You can send a `GET` request and read its status code, its headers and its body as three
@@ -744,8 +845,8 @@ in the paper depends on getting that right.
 #%% md
 ## References
 
-[1] GitHub, "About secret scanning." [Online]. Available:
-https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning
+[1] GitHub, "Secret scanning." [Online]. Available:
+https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning
 
 [2] GitHub, "Remediating a leaked secret in your repository." [Online]. Available:
 https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret

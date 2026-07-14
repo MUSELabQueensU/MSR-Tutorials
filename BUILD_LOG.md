@@ -1016,3 +1016,29 @@ shipped file drops: 12 authenticated contributors, 624 commits, 132 closed
 pull requests, a 5,115-day lifespan, and a last contribution dated 2023-11-02,
 which puts it just the wrong side of the one-year activity boundary.
 
+### X38 — the paper's prose and its own Table 1 order the last two criteria differently
+
+The notebook 04 drafter flagged a conflict between two of my own files about
+which criterion is "the fifth". Both were right, about different things.
+
+The prose at `paper.txt:207-211` lists: "(1) 10 contributors, (2) 500 commits
+(3) 50 closed Pull Requests, and project that (4) have more than one year of
+history, ... and (5) were updated at least once in the last year." So in the
+prose, **activity is fifth and lifespan is fourth**.
+
+Table 1 lists the removal rows in the opposite order: contributors, commits,
+closed PRs, **Inactive > 1 Year**, then **Lifespan < 1 Year**. So in the table,
+**activity is fourth and lifespan is fifth**.
+
+The swap has no numerical consequence, since the lifespan row removes zero
+projects at every level. It does mean the phrase "the fifth criterion" is
+ambiguous in this paper, and notebook 08 names criteria rather than numbering
+them.
+
+The same drafter also declined to keep quotation marks around a sentence its
+research pack rendered as "to reduce the mining time to obtain all commits",
+because it had not opened `paper.txt` itself. I checked: the paper actually
+reads "The locally cloned repositories reduced the mining time to obtain all
+commits" (`paper.txt:265-266`). The research pack had paraphrased inside quote
+marks, and the drafter was right to refuse it.
+

@@ -15,8 +15,8 @@ never defines. You will compute it three defensible ways and watch the answer mo
 days to 8.10 days with no number changing underneath it.
 
 The notebook closes with `scripts/collect_github_data.py`, which runs the four calls of
-Module B over any list of repositories, caches every response, paces itself between them,
-and falls back to the cache in one printed line when there is no token.
+Module B over any list of repositories, caches what comes back, waits between one call and
+the next, and falls back to the cache in one printed line when there is no token.
 
 ## What is on disk
 
@@ -108,7 +108,7 @@ real `closed_at` and a null `merged_at`, and that null is permanent: a rejected 
 never acquires a merge time.
 
 The rule that follows works on the list endpoint, where the `merged` boolean does not exist.
-Apply it to both repositories.
+The next cell writes it as a function and the one after applies it to both repositories.
 
 #%% code
 def categorise(pulls):
@@ -202,9 +202,9 @@ for name, items in issue_pages.items():
           f"{len(items) - len(pull_requests)} without")
 
 #%% md
-On `vimium`, 13 of 50. On `little-window`, 49 of 50. The same line of code that produces a
-correct answer on one project produces an answer 50 times too large on the other, and
-nothing in either response warns you.
+On `vimium`, 13 of 50. On `little-window`, 49 of 50. Count the raw response as issues and
+you are wrong on both, by 35 percent on the first project and by a factor of 50 on the
+second, and nothing in either response warns you.
 
 The discriminator is the presence of a key, not its value. GitHub omits `pull_request`
 entirely on a plain issue rather than setting it to null, so `"pull_request" in item` is the
@@ -334,36 +334,39 @@ print(f"B, merged PRs only:     n={len(rule_b):>2}  median {rule_b.median():.2f}
 
 #%% code
 rule_c = closed.loc[~closed["draft"], "days"]
+dropped = closed.loc[closed["draft"], "days"]
 print(f"C, closed, no drafts:   n={len(rule_c):>2}  median {rule_c.median():.2f} days")
+print(f"   the one draft dropped had lasted {dropped.iloc[0] * 24:.1f} hours")
 
 #%% md
 Three rules, one repository, one page of data, and the answer runs from 4.15 days to 8.10
-days. Put them beside each other with the means as well, because the means say something the
-medians hide.
+days. Put them beside each other with the means and the maxima as well, because the means
+say something the medians hide and the maxima say why.
 
 #%% code
 spread = pd.DataFrame(
     {"rule": ["A every closed PR", "B merged only", "C closed, no drafts"],
      "n": [len(rule_a), len(rule_b), len(rule_c)],
      "median_days": [rule_a.median(), rule_b.median(), rule_c.median()],
-     "mean_days": [rule_a.mean(), rule_b.mean(), rule_c.mean()]}
+     "mean_days": [rule_a.mean(), rule_b.mean(), rule_c.mean()],
+     "max_days": [rule_a.max(), rule_b.max(), rule_c.max()]}
 )
 spread.round(2)
 
 #%% md
 The medians differ by a factor of 1.95 between rule B and rule C, 8.10 divided by 4.15. The
-means are 40.90, 22.87 and 42.67 days, between five and seven times their own
-medians, because one pull request in this set sat open for 322 days before being closed. A
-published "average resolution time" is meaningless until you know whether it is a mean or a
-median, and Table 3's row label says only "Average".
+means are 40.90, 22.87 and 42.67 days, between five and seven times their own medians, and
+the `max_days` column says why: one pull request in this set sat open for 322 days before
+being closed. A published "average resolution time" is meaningless until you know whether it
+is a mean or a median, and Table 3's row label says only "Average".
 
 Rule B is faster because merged work is work someone wanted. Rule C is slower than rule A
-because the single draft in this set was closed within two hours of being opened, and
-removing a fast case raises the median of what remains. Neither of those effects is a bug.
-Both are the formula deciding the result.
+because the one draft in this set lasted 1.7 hours, and removing a fast case raises the
+median of what remains. Neither of those effects is a bug. Both are the formula deciding the
+result.
 
 The honest way to publish this metric is to state the rule beside the number. The paper does
-not, so any replication of that row is a guess at which of these three columns to compare
+not, so any replication of that row is a guess at which of these three rows to compare
 against.
 
 Two further questions sit underneath all three rules, and neither has a clean answer. A draft
@@ -423,9 +426,9 @@ more than two repositories without babysitting the process.
 Four calls per repository, run by hand, is what this module has been doing since notebook 02.
 `scripts/collect_github_data.py` is the same four calls with the parts that make a real
 collection run survive contact with GitHub: it caches every response under `data/cache/` with
-the same filenames `tutorial/github_api.py` reads, waits half a second between calls, sends
-the stored ETag so an unchanged response returns 304, and pauses when
-`x-ratelimit-remaining` falls below 50.
+the same filenames `tutorial/github_api.py` reads, waits half a second between calls, pauses
+when `x-ratelimit-remaining` falls below 50, and when it is asked to re-check a URL it
+already has, sends the stored ETag so an unchanged response comes back as a 304.
 
 Pacing, the ETag and the rate-limit pause are about politeness rather than correctness, and
 the reason is arithmetic. The unauthenticated budget is 60 requests an hour and the
@@ -470,11 +473,11 @@ current, and `missing` if there were no cached file and no token to go and fetch
 
 The 304 case is the one worth understanding. GitHub's best-practices page says a conditional
 request "does not count against your primary rate limit if a `304` response is returned and
-the request was made while correctly authorized" [7]. Tested both ways against the live API,
-that sentence holds exactly: authenticated, two consecutive 304 responses cost nothing out of
-5,000, and unauthenticated, each 304 cost one request out of 60, the same as a fresh fetch.
-ETag caching is a saving for authenticated collectors and no saving at all for anonymous
-ones, which is why `--refresh` needs a token to be worth using.
+the request was made while correctly authorized" [7]. The last three words carry the whole
+rule. Authenticated, a 304 costs nothing out of the 5,000. Unauthenticated, GitHub charges
+it like any other request, one out of 60, so re-checking a URL you already have costs exactly
+as much as fetching it fresh. ETag caching is a saving for authenticated collectors and no saving at
+all for anonymous ones, which is why `--refresh` needs a token to be worth using.
 
 `collect_repository` returns the payloads themselves rather than a summary, which is what you
 want when the collection is a step in an analysis rather than the end of one.
@@ -510,10 +513,10 @@ offline_sources = {"cache", "not-modified"}
 check(
     len(summary) == 8 and set(summary["source"]) <= offline_sources,
     "Two repositories times four parts is 8 rows: repository, commits, pulls, issues. A "
-    "count other than 8 means a repository name did not match a cached file. A source of "
-    "'network' means the collector went out to GitHub, which is correct behaviour but not "
-    "what this cell claims. A source of 'missing' means there was no cached file and no "
-    "token, so that part came back empty rather than raising.",
+    "source of 'network' means the collector went out to GitHub, which is correct behaviour "
+    "but not what this cell claims. A source of 'missing' means there was no cached file "
+    "and no token, so that part came back empty rather than raising, which is what you get "
+    "if a repository name is misspelled: still 8 rows, four of them empty.",
 )
 
 #%% md
@@ -521,7 +524,7 @@ check(
 
 ```python
 offline_sources = {"cache", "not-modified"}
-check(len(summary) == 8 and set(summary["source"]) <= offline_sources, "...")
+print(len(summary), set(summary["source"]), set(summary["source"]) <= offline_sources)
 ```
 
 The subset test rather than an equality test is deliberate. A run that answered every part
@@ -535,9 +538,10 @@ is not a failure.
 
 The next module leaves the API, and the reason is in the mapping you built in notebook 04.
 Commit Count and Average Commit Message Length both need every commit a project ever made,
-which at 100 items per page is one request per hundred commits, and the paper's own filter
-kept only projects with at least 500 [1]. The paper says it cloned repositories specifically
-"to reduce the mining time to obtain all commits" [1]. Notebook 06 does the clone.
+which at 100 items per page is one request per hundred commits, and the filtering criteria
+kept only projects with at least 500 of them [1]. The paper's account of its data collection
+says the local clones were what made obtaining every commit tractable [1]. Notebook 06 does
+the clone.
 
 Carry one open question forward. You computed three resolution times from one page of 50
 pull requests, and the paper computed one from every pull request in 289 projects. The gap

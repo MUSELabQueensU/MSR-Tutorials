@@ -154,10 +154,9 @@ watch
 #%% md
 Star count and both watcher fields agree on every row: 39, 6747, 26712, 11925. The
 subscriber counts are 1, 246, 271 and 448, and the last column divides one by the other:
-39.0, 27.4, 98.6 and 26.6 stars per subscriber. The two quantities are not proportional and
-not close to it. A metric built on `watchers_count` would be star count reported twice under
-two headings, and the correlation between those two columns would be exactly 1 by
-construction.
+39.0, 27.4, 98.6 and 26.6 stars per subscriber. Nowhere near proportional. A metric built on
+`watchers_count` would be star count reported twice under two headings, and the correlation
+between those two columns would be exactly 1 by construction.
 
 Table 3 of the paper reports Star Count, Subscriber Count and Fork Count under Popularity
 [1]. Subscriber Count is the field that is genuinely distinct from stars, so that choice is

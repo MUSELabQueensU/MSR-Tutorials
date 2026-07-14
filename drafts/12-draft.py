@@ -114,6 +114,18 @@ zero, and pandas returns `NaN`. Notebook 10 met one such project in the all-stag
 Split the same projects by life stage and there are more, because a project can be silent
 through its middle years and busy at either end.
 
+### If your F statistics all come back nan
+
+```
+F_onewayResult(statistic=nan, pvalue=nan)
+```
+
+You dropped the `.dropna()`. There is no exception and no traceback: `scipy.stats.f_oneway`
+propagates a single `NaN` through the whole calculation and hands back `nan` for both the
+statistic and the p-value, and every comparison against `nan` then evaluates false. The
+recursion will run to completion and return a ranking built from nothing. Check for it with
+`np.isnan(values).any()` on each group before you test anything.
+
 The next cell puts the row count from the file beside the count that survives into the
 analysis.
 
@@ -286,6 +298,18 @@ those lines, unmodified. What runs below is the lab's code and not a transcripti
 which matters when the point of the exercise is what the code does rather than what it is
 described as doing.
 
+### If you see this
+
+```
+ValueError: substring not found
+```
+
+`str.index` raises that when the marker text is not in the file. Either the path is wrong,
+in which case you would have hit `FileNotFoundError` first, or the two marker strings have
+been edited. They have to match the reference file character for character, including the
+`df = pd.DataFrame(data_tuples` that marks where the function ends and the study's own
+plotting code begins.
+
 #%% code
 reference = Path("../data/sample/_scott_knott_reference.py").read_text()
 body = reference[reference.index("def scott_knott"):reference.index("df = pd.DataFrame(data_tuples")]
@@ -446,8 +470,13 @@ observations, not on visible separation of distributions. A ranking is not a cla
 could tell two projects apart by looking at them.
 
 The y-axis runs the full theoretical range, -1 to +1, so the boxes look small. That is
-honest. Every one of these groups sits inside the middle quarter of what the metric can
-express.
+honest. The widest interquartile box on the page, late OSS4SG, spans -0.333 to -0.039, and
+every one of the six boxes fits inside the band from -0.34 to +0.13. A metric that can
+express anything from total replacement to total retention is being used across about an
+eighth of its range.
+
+The circles at exactly -1 and +1 are real projects, 17 of them across the six groups, where
+every measured window was all leaves or all joins. Fourteen of the seventeen sit at -1.
 
 ## Figure: the split tree
 
@@ -467,8 +496,9 @@ def box(members, y, colour, alpha=0.85):
 box(ordered, 3, "#CBD5E1")
 for left, right, F, p, _, keep, depth in trace:
     parent = box(left + right, 3 - depth, "#CBD5E1", 0.0)
-    ax2.text(parent, 3 - depth + 0.3, f"p = {p:.3g}", ha="center", fontsize=9,
-             color=INK if keep else MUTED)
+    ax2.text(parent, 3 - depth + (0.3 if keep else 0.0),
+             f"p = {p:.3g}" + ("" if keep else ", stop"), ha="center",
+             va="center", fontsize=9, color=INK if keep else MUTED)
     if keep:
         for half in (left, right):
             child = box(half, 2 - depth, "#E2E8F0")
@@ -493,8 +523,9 @@ savefig(fig2, "../figures/12-split-tree.png")
 fig2
 
 #%% md
-Three rows of splitting and one row of results. The two p-values printed in grey, 0.563 and
-0.336, are the tests that came back negative, and the blocks under them stayed whole.
+Three rows of splitting and one row of results. The two p-values printed in grey inside
+their own blocks, 0.563 and 0.336, are the tests that came back negative, and those blocks
+went to the cluster row whole.
 
 The tree is shallow and lopsided. One enormous split at the top, two modest ones below it,
 and the whole six-group structure resolves in two levels of recursion.
