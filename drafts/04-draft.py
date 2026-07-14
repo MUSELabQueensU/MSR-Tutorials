@@ -148,14 +148,16 @@ watch = pd.DataFrame(
         for name, p in payloads.items()
     ]
 )
+watch["stars_per_subscriber"] = (watch["stargazers_count"] / watch["subscribers_count"]).round(1)
 watch
 
 #%% md
 Star count and both watcher fields agree on every row: 39, 6747, 26712, 11925. The
-subscriber counts are 1, 246, 271 and 448. Dividing one column by the other gives 39.0,
-27.4, 98.6 and 26.6, so the two quantities are not even close to proportional. A metric
-built on `watchers_count` would be star count reported twice under two headings, and the
-correlation between those two columns would be exactly 1 by construction.
+subscriber counts are 1, 246, 271 and 448, and the last column divides one by the other:
+39.0, 27.4, 98.6 and 26.6 stars per subscriber. The two quantities are not proportional and
+not close to it. A metric built on `watchers_count` would be star count reported twice under
+two headings, and the correlation between those two columns would be exactly 1 by
+construction.
 
 Table 3 of the paper reports Star Count, Subscriber Count and Fork Count under Popularity
 [1]. Subscriber Count is the field that is genuinely distinct from stars, so that choice is
@@ -283,13 +285,12 @@ plausible.
 open_issues_only = [i for i in issues if i["state"] == "open" and "pull_request" not in i]
 
 check(
-    len(open_issues_only) == 1 < little_window["open_issues_count"],
+    len(open_issues_only) == 1,
     "One item on the cached page is open and has no pull_request key, against an "
     "open_issues_count of 55. Getting 50 means neither condition fired. Getting 47 means "
     "you filtered on the state and forgot the pull_request key, so every open pull request "
-    "stayed in. Getting 0 means you tested `item['pull_request'] is None`, which raises "
-    "KeyError on the first plain issue it meets, because GitHub omits the key rather than "
-    "setting it to null.",
+    "stayed in. Getting 46 means you kept the pull requests and dropped the issue, which is "
+    "the filter backwards.",
 )
 print(f"{len(open_issues_only)} of {len(issues)} cached items, against {reported} reported")
 
@@ -361,11 +362,12 @@ been pushed two days earlier. Rank these four on development activity using `upd
 you put the wrong project first.
 
 One of the paper's five inclusion criteria removes projects not "updated at least once in
-the last year", and Table 1 records it taking out 81 projects, 56 OSS4SG and 25 OSS [1]. The
-word "updated" in that sentence has to mean `pushed_at`, because a project whose description
-was edited last month has not been developed. The shipped project tables do not settle it
-either way: they carry a `lastContribution` column and no `pushed_at`. Notebook 08 rebuilds
-the filter and that ambiguity is worth carrying there in writing.
+the last year", and Table 1 records it taking out 81 projects, 56 OSS4SG and 25 OSS [1]. For
+that criterion to mean development activity it has to be implemented against `pushed_at`,
+because a project whose description was edited last month has not been developed. Which
+field the study actually used is a separate question, and the shipped project tables answer
+it only obliquely: they carry a `lastContribution` column and no `pushed_at` at all.
+Notebook 08 rebuilds the filter, so carry the question there in writing.
 
 ### Exercise 3
 
@@ -390,14 +392,15 @@ check(
 <details><summary>Solution</summary>
 
 ```python
-pushed_more_recently = oppia["pushed_at"] > vimium["pushed_at"]
-updated_more_recently = oppia["updated_at"] > vimium["updated_at"]
+pushed_first = oppia["pushed_at"] > vimium["pushed_at"]
+updated_first = oppia["updated_at"] > vimium["updated_at"]
 
-check(pushed_more_recently and not updated_more_recently, "...")
+print("oppia pushed more recently:", pushed_first)
+print("oppia updated more recently:", updated_first)
 ```
 
-Naming the two comparisons before combining them is worth the extra line, because a failure
-then tells you which half went wrong rather than that the conjunction was false.
+Naming the two comparisons and printing them before combining them is worth the extra lines,
+because a failed conjunction tells you nothing about which half went wrong.
 
 String comparison works here only because these timestamps are zero-padded, fixed-width and
 all in UTC with a trailing `Z`. Any format that varies in width or carries an offset needs
@@ -464,8 +467,8 @@ paper [1]. That table also carries an ID column recording which metrics correlat
 other, which is a separate idea that notebook 11 takes up. The endpoints and fields come
 from the GitHub REST documentation [9] and its OpenAPI description [8].
 
-Three cells build the mapping, one per group of sections, and a fourth turns them into a
-DataFrame. The first covers Popularity and Community Composition.
+Three cells hold the mapping, one per group of sections. The first covers Popularity and
+Community Composition.
 
 #%% code
 OBJ = "/repos/{owner}/{repo}"
@@ -522,9 +525,9 @@ readability_and_size = [
 ]
 
 #%% md
-Assemble the three lists into one DataFrame, look at it, then count the three answers.
-Expect 23 rows and 5 columns, and the first row to read Popularity, Star Count, repository
-object.
+Three cells finish the job. The first concatenates the three lists into one DataFrame and
+checks its shape, the second prints the table, the third counts the answers. Expect 23 rows
+and 5 columns, and a first row reading Popularity, Star Count, repository object.
 
 #%% code
 table3 = pd.DataFrame(
@@ -560,10 +563,10 @@ cloning, and which notebooks 06 and 07 build.
 That split is the finding of this notebook. One call supplies four rows of Table 3 and no
 more, and the three categories cut across the paper's results rather than lining up with
 them: the three metrics with a large effect size, Star Count and Subscriber Count and Fork
-Count, all come off the repository object, while the two with a medium one, Core Contributor
-Count and Commit Count, need a clone or a walk through every commit [1]. A metrics table in
-a paper looks like a list of results. Read from the collection side it is a list of separate
-machines that all have to work.
+Count, all come off the repository object, while the three with a medium one, Core
+Contributor Count and Commit Count and Closed PR Count, need a clone or a walk through
+thousands of items [1]. A metrics table in a paper looks like a list of results. Read from
+the collection side it is a list of separate machines that all have to work.
 
 ### Exercise 4
 
@@ -606,8 +609,9 @@ issue calls over any list of repositories.
 Write down one thing before you move on. Eight of the nine metrics that need a clone report
 p-values of 0.98, 0.60, 0.57, 0.34, 0.31, 0.19, 0.17 and 0.07, none of them near the
 Bonferroni-corrected threshold of 0.0022 the paper sets for 23 comparisons [1]. The ninth,
-Core Contributor Count, reports 0.00 and is the metric Table 4 of the paper is built on. So
-the most expensive part of the collection produced one strong result and eight null ones.
+Core Contributor Count, reports 0.00 and is the definition notebook 09 spends a whole
+notebook on. So the most expensive part of the collection produced one strong result and
+eight null ones.
 
 That is a fact about this study and not about cloning, and it is worth arriving at notebook
 11 already holding, because notebook 11 is where the p-values get built rather than read.

@@ -10,8 +10,10 @@ separate things out of its answer: the status code, the headers, and the body. Y
 know how many requests per hour you are allowed, how many you have left, and the exact
 second the counter refills.
 
-Five ideas and no more: a request and its response, a status code, JSON, a token, and a
-rate limit as a budget with a reset time.
+Five ideas carry the notebook: a request and its response, a status code, JSON, a token,
+and a rate limit as a budget with a reset time. The disk cache, the secondary limits and
+the pagination preview at the end all hang off one of those five, and each is named where
+it arrives rather than announced here.
 
 There is no token in this file and there never will be. If you have not made one yet,
 every cell below still runs, reading from `../data/cache/` instead of the network. Making
@@ -25,8 +27,10 @@ be `notebooks/` for `../data/cache/` to resolve, and the repository root has to 
 `sys.path` for `import tutorial` to work.
 
 Then `get_token()`. It looks in three places in order: a file called `.env` at the
-repository root, then the `GITHUB_TOKEN` environment variable, then nowhere else. If it
-finds nothing it returns `None`, which is a normal outcome and not a failure.
+repository root, then the `GITHUB_TOKEN` environment variable, then an interactive prompt
+that appears only if you ask for it with `get_token(prompt=True)`. The notebooks take the
+default, `prompt=False`, so an unattended run never stops to wait for typing. If none of
+the three yields anything it returns `None`, which is a normal outcome and not a failure.
 `offline_banner()` prints which of the two modes you are in.
 
 Expect exactly one of these two lines from the second cell, and nothing else:
@@ -114,7 +118,8 @@ notebooks reproducible [5].
 
 `User-Agent` names you. GitHub's documentation is blunt: "Requests with no `User-Agent`
 header will be rejected. If you provide an invalid `User-Agent` header, you will receive a
-`403 Forbidden` response" [5]. The helper sets it to `msr-tutorials/1.0`.
+`403 Forbidden` response" [5]. The helper sets it to `msr-tutorials/1.0 (teaching
+material)`.
 
 `X-GitHub-Api-Version` pins the API's behaviour to a dated version. The helper sends
 `2022-11-28`. That is not the newest one. `2026-03-10` was released on 10 March 2026 and is
