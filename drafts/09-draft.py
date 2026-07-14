@@ -399,11 +399,13 @@ check(
 <details><summary>Solution</summary>
 
 ```python
-n_prefix = len(core_by_prefix(spin)) + 1
+n_prefix = len(core_by_prefix(spin))
 n_head = len(core_by_headcount(spin))
 ```
 
-That `+ 1` is doing real work and it is the subject of the next section.
+Ten people out of 28 is 36 percent of the headcount, not 20. That is the ordinary case rather
+than a strange one: reaching 80 percent of commits takes more than a fifth of contributors in
+every project in this sample except the very steep ones.
 
 ## Where the boundary goes
 
@@ -432,12 +434,9 @@ it directly.
 def flag_core(commits, include_crosser):
     """Recompute the core flag per project under one of the two boundary readings."""
     out = pd.Series(False, index=commits.index)
-    for project, group in commits.groupby("project"):
-        ordered = group.contributor.value_counts().sort_values(ascending=False)
-        inside = ordered.cumsum() <= 0.80 * ordered.sum()
-        if include_crosser:
-            inside.iloc[min(inside.sum(), len(inside) - 1)] = True
-        out.loc[group.index] = group.contributor.isin(ordered.index[inside])
+    for _, group in commits.groupby("project"):
+        core = core_by_prefix(group.contributor.value_counts(), include_crosser=include_crosser)
+        out.loc[group.index] = group.contributor.isin(core)
     return out
 
 #%% code
@@ -451,13 +450,34 @@ for label, include in [("exclude the crosser (cumsum <= t)", False),
 99.87 percent against 93.57 percent. One comparison operator, six percentage points, 2,846
 commits reclassified.
 
-The reading that excludes the crosser reproduces the shipped column exactly on 19 of the 21
-projects. The two that fall short, `Bahmni_bahmni-core` at 97.8 percent and
-`jenkinsci_bitbucket-branch-source-plugin` at 98.7 percent, both have a tie at the boundary:
-three contributors with 23 commits each in the first, three with 5 each in the second. When
-contributors tie at the cut the rule does not determine who is core, and the answer falls to
-whatever order the sort happened to produce. That is not a difference between the two
-readings. It is a place where the definition itself runs out.
+The reading that excludes the crosser is the study's, and it is close enough to exact that the
+0.13 percent left over is worth chasing rather than shrugging at. Find out where it lives.
+
+#%% code
+recomputed = flag_core(churn, include_crosser=False)
+per_project = (churn.assign(r=recomputed).groupby("project")
+               .apply(lambda g: 100 * (g.r == g.is_core).mean(), include_groups=False))
+
+print(per_project[per_project < 100].round(2).to_string())
+print(f"\ncommits classified differently: {int((recomputed != churn.is_core).sum())}")
+boundary = churn.loc[churn.project == "Bahmni_bahmni-core", "contributor"].value_counts()
+print(f"commit counts either side of that project's cut: "
+      f"{[int(v) for v in boundary.values[28:33]]}")
+
+#%% md
+Nineteen of 21 projects reproduce exactly, and the two that do not disagree on 56 commits
+between them.
+
+The cause is a tie. `Bahmni_bahmni-core` has three contributors on 23 commits each sitting
+across the boundary, and only two of them fit inside the cut, so the rule does not determine
+which. The answer falls to whatever order the sort happened to produce, and `value_counts()`
+gives no ordering guarantee among equal counts.
+`jenkinsci_bitbucket-branch-source-plugin` has the same problem with three contributors on 5
+commits each.
+
+This is not a difference between the two boundary readings. It is a place where the definition
+itself runs out, and the tell is that both versions flag the same 33,405 commits in total: the
+sets differ by which tied contributor they name, not by how much work they cover.
 
 Note what this means for `scripts/core_contributors.py`, whose docstring states the opposite
 boundary. The script implements the reading that includes the crosser, so its output differs
@@ -478,7 +498,7 @@ for ax, project in zip(axes, ["square_okhttp", "Bahmni_bahmni-core"]):
     counts = churn.loc[churn.project == project, "contributor"].value_counts().sort_values(ascending=False)
     x = (pd.RangeIndex(1, len(counts) + 1)) / len(counts)
     y = counts.cumsum() / counts.sum()
-    n_prefix, n_head = len(core_by_prefix(counts)) + 1, len(core_by_headcount(counts))
+    n_prefix, n_head = len(core_by_prefix(counts)), len(core_by_headcount(counts))
     ax.plot(x, y.values, color=CORE)
     ax.plot([0, 1], [0, 1], color=CASUAL, linewidth=1, linestyle=":")
     ax.axhline(0.80, color=OSS4SG, linewidth=1.2, linestyle="--")
@@ -507,7 +527,6 @@ Assert the agreement between the recomputed flag and the shipped column, and rec
 residual rather than rounding it away.
 
 #%% code
-recomputed = flag_core(churn, include_crosser=False)
 agreement = 100 * (recomputed == churn.is_core).mean()
 
 close_to(
@@ -523,8 +542,7 @@ close_to(
 <details><summary>Solution</summary>
 
 ```python
-recomputed = flag_core(churn, include_crosser=False)
-agreement = 100 * (recomputed == churn.is_core).mean()
+agreement = 100 * (flag_core(churn, include_crosser=False) == churn.is_core).mean()
 ```
 
 The 0.13 percent that remains is the tie problem, not a coding error, and it is the right

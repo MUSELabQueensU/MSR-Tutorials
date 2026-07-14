@@ -150,7 +150,9 @@ whether or not you have a token and whether or not you are online.
 #%% code
 anonymous = set(headers(None))
 authenticated = set(headers("not-a-real-token"))
-extra_header = (authenticated - anonymous).pop()  # ships filled in so the notebook runs; cover it and write your own first
+
+# filled in so the notebook runs end to end; cover the line and write your own first
+extra_header = (authenticated - anonymous).pop()
 
 check(
     len(anonymous) == 3 and len(authenticated) == 4 and extra_header == "Authorization",
@@ -250,8 +252,8 @@ else:
     print("the error box below carries the exact text this prints when it can run")
 
 #%% md
-It raised. The exception class is `requests.exceptions.JSONDecodeError`, added in requests
-2.27.0 in January 2022. On an older pinned version the same mistake raises
+It raised, on any run that reached the network. The exception class is
+`requests.exceptions.JSONDecodeError`, added in requests 2.27.0 in January 2022. On an older pinned version the same mistake raises
 `json.decoder.JSONDecodeError` or a bare `ValueError`, so the name in a search result may
 not match the name on your screen [9].
 
@@ -296,9 +298,10 @@ print("type:  ", type(repo).__name__)
 print("keys:  ", len(repo))
 
 #%% md
-Eighty-four or eighty-five keys for one repository. GitHub returns everything it knows and
-leaves you to ignore the parts you did not want, which is the opposite of how a database
-query behaves and takes some getting used to.
+Eighty-five keys in the cached copy, eighty-four had you asked GitHub yourself without a
+token. Either way, GitHub returns everything it knows and leaves you to ignore the parts
+you did not want, which is the opposite of how a database query behaves and takes some
+getting used to.
 
 Six of those keys carry most of what this series needs. Nested values work the same way,
 one bracket at a time: `repo["owner"]` is itself a `dict`, and `repo["license"]` is either
@@ -325,7 +328,8 @@ The assertion checks the owner login at the same time, because a key count on it
 pass for the wrong repository as readily as for the right one.
 
 #%% code
-repo_keys = len(repo)  # ships filled in so the notebook runs; cover it and write your own first
+# filled in so the notebook runs end to end; cover the line and write your own first
+repo_keys = len(repo)
 
 check(
     repo_keys in (84, 85) and repo["owner"]["login"] == "philc",
@@ -394,8 +398,8 @@ The number GitHub sends back before anything else. Nine of them turn up in this 
 
 Two pairs are worth pulling apart. 401 against 403: a 401 says the request carried no valid
 credentials, so supplying them is the fix. A 403 says the server understood the request and
-refused it, and MDN is exact about what separates the two, in that for a 403 "authenticating
-or re-authenticating makes no difference" [11][15]. That is why a request with no
+refused it, and MDN is exact about what separates the two: for a 403, "authenticating or
+re-authenticating makes no difference" [11][15]. That is why a request with no
 `User-Agent` comes back 403 rather than 401. The server has no idea who sent it, and no
 credential would have helped. And 403 against 429, which is the whole of the rate-limit
 section below.
@@ -458,7 +462,7 @@ requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://api.
 read the URL at the end character by character. A capital letter in the wrong place, a
 missing `/repos/` segment, or an owner who has since renamed their account all produce it.
 
-Confirm that rather than trusting the paragraph. `absent` holds the response from the
+Confirm the 404 rather than trusting the paragraph. `absent` holds the response from the
 missing repository, and the cell below reads its status code and asserts on it. That
 assertion needs a live response, so it prints a line and stops when there is none, which is
 why it is not one of the three numbered exercises.
@@ -635,7 +639,8 @@ from datetime import datetime, timezone
 if core is None:
     print("no live reading available, so this assertion is skipped")
 else:
-    reset_at = datetime.fromtimestamp(core["reset"], tz=timezone.utc)  # ships filled in so the notebook runs; cover it and write your own first
+    # filled in so the notebook runs end to end; cover the line and write your own first
+    reset_at = datetime.fromtimestamp(core["reset"], tz=timezone.utc)
     now = datetime.now(timezone.utc)
     check(
         reset_at > now,
@@ -767,10 +772,10 @@ left sidebar, then **Personal access tokens**, then **Fine-grained tokens**, the
 **Generate new token**. Give it a name, pick an expiry from the list GitHub offers you, and
 choose yourself under **Resource owner**.
 
-The next field is required, and it is where people stall. Under **Repository access**, choose
-**Public Repositories (read-only)**. **All repositories** with nothing granted underneath it
-does the same job. GitHub's instruction is to take the smallest access that meets your
-need [18], and for this series the smallest is the public one.
+The next field is required, and it is where people stall. Under **Repository access**,
+choose **Public Repositories (read-only)**. **All repositories** with nothing granted
+underneath it does the same job. GitHub's instruction is to take the smallest access that
+meets your need [18], and for this series the smallest is the public one.
 
 Then stop. Do not touch the **Permissions** section at all. GitHub's own wording: "Tokens
 always include read-only access to all public repositories on GitHub" [18]. Every

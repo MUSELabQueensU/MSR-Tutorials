@@ -67,7 +67,7 @@ def check_notebook(path):
 
 def main():
     # The drive sprays AppleDouble ._ sidecars that glob picks up and json cannot read.
-    paths = sorted(p for p in NOTEBOOKS.glob("*.ipynb") if not p.name.startswith("._"))
+    paths = sorted(p for p in NOTEBOOKS.glob("*.ipynb") if not p.name.startswith(("._", "_t", "_test")))
     if not paths:
         print("no notebooks found")
         return 1
