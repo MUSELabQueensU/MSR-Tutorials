@@ -1147,3 +1147,37 @@ rather than something I have to remember.
 **All 12 notebooks re-executed under the forced-offline path: every one exits
 0, between 3 and 14 seconds.**
 
+### X44 — the two clustering files disagree about which cluster is which
+
+Flagged by the notebook 14 drafter, verified by me this session.
+
+`cluster_distribution.csv` and Table 4 agree on this labelling, because the
+late-stage percentages match the published ones cell for cell:
+
+| cluster | late OSS | late OSS4SG | Table 4 row |
+|---|---|---|---|
+| 0 | 16.7% | 20.0% | Low Core Activity (17 / 20) |
+| 1 | 8.3% | 25.0% | Increasing (8 / 25) |
+| 2 | 25.0% | 55.0% | High Constant Core (25 / 55) |
+| 3 | 50.0% | 0.0% | Declining (50 / 0) |
+
+`cluster_centroids.csv` labels the same four ids by a completely different
+arrangement, which is unambiguous from the shapes:
+
+| cluster | mean | first point | last point | shape |
+|---|---|---|---|---|
+| 0 | 0.588 | 0.766 | 0.448 | falls, so **Declining** |
+| 1 | 0.616 | 0.258 | 0.670 | rises, so **Increasing** |
+| 2 | 0.048 | 0.060 | 0.026 | flat near zero, so **Low** |
+| 3 | 0.812 | 0.743 | 0.752 | flat and high, so **High Constant Core** |
+
+Only cluster 1 means the same thing in both files. Clusters 0, 2 and 3 are
+permuted. A reader who plots the centroids and labels them from the
+distribution table gets three of the four patterns wrong, including the two
+the paper's headline rests on: the "High Constant Core" curve would be drawn
+as the near-zero flat line, and "Declining" as the flat high one.
+
+The published percentages are safe, since they come from
+`cluster_distribution.csv`, and notebook 13 uses that file for Table 4. But
+the centroid figure has to be relabelled by shape, and the notebook says why.
+

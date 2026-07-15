@@ -83,7 +83,7 @@ print(summary.round(1).to_string())
 
 #%% md
 The OSS4SG mean is 863.7 and its median is 217.0, a factor of four apart. On the
-conventional side the mean is 12,171.5 against a median of 5,393.5.
+conventional side the mean is 14,062.0 against a median of 5,393.5, a factor of 2.6.
 
 A symmetric distribution puts the mean and the median in nearly the same place. When the
 mean sits four times above the median, a small number of very large values are dragging it

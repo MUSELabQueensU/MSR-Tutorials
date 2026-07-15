@@ -194,7 +194,7 @@ programming formulation [2] fills a cost matrix with the recurrence
 D(i, j) = d(x_i, y_j) + min(D(i-1, j), D(i, j-1), D(i-1, j-1))
 
 and reads the total off the far corner. The path through that matrix has to obey two
-constraints, both quoted from tslearn's own user guide [4]. Boundary: the path starts at
+constraints, both stated in tslearn's own user guide [4]. Boundary: the path starts at
 (0, 0) and ends at (n-1, m-1), so the full extent of both series is aligned end to end.
 Monotonicity and continuity: each step advances each index by zero or one and never goes
 backward, so the path can stretch a region but cannot skip one or rewind.
