@@ -225,6 +225,8 @@ if HAVE_CLONE:
     history = folder_bytes(clone_path / ".git")
     print(f"whole clone   {whole / 1e6:>6.1f} MB")
     print(f"of which .git {history / 1e6:>6.1f} MB  ({history / whole * 100:.0f}%)")
+else:
+    print("no clone to measure; the numbers quoted below came from one that was measured")
 
 #%% md
 Three quarters of the clone is history, and only the remaining quarter is files you could open
@@ -518,6 +520,8 @@ if HAVE_CLONE:
     trailing_fmt = FIELD_SEP.join(["%H", "%an", "%ae", "%aI", "%cn", "%ce", "%cI", "%s", "%P"]) + RECORD_SEP
     trailing_text = git_log(f"--pretty=format:{trailing_fmt}", "--numstat")
     print("trailing separator:", parse_and_total(trailing_text, RECORD_SEP))
+else:
+    print("trailing separator: needs a clone to reproduce, expect (153, 0)")
 print("leading separator: ", parse_and_total(log_text, RECORD_SEP))
 
 #%% md
@@ -683,9 +687,14 @@ look at them. Expect 497 rows carrying 14 distinct identities, and 485 rows once
 commits come out.
 
 #%% code
-from scripts.extract_commits import extract
+from scripts.extract_commits import extract, enrich
 
-extracted = extract(["chaynHQ/little-window"], keep_merges=True, keep_bots=True)
+if HAVE_CLONE:
+    extracted = extract(["chaynHQ/little-window"], keep_merges=True, keep_bots=True)
+else:
+    print("no clone on disk, enriching the parsed transcript instead")
+    extracted = enrich(commits_df, "chaynHQ/little-window")
+
 people = extracted[~extracted.is_bot]
 
 print(f"\n{len(extracted)} rows, {extracted.identity.nunique()} distinct identities")

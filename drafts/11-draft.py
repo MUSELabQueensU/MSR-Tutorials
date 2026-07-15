@@ -800,9 +800,9 @@ cannot test it: the paper divides each metric by source code characters and thes
 not carry that column. What the notebook can say is which rows survive the missing
 normaliser, which is a smaller claim than reproduction and a more honest one.
 
-Notebook 12 takes the correlation clustering that produced Table 3's ID column, which is
-what decides whether 23 tests were 23 independent questions in the first place. Notebook
-13 moves to RQ2 and to time series, where the reproducibility question comes back in a
+Notebook 12 takes up Scott-Knott, which is how the paper ranks six groups at once instead
+of running fifteen pairwise Mann-Whitney tests and correcting for all of them. Notebook 13
+moves to RQ2 and to time series, where the reproducibility question comes back in a
 different shape.
 
 ## References

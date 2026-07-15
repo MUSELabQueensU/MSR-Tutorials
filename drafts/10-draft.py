@@ -6,7 +6,7 @@ behind it: every project as a dot, join rate on one axis, leave rate on the othe
 median lines crossing them into four named quadrants. Four percentages come out of that
 picture, and the paper publishes all four.
 
-Three of them land within 2.8 points. None of them lands exactly, and one of them provably
+All four land within 2.8 points. None of them lands exactly, and one of them provably
 cannot, for a reason you can prove with a division.
 
 The larger point is the method sentence. The paper says, at `paper.txt:364-365`, that the
@@ -157,9 +157,10 @@ both rows. One repository is sitting in both ecosystems at once, contributing a 
 OSS4SG side of every figure below and another to the conventional OSS side. Whatever
 produced these rows treated it as two projects.
 
-That one row will not flip a percentage point here. Left in place through a paired test it
-would break independence, and that is the kind of thing you find only by counting rows
-before you use them.
+That one row moves the conventional OSS Unstable share by 0.99 points, from 52 of 73 to 52
+of 72, so nothing on this page turns on it. Left in place through a paired test it would
+break independence, and that is the kind of thing you find only by counting rows before you
+use them.
 
 ### If you see this
 
@@ -204,7 +205,7 @@ print(f"J/(J+L)      min {share.min():>7.4f}  median {share.median():>7.4f}  max
 #%% md
 The paper states the metric "ranges from -1 (indicating more contributors left than joined)
 to +1 (indicating more contributors joined than left), with values near zero suggesting a
-balanced turnover" (`paper.txt:387-390`). A quantity bounded at 0 and 1 and centred at 0.5
+balanced turnover" (`paper.txt:387-389`). A quantity bounded at 0 and 1 and centred at 0.5
 cannot be that quantity. The stated range identifies the formula, and it is the signed one.
 
 The two are not independent, though, and the relationship is worth deriving rather than
@@ -216,15 +217,16 @@ print("share == (signed + 1) / 2 ?", np.allclose(share, (signed + 1) / 2, equal_
 print("largest disagreement:", float((share - (signed + 1) / 2).abs().max()))
 
 #%% md
-The largest disagreement across all 217 rows is 1.1e-16, which is floating point saying yes.
+The largest disagreement across the 216 rows where both are defined is 1.1e-16, which is
+floating point saying yes.
 
-So the two formulas rank the 217 projects identically. Any test that only cares about order,
+So the two formulas rank those 216 projects identically. Any test that only cares about order,
 Mann-Whitney U for instance, gives the same answer under either. What changes is where zero
 sits, and therefore what a sign means. Under `(J-L)/(J+L)` a negative number says this
 project lost more contributors than it gained, which is a sentence you can put in a paper.
-A project scoring -0.14 on that formula has lost ground. Put the
-same project through `J/(J+L)` and it scores 0.43, and nothing about 0.43 announces which
-side of balance it falls on.
+`boost` scores -0.2414, the lowest in the file, and the sign carries the finding. Put the
+same project through `J/(J+L)` and it scores 0.3793, and nothing about 0.3793 announces
+which side of balance it falls on.
 
 Pick the one whose zero means something.
 
@@ -299,9 +301,14 @@ roughly half of OSS4SG will sit below the OSS4SG leave median.
 Start with the other rule, the one the paper does not state: a single median pair computed
 once across all 217 projects, applied to both ecosystems.
 
-Both comparisons use `>` on both axes, so a project exactly on a median counts as low. With
-217 continuous values that boundary case does not arise here, but the choice has to be made
-somewhere and it may as well be made out loud.
+Both comparisons use `>` on both axes, so a project sitting exactly on a median counts as
+low. That is not a hypothetical. 217 is odd, so each median is an observed value:
+`liberapay.com` sits exactly on the global join median and `sugar` exactly on the global
+leave median. Switch both comparisons to `>=` and two OSS4SG projects move out of Stable,
+taking the OSS4SG sticky share from 63.2% to 62.5%.
+
+Nobody will thank you for a footnote about tie handling. Everybody will notice a number that
+moved by 0.7 points for a reason the methods section never mentions.
 
 `.median()` on a Series returns the median of that column [6]. Expect a join median near
 0.1812 and a leave median near 0.1688.
@@ -317,7 +324,7 @@ print(f"global median leave rate: {median_leave:.6f}")
 print(df.groupby("ecosystem")[[JOIN, LEAVE]].median().round(6).to_string())
 
 #%% md
-Three median pairs now, and the global one is not between the other two on either axis.
+Three median pairs now, and the global one is nowhere near halfway between the other two.
 
 The global join median of 0.181235 sits above OSS4SG's 0.159412 and below conventional
 OSS's 0.267308, closer to the OSS4SG value because 144 of the 217 rows are OSS4SG. Pooling
@@ -407,7 +414,7 @@ print(shares.to_string())
 #%% md
 Read the two diagonal corners. 86 of 144 OSS4SG projects are Stable, which is 59.7%. 52 of
 73 conventional OSS projects are Unstable, which is 71.2%. The paper reports 60% and 74%
-(`paper.txt:572-575`).
+(`paper.txt:573-574`).
 
 The middle two quadrants are nearly empty on both sides: 5 Attractive and 4 Unattractive
 among the OSS4SG rows, 2 and 3 among the conventional ones. Nine and five projects out of
@@ -447,8 +454,9 @@ Two of the four sit within a point and print `matches`. The other two print `DIF
 
 Do not close that gap. Here is why it cannot be closed from this file.
 
-The published percentages are computed over the paper's full project set, which Table 1
-gives as 198 OSS4SG and 91 conventional OSS. This file holds 144 and 73. Different
+The published percentages are computed over the paper's full project set, which
+`paper.txt:213` states as 91 OSS and 198 OSS4SG and Table 1 confirms on its Remaining row
+(`paper.txt:256`). This file holds 144 and 73. Different
 denominators produce different percentages from the same rule, and no amount of threshold
 tuning changes that.
 
@@ -502,7 +510,7 @@ Beside the four published values, this rule reproduces nothing: 50.7 against 63.
 against 75.4. The global rule reproduces all four within 2.8 points.
 
 So the sentence at `paper.txt:364-365` does not describe the computation that produced the
-numbers at `paper.txt:572-577`. That is the finding. It is not a bug in your code and it is
+numbers at `paper.txt:573-577`. That is the finding. It is not a bug in your code and it is
 not something to tune away, and reporting it is more useful than either.
 
 ### If your quadrant counts come back empty
@@ -530,9 +538,9 @@ close_to(
     50.7,
     0.05,
     "The paper's stated rule gives 50.7% sticky for OSS4SG, not the published 63.4%. If you "
-    "got 63.2 you used the global medians instead of the per-category ones. If you got 50.0 "
-    "exactly, check that your comparison is > and not >=, which changes what happens to "
-    "projects sitting on a median.",
+    "got 63.2 you used the global medians instead of the per-category ones. If you got 49.3, "
+    "your comparison is >= rather than >, which moves every project sitting exactly on a "
+    "median into the high group.",
 )
 
 #%% md
@@ -657,9 +665,9 @@ savefig(fig4, "../figures/10-profiles.png")
 fig4
 
 #%% md
-Two tall bars in opposite corners and six short ones in between. The gap at Stable is 37.8
-points and the gap at Unstable is 37.2, and the two middle profiles hold under 7% of either
-ecosystem.
+Two tall bars in opposite corners, two mid-height ones facing them, and four stubs between.
+The gap at Stable is 37.8 points and the gap at Unstable is 37.2, and the two middle
+profiles hold under 7% of either ecosystem.
 
 A reader who sees only the two published sentences, 60% Stable and 74% Unstable, would
 picture four populated quadrants with the mass leaning two ways. The bar chart says the
@@ -669,7 +677,7 @@ model has two live categories and two vestigial ones on this data.
 
 Two shares out of a median split are not a test. The paper claims the stability difference
 carries "strong statistical significance (p < 0.001) and a large effect size"
-(`paper.txt:569-571`), and the rates themselves are what to test. Notebook 11 builds
+(`paper.txt:571-572`), and the rates themselves are what to test. Notebook 11 builds
 Mann-Whitney U and Cliff's delta properly; here `scipy.stats.mannwhitneyu` [10] and the
 lab's own `cliffs_delta` get imported and run.
 
@@ -723,7 +731,7 @@ print(f"wrote {out}, {len(df)} rows")
 The same four percentages, from a file you can run from a terminal with
 `python scripts/join_leave.py`, and `--thresholds per-category` reruns the whole thing under
 the paper's stated rule. Two flags, one command, and the discrepancy this notebook took
-forty cells to establish comes out in five lines of output.
+fifty-seven cells to establish comes out in five lines of output.
 
 That is what the scripts in this repository are for. The notebook is where you learn why a
 number is what it is; the script is where you get it again next month without rereading
@@ -759,11 +767,11 @@ Psychologica*, vol. 10, no. 2, pp. 545-555, 2011.
 [6] pandas development team, "pandas.Series.median." [Online]. Available:
 https://pandas.pydata.org/docs/reference/api/pandas.Series.median.html
 
-[7] pandas development team, "pandas.crosstab." [Online]. Available:
-https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html
-
-[8] NumPy developers, "numpy.select." [Online]. Available:
+[7] NumPy developers, "numpy.select." [Online]. Available:
 https://numpy.org/doc/stable/reference/generated/numpy.select.html
+
+[8] pandas development team, "pandas.crosstab." [Online]. Available:
+https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html
 
 [9] Seaborn developers, "seaborn.kdeplot." [Online]. Available:
 https://seaborn.pydata.org/generated/seaborn.kdeplot.html

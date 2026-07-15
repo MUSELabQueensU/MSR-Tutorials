@@ -34,9 +34,14 @@ apply_style()
 #%% md
 ## What is on disk
 
-The pre-filter catalogue ships as four files rather than one, because the study had already
-split it by activity before writing it out. The names encode two facts each: the ecosystem
-(OSS4SG or conventional OSS) and whether the project was active at the moment of the split.
+The pre-filter catalogue is not the paper's own. It comes from Huang, Ford and Zimmermann's
+study of contributing to open source for social good [2], which is where the OSS4SG label and
+the pairing with conventional OSS originate. The paper's own contribution starts at the
+filtering.
+
+It ships as four files rather than one, because the study had already split it by activity
+before writing it out. The names encode two facts each: the ecosystem (OSS4SG or conventional
+OSS) and whether the project was active at the moment of the split.
 
 Expect 235 and 187 rows on the OSS4SG side, 170 and 447 on the OSS side. Those add to 422 and
 617, and 1,039 together, which is the paper's initial-dataset row.
@@ -115,7 +120,9 @@ replication package [1]: at least 10 contributors, 500 commits, 50 closed pull r
 lifespan of at least 365 days, and a contribution within the year before the run. The paper
 states the same five in prose: projects "have at least (1) 10 contributors, (2) 500 commits
 (3) 50 closed Pull Requests, and project that (4) have more than one year of history, and (5)
-were updated at least once in the last year" [1].
+were updated at least once in the last year" [1]. It describes the approach as "similar to
+previous work by Pantiuchina et al." [1], [3], which is where a reader who wants to argue with
+the thresholds should start.
 
 Predict which of the five removes the most projects, and predict which removes the fewest.
 Rank all five before running the next cell. Then predict how many of the 1,039 survive all
@@ -249,7 +256,9 @@ if lastContributionDate > oneYearAgo:
 ```
 
 The phrase "the last year" has no fixed meaning, so the code substituted the only definition
-available at runtime, which is the day the code ran.
+available at runtime, which is the day the code ran. `datetime.now()` returns the current local
+date and time [5], and there is nothing wrong with it except that a research filter is the one
+place it must never appear.
 
 Run it now and watch what a criterion with a moving boundary does.
 
@@ -475,7 +484,7 @@ TypeError: Invalid comparison between dtype=datetime64[ns, UTC] and Timestamp
 ```
 
 you compared a timezone-aware column against a naive timestamp. `pd.to_datetime(..., utc=True)`
-returns an aware column and `pd.Timestamp("2024-10-30")` is naive, so pandas refuses rather
+returns an aware column [4] and `pd.Timestamp("2024-10-30")` is naive, so pandas refuses rather
 than guessing an offset. `pd.Timestamp("2024-10-30", tz="UTC")` fixes it. Silently dropping
 the timezone instead would shift every boundary by up to a day, which on this dataset moves
 one project.
@@ -677,12 +686,12 @@ https://doi.org/10.5281/zenodo.16337983
 [2] Y. Huang, D. Ford, and T. Zimmermann, "Leaving My Fingerprints: Motivations and Challenges
 of Contributing to OSS for Social Good," in *Proc. 43rd IEEE/ACM Int. Conf. Software
 Engineering (ICSE)*, 2021, pp. 1020-1032. The source catalogue this notebook filters, cited as
-reference [26] in [1].
+the paper's reference 26.
 
 [3] J. Pantiuchina, B. Lin, F. Zampetti, M. Di Penta, M. Lanza, and G. Bavota, "Why Do
 Developers Reject Refactorings in Open-Source Projects?," *ACM Trans. Software Engineering and
 Methodology (TOSEM)*, vol. 31, pp. 1-23, 2021. The filtering approach [1] follows, cited as
-reference [40] there.
+the paper's reference 40.
 
 [4] The pandas development team, "pandas.to_datetime," *pandas documentation*. [Online].
 Available: https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html

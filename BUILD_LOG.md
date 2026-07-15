@@ -1042,3 +1042,108 @@ reads "The locally cloned repositories reduced the mining time to obtain all
 commits" (`paper.txt:265-266`). The research pack had paraphrased inside quote
 marks, and the drafter was right to refuse it.
 
+### 2026-07-27 08:35 — Eleven notebooks passing every check
+
+| notebook | cells | md% | longest code cell | figures | assertions | executes offline |
+|---|---|---|---|---|---|---|
+| 00-hello-jupyter | 60 | 50 | 9 | 5 | 4 | yes |
+| 01-what-is-a-repository | 50 | 48 | 19 | 9 | 3 | yes |
+| 02-your-first-api-call | 53 | 49 | 15 | 0 | 6 | yes |
+| 03-commits-through-the-api | 59 | 49 | 16 | 0 | 3 | yes |
+| 04-the-repository-object | 46 | 48 | 13 | 0 | 8 | yes |
+| 05-pull-requests-and-issues | 42 | 48 | 12 | 0 | 7 | yes |
+| 06-cloning-and-reading-history | 55 | 49 | 17 | 3 | 5 | yes |
+| 08-the-filtering-funnel | 47 | 45 | 18 | 1 | 10 | yes |
+| 10-join-leave-and-quadrants | 57 | 49 | 14 | 7 | 3 | yes |
+| 11-mann-whitney-and-effect-sizes | 54 | 50 | 19 | 4 | 5 | yes |
+| 12-scott-knott | 44 | 48 | 24 | 6 | 4 | yes |
+
+**11 notebooks, 0 problems.** Every one runs top to bottom from a fresh kernel
+with `.env` renamed away. Remaining: 07 (drafting), 09, 13, 14.
+
+Two more linter bugs of mine, both found by a notebook failing a check it
+should have passed:
+
+- The banned-word scan read the References section, so it flagged `powerful`
+  and `just` inside two real paper titles: Hart's "Mann-Whitney test is not
+  just a test of medians" and Benjamini and Hochberg's "a Practical and
+  Powerful Approach to Multiple Testing". Editing a cited title to satisfy a
+  linter would be falsification. The scan now cuts each markdown cell at its
+  references heading.
+- `verify_all.py` globbed the AppleDouble `._` sidecars the drive creates and
+  died on `UnicodeDecodeError`. It now skips those and the drafters' `_t`
+  scratch notebooks.
+
+### 2026-07-27 — Two more of my numbers were wrong, both caught by drafters
+
+**1. The core-contributor boundary was backwards in my spec and my script.**
+
+`specs/09-spec.md` and the docstring of `scripts/core_contributors.py` both
+said the study tests `cumulative < threshold` *before* adding, so the
+contributor who crosses 80% is included. The notebook 09 drafter went looking
+for the study's real code and found it in
+`recreating plots/OSS4SG_MSR-main-2/Graphs/Users comits.ipynb`, cell 11:
+
+```python
+sub["cumsum"] = sub["commit_count"].cumsum()
+sub["is_core"] = sub["cumsum"] <= threshold
+```
+
+Tested *after* adding, so the crosser is **excluded**. I checked both readings
+against the study's own `is_core` column on all 44,286 commits:
+
+| Reading | Agrees with the shipped `is_core` |
+|---|---|
+| include the crosser (what I had) | 93.57% |
+| **exclude the crosser (`cumsum <= threshold`)** | **99.87%** |
+
+`scripts/core_contributors.py` now defaults to the correct convention and
+keeps the other behind `include_crosser=True`, because the six-point gap
+between them is itself the lesson. Verified after the change: agreement 99.9%.
+
+The drafter also traced the residual 0.13% and it is not an error. It is a
+**tie**: three contributors on 23 commits each in `Bahmni_bahmni-core` and
+three on 5 in the Jenkins plugin. Both readings flag the same 33,405 commits;
+only which tied contributor is named differs.
+
+**2. My 2024-10-31 cutoff was one day too late.**
+
+I reported that a 2024-10-31 cutoff reproduces the shipped Active/Inactive
+split exactly. It agrees on 1,038 of 1,039. The project that moves is
+`owid/sdg-tracker.org`, last contribution `2023-10-31T09:05:14Z`, shipped as
+Active. The window that reproduces the split on all 1,039 is **2024-10-27
+through 2024-10-30**.
+
+That sharpens X25 rather than softening it. Two artefacts inside the same
+downloaded package disagree about what "the last year" means: the
+Active/Inactive split needs a cutoff of 2024-10-27 to 2024-10-30, and the
+`Filtered-*` lists need 2024-11-02 to 2024-11-28. They were produced at least
+three days apart and the package does not say so.
+
+The same drafter found that **run today, the study's `datetime.now()` filter
+leaves zero projects**, since the newest `lastContribution` anywhere in the
+catalogue is 2024-10-26. A learner who runs the original code in 2026 gets an
+empty dataset and no error.
+
+### More findings from the notebook 10 and 12 drafter
+
+| # | Finding | Evidence |
+|---|---|---|
+| X39 | The paper describes the early-stage OSS4SG against OSS retention difference as having a "medium-to-large effect size" (`paper.txt:559-561`). Cliff's delta on that comparison is **0.2773, which is *small*** by the paper's own thresholds at `paper.txt:277-278`. Cohen's d is 0.3064, also small. | computed by the drafter from the shipped stage files |
+| X40 | Applying the effect-size rule the paper states for Scott-Knott ESD, separating only at medium or large, **collapses the six groups to two clusters and destroys the published finding**. A gate at the negligible threshold of 0.147 leaves the ranking intact, but the margin below the top is only 0.012. | as above |
+| X41 | `join_leave_all_stages.csv` holds 217 rows describing 210 repositories. `scratch-blocks` appears twice with identical rates, once as `SG=1` and once as `SG=0`, the same one-project-two-ecosystems defect as X27. `platform` appears twice within OSS4SG with *different* rates. | as above |
+| X42 | The global medians land exactly on two projects, since 217 is odd: `liberapay.com` on the join median and `sugar` on the leave median. Switching `>` to `>=` moves OSS4SG sticky from 63.2% to 62.5%. | as above |
+| X43 | Applied first rather than last, the lifespan filter removes **132 projects, not 0**, and eight projects have a **negative** lifespan. Table 1's zero is an artefact of ordering. | notebook 08 drafter |
+
+### The offline test is now race-free
+
+Several agents share this tree and at least two were renaming `.env` in and
+out of existence at the same time as me, which made one of my own offline runs
+untrustworthy. `get_token()` now honours `MSR_NO_TOKEN=1`, and
+`review/tools/run_nb.sh` sets it and unsets `GITHUB_TOKEN` before every
+execution. No file moves, no race, and the check is now part of the runner
+rather than something I have to remember.
+
+**All 12 notebooks re-executed under the forced-offline path: every one exits
+0, between 3 and 14 seconds.**
+

@@ -16,6 +16,11 @@ mkdir -p "$HTML_DIR" "$SHOT_DIR"
 cd "$ROOT"
 
 echo "executing $NB from a fresh kernel"
+# Every notebook must reach its last cell with no credentials. Forcing the
+# offline path with an environment variable is race-free, where renaming .env
+# out of the way is not when several agents share the tree.
+export MSR_NO_TOKEN="${MSR_NO_TOKEN:-1}"
+unset GITHUB_TOKEN
 START=$(date +%s)
 "$VENV/bin/jupyter" nbconvert --to notebook --execute --inplace \
   --ExecutePreprocessor.timeout=600 \

@@ -518,6 +518,9 @@ except requests.exceptions.ConnectionError:
 if core is not None:
     for field in ["limit", "used", "remaining", "reset"]:
         print(f"{field:<12} {core[field]}")
+else:
+    print("no live reading, so no four fields to print")
+    print("the two documented values for limit are in the paragraph below")
 
 #%% md
 Four keys: `limit`, `used`, `remaining`, and `reset`.

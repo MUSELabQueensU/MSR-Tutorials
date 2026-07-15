@@ -44,6 +44,12 @@ def get_token(prompt=False):
     Set prompt=True to be asked interactively as a last resort. The default is
     False so that an automated run never hangs waiting for input.
     """
+    # Set MSR_NO_TOKEN=1 to force the offline path without moving your .env
+    # out of the way. The build uses it to prove every notebook runs with no
+    # credentials at all.
+    if os.environ.get("MSR_NO_TOKEN"):
+        return None
+
     token = _read_dotenv(REPO_ROOT / ".env").get("GITHUB_TOKEN")
     if token and not token.startswith("put-your-token"):
         return token

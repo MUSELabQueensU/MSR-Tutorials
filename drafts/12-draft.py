@@ -5,8 +5,8 @@ Six groups: conventional OSS and OSS4SG, each cut into early, mid and late life 
 paper reports one ranking over all six rather than fifteen pairwise verdicts, and it names
 the procedure that produced the ranking at `paper.txt:391` [1].
 
-This page runs that procedure. It runs the lab's own 96-line implementation, unmodified,
-loaded straight out of the file that ships in `data/sample/`, and every one of the six
+This page runs that procedure. It runs the lab's own implementation, unmodified, lifted
+straight out of the 96-line file that ships in `data/sample/`, and every one of the six
 group-to-cluster assignments comes back matching what the paper prints. After notebook 10,
 where the paper's stated method reproduced none of its own numbers, that will feel like an
 anticlimax. It should. When a method is fully specified and its data ships, replication is
@@ -163,9 +163,10 @@ The ordering by mean and the ordering by median are not identical: late OSS4SG h
 lowest mean at -21.40% but mid OSS4SG has the lower median at -13.33%. That matters, because
 the algorithm sorts by mean and the paper quotes a different statistic.
 
-Which brings up the sentence at `paper.txt:559`. It reads, through the PDF's mangled column
-break, that early-stage OSS4SG projects show retention "ratios of 8% compared to 3% in
-conventional OSS". Two numbers, no statistic named.
+Which brings up the sentence at `paper.txt:559`. The PDF's two columns interleave when the
+text is extracted, so the line arrives as `ratios of 8% compared to tional OSS, significant
+3% in conven-`, which unscrambles to a claim that early-stage OSS4SG projects show retention
+ratios of 8% against 3% in conventional OSS. Two numbers, no statistic named.
 
 #%% code
 for label, key in [("early OSS4SG", "early_oss4sg"), ("early OSS", "early_oss")]:
@@ -180,10 +181,11 @@ prints.
 
 The means are 9.35% and 5.54%. Round those and you get 9% and 6%.
 
-So the published pair are medians. The gap the sentence is describing is 8 against 3, near
-a factor of three; had the paper quoted the statistic its own clustering algorithm actually
-sorts on, the same sentence would have read 9% against 6%, a factor of 1.5. Both are true
-numbers about the same data and they support noticeably different claims.
+So the published pair are medians. The gap the sentence is describing is 8 against 3, a ratio of
+2.9 on the unrounded medians; had the paper quoted the statistic its own clustering
+algorithm actually sorts on, the same sentence would have read 9% against 6%, a ratio of 1.7
+on the unrounded means. Both are true numbers about the same data and they support
+noticeably different claims.
 
 Name the statistic. Two characters of extra prose, and the reader stops guessing.
 
@@ -359,9 +361,10 @@ cluster 1. That is what `paper.txt:556-568` describes, including the sentence ab
 late showing "similar patterns emerging across clusters 1 and 2".
 
 This is the cleanest reproduction in the series and it took one `exec` and one function
-call. The method is fully specified in the paper's own prose, the implementation ships, the
-data ships, and the answer comes back identical. Nothing in this notebook had to be tuned,
-excused, or reported as a discrepancy to get here.
+call. The implementation ships, the data ships, and the answer comes back identical. Nothing
+had to be tuned or excused to produce the ranking. Whether the paper's prose describes the
+same procedure the code runs is a separate question, and the second half of this notebook
+takes it up.
 
 Hold onto how boring that was. It is the baseline the harder cases are measured against.
 
@@ -463,17 +466,18 @@ fig
 The dashed line at zero is where joins balance leaves, and it is the reason notebook 10
 insisted on the signed formula. Four of the six boxes sit mostly below it.
 
-Cluster 4 and cluster 3 are the two early groups, both above zero. Clusters 2 and 1 are all
-four later groups, all below. The boxes overlap heavily between clusters 1 and 2 and between
-clusters 3 and 4, which is worth staring at: the test separated them on means over 85 to 144
-observations, not on visible separation of distributions. A ranking is not a claim that you
+Cluster 4 and cluster 3 are the two early groups, both with medians above zero. Clusters 2
+and 1 are all four later groups, all with medians below. The boxes overlap heavily between
+clusters 1 and 2 and between clusters 3 and 4, which is worth staring at: the test separated
+them on means over groups of 31 to 144 projects, not on visible separation of
+distributions. A ranking is not a claim that you
 could tell two projects apart by looking at them.
 
 The y-axis runs the full theoretical range, -1 to +1, so the boxes look small. That is
-honest. The widest interquartile box on the page, late OSS4SG, spans -0.333 to -0.039, and
-every one of the six boxes fits inside the band from -0.34 to +0.13. A metric that can
-express anything from total replacement to total retention is being used across about an
-eighth of its range.
+honest. The widest interquartile box on the page is mid OSS4SG at 0.316 wide, and every one
+of the six boxes fits inside the band from -0.34 to +0.13. A metric that can express
+anything from total replacement to total retention is doing its work inside about a quarter
+of its range.
 
 The circles at exactly -1 and +1 are real projects, 17 of them across the six groups, where
 every measured window was all leaves or all joins. Fourteen of the seventeen sit at -1.
@@ -610,15 +614,15 @@ Herbold's Section 3:
 > 2) Effect size correction: after the application of the Scott-Knott test, Cohen's d is
 > used to merge clusters where the effect size is negligible, i.e., d < 0.2.
 
-Read that threshold against the paper's paraphrase. ESD merges when d is below 0.2, so it
-keeps groups apart whenever the effect is small, medium or large. The paper says it
-separates "only when differences exhibit medium or large effect sizes", which describes a
-rule roughly twice as conservative as the one the package implements. The paraphrase
-overstates how strict the test is [4].
+Read that threshold against the paper's paraphrase. ESD merges when Cohen's d is below 0.2,
+so it keeps groups apart whenever the effect is small, medium or large. The paper says it
+separates "only when differences exhibit medium or large effect sizes", which is a stricter
+rule: it would also merge everything in the small band. The paraphrase overstates how
+conservative the test is [4].
 
 The log transform has its own history: Herbold argued it can break the ANOVA assumptions it
 was meant to repair, and the original authors removed it in package version 1.2.2 in May
-2017 [4]. CRAN now carries version 2.0.3 [8]. So "ESD log-transforms" is version-dependent and needs a date attached.
+2017 [4]. CRAN carries version 2.0.3, published in May 2018 [8]. So "ESD log-transforms" is version-dependent and needs a date attached.
 
 None of that appears in the file you searched a moment ago. What it means for this
 analysis is the next two cells.
@@ -664,6 +668,10 @@ not depend on the choice between a significance gate and a significance-plus-neg
 gate. Every split that passed the p-test also cleared the negligible threshold, so adding
 the effect-size check changes nothing here even though it is a genuinely different rule.
 
+Say how narrowly, though. The split between the OSS4SG block and the OSS block below the top
+has a delta of 0.1592 against a threshold of 0.147, which clears it by 0.012. A slightly
+stricter negligibility cutoff would have merged clusters 1 and 2 and left three ranks.
+
 Report it that way. "We added Cliff's delta to the split criterion and the ranking was
 identical" is a sentence that strengthens a paper. "We used Scott-Knott ESD" when the code
 computed no effect size is a sentence that does not survive someone opening the file.
@@ -683,12 +691,12 @@ Two clusters instead of four. Early OSS and early OSS4SG collapse into one, and 
 and late groups collapse into the other.
 
 Under the rule the paper's own sentence describes, the finding at `paper.txt:556-558` does
-not exist: early-stage OSS4SG no longer "significantly outperforms" early-stage
+not exist: early-stage OSS4SG is no longer "significantly outperforming" early-stage
 conventional OSS, because a delta of 0.2773 does not clear a medium threshold. The published
 ranking requires the rule the code implements, not the rule the prose describes.
 
-That is the whole X29 finding, and it took three runs of one function to establish. The
-ranking reproduces exactly. The name does not.
+That took three runs of one function to establish. The ranking reproduces exactly. The name
+does not.
 
 ## What a shared rank licenses
 

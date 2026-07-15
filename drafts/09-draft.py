@@ -66,15 +66,22 @@ automated dependency updates turned on is somewhere between one and ten percent.
 #%% code
 is_dependabot = rq2.contributor.str.contains("dependabot", case=False, na=False)
 
+bots = rq2[is_dependabot].assign(
+    handle=rq2.loc[is_dependabot, "contributor"].str.extract(r"^([^<]+)")[0].str.strip(),
+    day=rq2.loc[is_dependabot, "date"].str[:10],
+)
+
 print(f"{is_dependabot.sum():,} of {len(rq2):,} commits = {100 * is_dependabot.mean():.2f}%\n")
-print(rq2.loc[is_dependabot, "contributor"].value_counts().to_string())
+print(bots.groupby("handle").agg(commits=("commit", "size"), first=("day", "min"),
+                                 last=("day", "max")).to_string())
 print()
-print(rq2[is_dependabot].groupby("project").size().to_string())
+print(bots.groupby("project").size().to_string())
 
 #%% md
 Two accounts, 1,244 commits, 6.39 percent of the file, concentrated in two of the four
-projects. `dependabot-preview[bot]` is the retired version of the same service, so the split
-across two names is a history artefact rather than two different agents.
+projects. The split across two names is a history artefact rather than two different agents:
+`dependabot-preview[bot]` commits run from 2020-05-28 to 2020-10-31 in this file and stop
+there, while `dependabot[bot]` starts on 2020-06-06 and continues to 2025-06-02.
 
 Now the part that matters. Check what the study's own core flag says about those commits.
 
@@ -123,9 +130,11 @@ print(f"bots removed: {len(core_by_prefix(human.contributor.value_counts())):>3}
       f"of {human.contributor.nunique()} contributors, {len(human):,} commits")
 
 #%% md
-Sixteen core contributors become nineteen once the bots go. Two accounts leave the table and
-three humans who were outside the cut move inside it, because the 80 percent they now have to
-cover is 80 percent of a smaller and entirely human total.
+Sixteen core contributors become nineteen once the bots go, and the shape of that change is
+worse than the size suggests. Both Dependabot accounts were inside the original 16, so the
+project had 14 core humans and 2 core machines. Removing the machines does not leave 14. It
+leaves 19, because five humans who were outside the cut move inside it once the 80 percent
+they have to cover is 80 percent of a smaller and entirely human total.
 
 ## Writing a bot filter, and getting it wrong in both directions
 
@@ -308,11 +317,12 @@ absence of evidence of a difference" [5]. A test with few projects and a noisy o
 will return a high p-value whether the methods agree or not, and 0.94 by itself cannot tell
 those two situations apart.
 
-One more thing to check rather than assume. The paper's citation marker for the
-Kruskal-Wallis test is [48], and reference [48] in its own bibliography is Charles Spearman's
-1961 paper on general intelligence, which the paper uses correctly elsewhere for Spearman
-correlation. The key was reused for two different methods. Checking a citation against the
-list it points to is ordinary practice, and this is what it is for.
+One more thing to check rather than assume. The paper attaches its own reference 48 to the
+Kruskal-Wallis result, and entry 48 in its bibliography is Charles Spearman's 1961 paper on
+general intelligence, which the paper uses correctly elsewhere for Spearman correlation. The
+key was reused for two different methods, so the test itself has no correct citation anywhere
+in the paper. Checking a citation against the list it points to is ordinary practice, and this
+is what it is for.
 
 ## The definition with two definitions in it
 
@@ -328,8 +338,9 @@ percent of the project's total. These coincide only when the contribution curve 
 through the point where one fifth of contributors hold four fifths of commits. Nothing makes
 real projects do that.
 
-The research pack for this notebook read Ferreira et al. 2020, the work cited at [13] for the
-80/20 rule, and reports that its own operational definition is purely cumulative commit share
+The research pack for this notebook read Ferreira et al. 2020 [6], the work the paper cites in
+that sentence for the 80/20 rule, and reports that its own operational definition is purely
+cumulative commit share
 with no top-20-percent clause anywhere: rank by commits, select the set producing 80 percent of
 the total, then discard anyone individually below 5 percent [6]. The headcount half of the
 paper's sentence has no support in the source it cites.
@@ -403,9 +414,12 @@ n_prefix = len(core_by_prefix(spin))
 n_head = len(core_by_headcount(spin))
 ```
 
-Ten people out of 28 is 36 percent of the headcount, not 20. That is the ordinary case rather
-than a strange one: reaching 80 percent of commits takes more than a fifth of contributors in
-every project in this sample except the very steep ones.
+Ten people out of 28 is 36 percent of the headcount, not 20, so on this project the prefix
+rule is the more generous of the two. That is the minority case. Across the 21 projects in the
+churn file the prefix rule needs a median of 11.3 percent of the headcount and clears 20
+percent in only 3 of them, which is why most rows of the comparison table above have a
+negative difference. The direction is a property of each project's curve, and nothing in the
+paper's sentence tells you which way any given project will fall.
 
 ## Where the boundary goes
 
@@ -622,12 +636,12 @@ https://doi.org/10.5281/zenodo.16337983
 
 [2] J. Zhu and J. Wei, "An Empirical Study of Multiple Names and Email Addresses in OSS Version
 Control Repositories," in *Proc. 16th IEEE/ACM Int. Conf. Mining Software Repositories (MSR)*,
-2019, pp. 409-420. Cited as reference [60] in [1].
+2019, pp. 409-420. The paper's reference 60.
 
 [3] S. Amreen, A. Mockus, R. Zaretzki, C. Bogart, and Y. Zhang, "ALFAA: Active Learning
 Fingerprint based Anti-Aliasing for correcting developer identity errors in version control
 systems," *Empirical Software Engineering*, vol. 25, no. 2, pp. 1136-1167, 2020. Cited as
-reference [5] in [1].
+the paper's reference 5.
 
 [4] W. H. Kruskal and W. A. Wallis, "Use of Ranks in One-Criterion Variance Analysis," *Journal
 of the American Statistical Association*, vol. 47, no. 260, pp. 583-621, 1952. Description
