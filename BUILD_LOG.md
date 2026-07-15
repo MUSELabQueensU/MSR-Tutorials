@@ -218,10 +218,20 @@ transcription errors. Every other cell in the table is right.
 The paper states "a Silhouette score of 0.404 with K = 4"
 (`paper.txt:721`, PDF p.8). This file gives 0.2637 at k = 4. The published
 0.404 appears nowhere in it, and the closest value in the file is 0.4312 at
-k = 2, which is a different k. The file also carries an `inertia` column,
-which Soft-DTW k-means does not produce, so this sweep is the plain Euclidean
-k-means path in `experiment_temporal_clustering.py:292-313`, not the Soft-DTW
-path the paper describes.
+k = 2, which is a different k.
+
+**Correction to my own reasoning here.** I originally wrote that the file's
+`inertia` column proves the sweep is the Euclidean path, "which Soft-DTW
+k-means does not produce". The notebook 13 drafter checked and that is false:
+`TimeSeriesKMeans(metric="softdtw").inertia_` returns a value. I verified it
+myself, 4380.85 at k=2, 4381.41 at k=3, 4381.74 at k=4 on a synthetic set.
+
+The conclusion survives on better evidence, which the drafter supplied. The
+shipped column falls **monotonically**, 1933.88 down to 1275.89 across k = 2
+to 10. A Euclidean within-cluster sum of squares always falls as k rises.
+Soft-DTW inertia does not: on my check it *rose* slightly with k. So the shape
+of the column, not its existence, is what identifies the path, and the
+notebook states that as an inference from one column rather than as proof.
 
 Notebook 13 will run the Soft-DTW clustering itself, report whatever
 silhouette it gets, and put it beside 0.404 with this file's 0.2637 as a third
@@ -1180,4 +1190,35 @@ as the near-zero flat line, and "Declining" as the flat high one.
 The published percentages are safe, since they come from
 `cluster_distribution.csv`, and notebook 13 uses that file for Table 4. But
 the centroid figure has to be relabelled by shape, and the notebook says why.
+
+### 2026-07-27 — Table 4 is exact only in the late stage
+
+The notebook 13 drafter checked all 24 cells of Table 4 against
+`cluster_distribution.csv`, where I had checked the late column carefully and
+the others loosely. Four of the sixteen non-late cells differ by one point:
+
+| cell | computed | printed in Table 4 |
+|---|---|---|
+| early OSS, Low Core Activity | 26.9% | 26 |
+| early OSS, Increasing | 17.3% | 18 |
+| early OSS4SG, Low Core Activity | 10.6% | 10 |
+| middle OSS4SG, Increasing | 11.5% | 11 |
+
+Rounded honestly, the early OSS4SG column sums to 101. And the paper's own
+prose (`paper.txt:736-737`, "27% ... double the 11%") matches the **computed**
+values where the table does not, which is the same conclusion X14 reached from
+the other direction.
+
+### One more, and it is a real methodological point
+
+The drafter ran the clustering at two values of the Soft-DTW smoothing
+parameter on 40 synthetic curves with four planted shapes. At the lab's
+`gamma = 1.0` the algorithm **merges Increasing with Low Core Activity and
+splits High Constant 8 against 2**. At `gamma = 0.01` it recovers all four
+planted shapes with a silhouette of 0.9862.
+
+Gamma 1.0 is a large amount of smoothing for data bounded in [0, 1]. That is
+not proof the published clustering is wrong, since the real data is not this
+synthetic set, but it does mean the parameter is doing visible work and the
+paper does not report it. The notebook runs both and shows the difference.
 
