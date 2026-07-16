@@ -198,9 +198,11 @@ sizes = churn_df.contributor.value_counts()
 wrongly_removed = sum(sizes[n] for n in labelled if substring[n] and not labelled[n])
 wrongly_kept = sum(sizes[n] for n in labelled if not substring[n] and labelled[n])
 
+correctly_removed = sum(sizes[n] for n in labelled if substring[n] and labelled[n])
+
 print(f"human commits deleted by the filter: {wrongly_removed}")
 print(f"bot commits it left in the table:    {wrongly_kept}")
-print(f"bot commits it correctly removed:    {sum(sizes[n] for n in labelled if substring[n] and labelled[n])}")
+print(f"bot commits it correctly removed:    {correctly_removed}")
 
 #%% md
 519 commits by six real developers deleted, 456 commits by three real bots kept, and 44 bot
@@ -237,7 +239,7 @@ Recall did not move at all. `weblate`, `deploy-code-org` and `puppetlabs-jenkins
 the table, because no rule keyed on the name can find an account whose name says nothing. The
 signal that would find them is in the messages, which is the observation BIMAN is built on: it
 detects bots from author name, commit message, files modified and project together, reaching an
-AUC-ROC of 0.9 across 461 bots and 13.7 million commits [4]. BoDeGiC narrows to commit messages
+AUC-ROC of 0.9 on a dataset of 461 bots and 13,762,430 commits [4]. BoDeGiC narrows to messages
 alone and reports a precision of 0.80 on 6,922 git contributors [5], up from 0.77 for the
 earlier model trained on issue and pull request comments [6].
 
@@ -300,9 +302,9 @@ without a stated step that would have removed it. That is a gap worth naming pre
 wrong result, a missing description.
 
 Also worth noticing before moving on: a `users.noreply.github.com` address proves nothing.
-GitHub gives every account that turns on private email an address of the form
-`ID+USERNAME@users.noreply.github.com` [7], so `dependabot[bot]` and a human contributor in
-this same file carry the identical address shape.
+GitHub documents that address, in the form `ID+USERNAME@users.noreply.github.com` for accounts
+created after 18 July 2017, as what any user gets on turning on private email [7], so
+`dependabot[bot]` and a human contributor in this same file carry the identical address shape.
 
 ## The same person, three times
 
@@ -366,9 +368,8 @@ for h in heads:
 
 for name, email in sorted(per_pair, key=per_pair.get, reverse=True)[:5]:
     print(f"  {per_pair[(name, email)]:>3}  {name:<18}{email}")
-print(f"\nSophie merged: {per_pair[('Sophie Hebdidge', 'sophie.hebdidge@gmail.com')]}"
-      f" + {per_pair[('sophieheb', 'sophie.hebdidge@gmail.com')]}"
-      f" = {per_pair[('Sophie Hebdidge', 'sophie.hebdidge@gmail.com')] + per_pair[('sophieheb', 'sophie.hebdidge@gmail.com')]}")
+sophie = [n for (_, email), n in per_pair.items() if email == "sophie.hebdidge@gmail.com"]
+print(f"\nSophie's two accounts: {sophie[0]} + {sophie[1]} = {sum(sophie)}")
 
 #%% md
 `Sophie Hebdidge` sits third on the raw list with 59 commits, behind `Jamie Coe` at 82. Merge
@@ -473,9 +474,9 @@ raw_pairs = (split[0] + "|" + split[1]).nunique()
 study_keys = (split[0].str.strip().str.lower() + "|" + split[1].str.strip().str.lower()).nunique()
 email_keys = split[1].str.strip().str.lower().nunique()
 
-print(f"raw name and email pairs   {raw_pairs:,}")
-print(f"lowercased pairs           {study_keys:,}   {(1 - study_keys / raw_pairs) * 100:.2f}% fewer")
-print(f"email matching alone       {email_keys:,}   {(1 - email_keys / raw_pairs) * 100:.2f}% fewer")
+print(f"raw name and email pairs {raw_pairs:,}")
+print(f"lowercased pairs         {study_keys:,}   {(1 - study_keys / raw_pairs) * 100:.2f}% fewer")
+print(f"email matching alone     {email_keys:,}   {(1 - email_keys / raw_pairs) * 100:.2f}% fewer")
 
 #%% md
 0.18 percent and 3.08 percent, against a published 9 to 11 percent.

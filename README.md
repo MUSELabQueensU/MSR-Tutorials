@@ -69,15 +69,41 @@ research/    the sources behind each notebook's claims
 review/      execution screenshots and build tooling
 ```
 
+## What ships in `data/sample/`
+
+| File | Rows | What it is |
+|---|---|---|
+| `Active-` / `Inactive-` project info, four files | 1,039 | the catalogue before filtering, 422 OSS4SG and 617 OSS |
+| `Filtered-OSS4SG-` / `Filtered-OSS-Project-Info.csv` | 193 / 90 | the study's own filtered output |
+| `commits_with_churn.csv` | 44,286 | 21 projects with real churn and the study's core flags |
+| `RQ2_commits_with_core.csv` | 19,467 | 4 projects, churn columns empty (notebook 07 explains why) |
+| `join_leave_*.csv`, four files | 217 / 217 / 145 / 73 | per-project join and leave rates by life stage |
+| `little-window-git-log.txt` | 497 records | a captured log so notebook 06 runs with no network |
+| `colab_derived/` | 20 files | weekly core churn, cluster centroids and distributions, elbow scores |
+
+`data/cache/` holds twelve real GitHub API responses, committed, so notebooks
+02 to 05 run with the network unplugged and no token.
+
 ## Honesty about the data
 
-The samples in `data/sample/` are real output from the study, and they do not
-always match the published paper exactly. The two filtered project files hold
-283 projects where the paper reports 289. The commit sample covers four
-projects, and its churn columns are empty. Where a notebook cannot reach a
-published number from the shipped sample, it says so and shows you both
-figures rather than quietly adjusting one. `BUILD_LOG.md` lists every such gap.
+The samples are real output from the study, and they do not always agree with
+the published paper. Some of what you will find:
 
-That is not a defect in the lessons. Checking a number against its source, and
-reporting the disagreement instead of smoothing it over, is the skill the
-series is teaching.
+- The filtering funnel reaches 284 projects where the paper reports 289, and
+  the reason is that the study's activity filter calls `datetime.now()`.
+- The core-contributor definition in the paper names two different rules, and
+  on these 21 projects they disagree about who is core in all 21.
+- Two of the paper's 23 compared metrics are the same column.
+- The clustering silhouette score does not reproduce.
+- One claim about conventional OSS in the paper's Figure 5 is contradicted by
+  the study's own weekly data.
+
+Every one of these is worked through in the notebook where it lands, with both
+numbers shown side by side and the cause named. None of them is smoothed over.
+`BUILD_LOG.md` records all of them with the file and line that proves each.
+
+That is not a defect in the lessons. Checking a number against its source and
+reporting the disagreement instead of quietly adjusting one is the skill this
+series exists to teach. The capstone ends in a table of eighteen quantities
+where twelve match the paper, four are close with a named cause, and two
+disagree.

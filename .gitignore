@@ -12,3 +12,8 @@ review/html/
 data/cache/repos/
 _t*.ipynb
 *.tmp.*
+
+# data/derived/ is what YOU produce by running the notebooks. It ships empty
+# so notebook 00 has somewhere to write on the first run.
+data/derived/*
+!data/derived/.gitkeep
