@@ -155,6 +155,10 @@ labelled = {name: True for name in BOTS}
 labelled.update({name: False for name in HUMANS})
 
 substring = {name: "bot" in name.lower() for name in labelled}
+print(f"{len(labelled)} names labelled, {sum(labelled.values())} of them bots")
+print("flagged by the substring rule:", sorted(n for n in substring if substring[n]))
+
+#%% code
 tp = sum(substring[n] and labelled[n] for n in labelled)
 fp = sum(substring[n] and not labelled[n] for n in labelled)
 fn = sum(not substring[n] and labelled[n] for n in labelled)
