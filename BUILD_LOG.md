@@ -1222,3 +1222,34 @@ not proof the published clustering is wrong, since the real data is not this
 synthetic set, but it does mean the parameter is doing visible work and the
 paper does not report it. The notebook runs both and shows the difference.
 
+### 2026-07-27 — The capstone table, which is what the series is for
+
+`14-redo-rq1-and-rq2.ipynb` runs the whole pipeline through `scripts/` and
+produces this. Eighteen quantities, three verdict classes, every gap named:
+
+| quantity | this series | paper | verdict | cause |
+|---|---|---|---|---|
+| Initial catalogue | 1,039 (422/617) | 1,039 (422/617) | match | |
+| After filtering | 284 (194/90) | 289 (198/91) | near | X25 |
+| Table 1 contributor removals | 514 | 517 | near | X25 |
+| Early OSS4SG retention, median | 8.48% | 8% | match | |
+| Early OSS retention, median | 2.94% | 3% | match | |
+| OSS4SG Stable | 59.7% | 60% | match | |
+| OSS4SG sticky | 63.2% | 63.4% | match | |
+| OSS Unstable | 71.2% | 74% | near | X19 |
+| OSS magnetic | 74.0% | 75.4% | near | X19 |
+| Bonferroni alpha | 0.002174 | 0.0022 | match | |
+| Scott-Knott, early OSS4SG | rank 4, highest | cluster 4, highest | match | |
+| Scott-Knott, six groups | 4/3/2/2/1/1 | 4/3/2/2/1/1 | match | |
+| Late High Constant Core, OSS4SG | 55.0% | 55% | match | |
+| Late High Constant Core, OSS | 25.0% | 25% | match | |
+| Late Declining, OSS4SG | 0.0% | 0% | match | |
+| Late Declining, OSS | 50.0% | 50% | match | |
+| Clustering silhouette at k=4 | 0.2637 | 0.404 | **disagrees** | X20 |
+| OSS weeks with core churn above 50% | 62% of weeks | "under 50% most of the year" | **disagrees** | X21 |
+
+**Twelve match, four are near with a named cause, two disagree.** A learner who
+reaches the end of this series has reproduced most of a published paper and
+can say precisely which parts did not reproduce and why, which is a better
+outcome than a table of green ticks.
+

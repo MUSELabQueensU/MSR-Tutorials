@@ -346,8 +346,14 @@ for email, names in by_email.items():
         print(f"  {email:<30} {names}")
 
 #%% md
+Twelve, and the two it merged are the two it could see. This is the paper's first method,
+merging contributors who share an identical email, and on this repository it is also where the
+paper's full pipeline lands: its second step will only merge on a display name that has at
+least two whitespace-separated tokens and whose tokens all appear in the email local part.
+`Natalie` is one token, so it is never eligible, and she stays two contributors.
+
 Merging changes who the biggest contributor is, which is the reason to care. Count the commits
-behind each of those pairs.
+behind each pair.
 
 #%% code
 per_pair = {}
@@ -369,12 +375,6 @@ definition that takes the top 20 percent by commits reads that ranking directly.
 `Becky <rb50@users.noreply.github.com>` and `rb50 <rebecca-holmes@live.co.uk>` are a third
 shape again: the display name of one is the email local part of the other. That is suggestive
 and it is not proof, and no email rule reaches it either.
-
-Twelve, and the two it merged are the two it could see. This is the paper's first method,
-merging contributors who share an identical email, and on this repository it is also where the
-paper's full pipeline lands: its second step will only merge on a display name that has at
-least two whitespace-separated tokens and whose tokens all appear in the email local part.
-`Natalie` is one token, so it is never eligible, and she stays two contributors.
 
 ### Exercise 2
 
