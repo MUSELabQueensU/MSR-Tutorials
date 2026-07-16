@@ -346,6 +346,30 @@ for email, names in by_email.items():
         print(f"  {email:<30} {names}")
 
 #%% md
+Merging changes who the biggest contributor is, which is the reason to care. Count the commits
+behind each of those pairs.
+
+#%% code
+per_pair = {}
+for h in heads:
+    per_pair[(h[1], h[2])] = per_pair.get((h[1], h[2]), 0) + 1
+
+for name, email in sorted(per_pair, key=per_pair.get, reverse=True)[:5]:
+    print(f"  {per_pair[(name, email)]:>3}  {name:<18}{email}")
+print(f"\nSophie merged: {per_pair[('Sophie Hebdidge', 'sophie.hebdidge@gmail.com')]}"
+      f" + {per_pair[('sophieheb', 'sophie.hebdidge@gmail.com')]}"
+      f" = {per_pair[('Sophie Hebdidge', 'sophie.hebdidge@gmail.com')] + per_pair[('sophieheb', 'sophie.hebdidge@gmail.com')]}")
+
+#%% md
+`Sophie Hebdidge` sits third on the raw list with 59 commits, behind `Jamie Coe` at 82. Merge
+her two accounts and she has 94, which puts her first. One normalisation rule reorders the top
+of the contributor ranking in a repository with fourteen author rows, and a core contributor
+definition that takes the top 20 percent by commits reads that ranking directly.
+
+`Becky <rb50@users.noreply.github.com>` and `rb50 <rebecca-holmes@live.co.uk>` are a third
+shape again: the display name of one is the email local part of the other. That is suggestive
+and it is not proof, and no email rule reaches it either.
+
 Twelve, and the two it merged are the two it could see. This is the paper's first method,
 merging contributors who share an identical email, and on this repository it is also where the
 paper's full pipeline lands: its second step will only merge on a display name that has at
@@ -423,7 +447,7 @@ embedding of the commit messages [3]. A Kruskal-Wallis test across the three ret
 (`paper.txt:314`), and duplicate instances fell by 9 to 11 percent (`paper.txt:315`). The paper
 adopted the normalisation approach.
 
-Sit with the p-value for a moment, because it is easy to read backwards. p = 0.94 means the
+Sit with the p-value for a moment, because it invites a backwards reading. p = 0.94 means the
 test found no evidence that the three methods differ. It does not mean the three are
 equivalent. A test can fail to detect a difference because there is none, or because the sample
 was too small, or because the outcome measured was insensitive to the thing that differs, and
@@ -479,8 +503,8 @@ print(f"total churn across the sample: {churn_df.churn.sum():,.0f} lines")
 #%% md
 ## Predict before you run: what do merges cost
 
-Notebook 06 showed that a merge commit reports no `--numstat` output at all, so every merge in
-that repository carried a churn of exactly zero. This file keeps its merges.
+Notebook 06 showed that a merge commit reports no `--numstat` output at all [8], so every merge
+in that repository carried a churn of exactly zero. This file keeps its merges.
 
 Predict two things. What share of these 44,286 rows are merge commits, and if you drop them,
 does the total churn fall a little or a lot? Write both down. One of the two answers is close
@@ -517,7 +541,7 @@ problem for diff-based change tracking, enough to build an annotation graph that
 
 Renames are the second. A naive diff records a moved file as a full deletion plus a full
 addition, which is the misattribution Godfrey and Zou's origin analysis was designed to detect
-[13]. Git does rename detection by default, so `--no-renames` shows what a tool without it
+[12]. Git does rename detection by default, so `--no-renames` shows what a tool without it
 would have counted.
 
 The cell below runs all three over the cached clone. If the clone is absent it says so and
