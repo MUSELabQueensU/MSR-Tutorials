@@ -1319,3 +1319,37 @@ measurement, not mine:
 It also caught that `research/07-research.md` says the RQ2 sample spans 10
 projects. It spans 4. The research pack is wrong and the notebook uses 4.
 
+### 2026-07-27 — Figures inspected by me, not just generated
+
+I opened the two figures the hardest findings rest on.
+
+**`figures/13-dtw-alignment.png`.** Two panels on one row. Left, the Euclidean
+index-to-index pairing between two offset curves, distance 6.46, drawn as
+vertical rungs. Right, the DTW warping path over the same two curves, distance
+2.88, drawn as a fan. Both titled, both axes labelled, and the y-label states
+the vertical offset so a reader does not mistake it for a real difference in
+level. Identical shapes, very different Euclidean distance, small DTW
+distance, visible in one glance. This is the figure the whole notebook turns
+on and it works.
+
+**`figures/09-lorenz-core-cut.png`.** Two projects side by side, cumulative
+share of commits against cumulative share of contributors, with the 80% line
+dashed across and both candidate cuts drawn as vertical rules.
+
+- `square_okhttp`: the 80%-prefix cut sits at **4 people**, hard against the
+  y-axis. The top-20% cut sits at **51 people**. The gap is enormous and
+  obvious.
+- `Bahmni_bahmni-core`: 80%-prefix **31 people**, top-20% **23 people**. The
+  two rules have **swapped sides**.
+
+That second panel is what makes X05 undeniable rather than arguable. If the
+two definitions differed by a constant factor you could convert between them.
+They do not even keep the same sign, and the figure shows it without a
+sentence of argument.
+
+Both figures carry titles, both axis labels, zero-based axes, the equality
+diagonal for reference, and legends off the data.
+
+Screenshots exist for all 15 notebooks, 149 tiles in total under
+`review/screenshots/`.
+
