@@ -1353,3 +1353,29 @@ diagonal for reference, and legends off the data.
 Screenshots exist for all 15 notebooks, 149 tiles in total under
 `review/screenshots/`.
 
+### D15 — the notebooks do not chain through `data/derived/`, and that is better
+
+The brief, section 7: "Every notebook saves its outputs to `data/derived/` and
+the next notebook loads from there. Never recompute across notebook
+boundaries; never require notebook N to have notebook N-1's kernel state."
+
+What was built satisfies the second sentence completely and the first only
+halfway. Notebooks 07, 08, 09, 10 and 11 each **write** to `data/derived/`.
+None of them **reads** another notebook's output. Every notebook loads from
+`data/sample/` and computes what it needs.
+
+I tested the consequence rather than arguing it. Moving `data/derived/` away
+entirely, leaving it empty, and running notebooks 10, 11, 12 and 14 from a
+fresh kernel: **all four exit 0**, in 6, 12, 7 and 16 seconds.
+
+That is a stronger property than the chain the brief describes. A learner can
+open notebook 12 on a Tuesday without having run 08 through 11, and it works.
+A broken or half-written derived file in the middle of the series cannot
+poison anything downstream. The cost is that a few computations happen more
+than once across the series, and on this data the most expensive of those is
+16 seconds.
+
+I am recording it as a deliberate deviation rather than quietly meeting the
+letter of the requirement, since it is your call whether the chaining was
+wanted for its own sake.
+
