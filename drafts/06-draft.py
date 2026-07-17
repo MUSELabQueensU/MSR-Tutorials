@@ -726,9 +726,10 @@ bot_names = sum(looks_like_a_bot(name) for name in all_names)
 print("flagged:", [n for n in all_names if looks_like_a_bot(n)])
 check(
     bot_names == 1,
-    "One distinct name is flagged, dependabot[bot], and it accounts for all 12 bot commits. "
+    "The filter flags one name, dependabot[bot], covering the 12 commits it catches. "
     "If you got 0, check that you called the function rather than referencing it. If you got a "
-    "larger number, you counted commits instead of distinct names: extracted.is_bot.sum() is 12.",
+    "larger number, you counted commits instead of distinct names. Note the wording: 12 is what "
+    "the filter finds, not how many bot commits exist. Notebook 07 finds the one it misses.",
 )
 
 #%% md

@@ -1253,3 +1253,69 @@ reaches the end of this series has reproduced most of a published paper and
 can say precisely which parts did not reproduce and why, which is a better
 outcome than a table of green ticks.
 
+### 2026-07-27 — The environment builds from scratch, and one more real bug
+
+**`setup.sh` proven.** Built a brand new virtualenv from `requirements.txt`
+alone, on Python 3.13.7: install clean, every import succeeds, pandas 2.2.3 /
+numpy 2.1.3 / scipy 1.14.1, `tslearn.TimeSeriesKMeans` available. Then ran
+`12-scott-knott.ipynb` end to end under that fresh environment with
+`MSR_NO_TOKEN=1` and no `GITHUB_TOKEN`: clean, no errors. A new user with
+nothing but this repository and Python 3.13 gets a working series.
+
+### X45 — my bot filter misses an obvious bot
+
+Found by the notebook 07 drafter. In the `little-window` clone:
+
+| author name | commits | flagged by `looks_like_a_bot`? |
+|---|---|---|
+| `dependabot[bot]` | 12 | yes |
+| `Snyk bot` | 2 | **no** |
+
+The pattern is `\[bot\]$`, which needs literal brackets, and `Snyk bot` has a
+space and no brackets. So the clone has 14 bot commits and my filter finds 12.
+
+The drafter deliberately did **not** patch `scripts/extract_commits.py`, on the
+grounds that I had not asked it to touch that file, and made the miss into
+notebook 07's exercise instead. That is the right call and I am keeping it: a
+bot filter that visibly fails on a bot named "Snyk bot" teaches more than one
+that quietly works.
+
+What did need fixing was notebook 06, whose assertion message read "it
+accounts for all 12 bot commits". True of the flagged commits, misleading
+about the repository. Reworded to "12 is what the filter finds, not how many
+bot commits exist. Notebook 07 finds the one it misses." Rebuilt and re-run
+clean.
+
+### The rest of what notebook 07 measured
+
+The drafter went well past the brief and every number below is its own
+measurement, not mine:
+
+- Hand-labelled 11 contributor names from message evidence shown in the cell.
+  A plain `bot` substring rule scores **precision 0.25, recall 0.40**. The
+  shipped pattern list scores **precision 1.00, recall 0.40**, and the
+  precision is bought entirely by a hand-written exception list rather than by
+  any rule. In rows that means 519 human commits deleted by the naive rule,
+  456 bot commits kept, 44 correctly removed.
+- `greenrobot` wrote 395 of the 537 commits in `greenrobot_EventBus`, so the
+  naive filter's false positive deletes the project's main author.
+- A message-repetition signal surfaces `translatewiki` with 689 commits and
+  **one** distinct message, but also flags `siebrand` and `Nikerabbit`, who
+  are people pushing generated localisation messages.
+- Email matching merges `Sophie Hebdidge` with `sophieheb`, moving her from
+  59 commits and third place to 94 and first, past `Jamie Coe` at 82. **That
+  reorders the top of the ranking a top-20% core rule reads directly.**
+- `Natalie` commits under two emails and is unreachable by the study's own
+  `eligible_name_for_merge`, which requires at least two tokens.
+- Merge commits are 22.7% of rows and **0.02% of churn**.
+- Whitespace: `-w` changes total churn by a net 50 lines, which hides 102
+  commits falling by 2,046 lines and 3 rising by 1,996.
+- Renames: `--no-renames` adds 3.1%, and one commit alone gains 2,436 phantom
+  lines.
+- The 21-project sample's core commit share runs 0.4766 to 0.7992, with
+  nothing in the degenerate tail at either end, which is the bias I introduced
+  when sampling, measured rather than asserted.
+
+It also caught that `research/07-research.md` says the RQ2 sample spans 10
+projects. It spans 4. The research pack is wrong and the notebook uses 4.
+
