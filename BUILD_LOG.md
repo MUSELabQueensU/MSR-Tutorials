@@ -1401,3 +1401,21 @@ The second recurring defect is cosmetic but visible: figures render twice,
 because the inline backend auto-displays a figure created in a cell and a
 trailing bare `fig` displays it again.
 
+### 2026-07-27 08:50 — Entry-point check
+
+Simulated what a new learner actually gets. A clone hands them `README.md`,
+`setup.sh`, `requirements.txt` and `.env.example`. `setup.sh` builds the
+environment from 17 pinned packages on the internal disk and registers the
+kernel. Notebook 00 then needs only `pandas`, `matplotlib.pyplot`, `pathlib`,
+`sys` and the repository's own `tutorial` package, and reads two CSV files
+that ship in `data/sample/`.
+
+No token, no network, no prior knowledge, nothing to install by hand.
+
+`FINDINGS.md` added: all 45 discrepancies indexed by what a reviewer would do
+about them, cross-checked against `BUILD_LOG.md` so neither file carries a
+finding the other lacks. Tier 1 holds the nine that could be challenged in
+review, Tier 2 the eight internal inconsistencies, Tier 3 the thirteen places
+the replication package cannot reproduce the paper, Tier 4 the data-quality
+items.
+
