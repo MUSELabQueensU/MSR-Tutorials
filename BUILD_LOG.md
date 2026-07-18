@@ -1379,3 +1379,25 @@ I am recording it as a deliberate deviation rather than quietly meeting the
 letter of the requirement, since it is your call whether the chaining was
 wanted for its own sake.
 
+### 2026-07-27 08:45 — The series is complete; polish in flight
+
+All fifteen notebooks built, lint clean, executing offline, screenshots on
+disk. `verify_all.py`: 15 notebooks, 0 problems. 301 tracked files, 96 MB.
+
+Three agents are still working:
+- an adversarial review of notebooks 06 to 09
+- an adversarial review of notebooks 10 to 14
+- a fix pass applying the 34 findings the first two reviews raised on
+  notebooks 01, 03, 04 and 05
+
+**The single most common real defect in this series is a spoiled
+predict-before-run prompt**: the notebook asks the learner to predict
+something whose answer already appeared earlier on the page. Reviewers found
+it in notebook 01 (three of four prompts), 03 (one of five), 04 (both) and 05
+(both). The prompts themselves are good; the answers leak upstream of them.
+It is now the first item in the fix pass.
+
+The second recurring defect is cosmetic but visible: figures render twice,
+because the inline backend auto-displays a figure created in a cell and a
+trailing bare `fig` displays it again.
+
