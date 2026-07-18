@@ -65,9 +65,15 @@ tutorial/    shared code: plot style, API helpers, exercise checks
 data/        sample/ ships with the repo, derived/ is what you produce, cache/ holds API responses
 figures/     figures you generate
 specs/       what each notebook set out to teach
-research/    the sources behind each notebook's claims
-review/      execution screenshots and build tooling
+research/    the sources behind each notebook's claims, with every URL verified
+drafts/      the plain-text source each notebook is built from
+review/      execution screenshots and the build tooling
+FINDINGS.md  45 discrepancies found between the paper and its own artefacts
+BUILD_LOG.md how the series was built, and every number traced to its file
 ```
+
+You do not need `specs/`, `research/`, `drafts/` or `review/` to work through
+the lessons. They are there so you can check any claim a notebook makes.
 
 ## What ships in `data/sample/`
 
