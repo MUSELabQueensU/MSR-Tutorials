@@ -49,9 +49,9 @@ credential appears anywhere in this file.
 
 The cache holds twelve JSON responses, and beside them a `repos/` directory holding a full
 git clone of little-window that notebook 06 reads. Each JSON name is the API path with the
-slashes replaced by `_`, and six of the twelve carry the request's query parameters after a
-double underscore. Worth a glance, because between them those two halves of the name tell
-you exactly which request produced each file.
+slashes replaced by `_`, and six of the twelve go on to spell out the request's query
+parameters after a `__`. Worth a glance, because between them those two halves of a filename
+tell you exactly which request produced it.
 
 #%% code
 cache = Path("../data/cache")
@@ -693,11 +693,14 @@ against `../data/cache/`. The cache covers four repositories and no others, and 
 them is the one way this notebook can make a request.
 
 ```
-KeyError: 'watchers_count'
+TypeError: list indices must be integers or slices, not str
 ```
 
 You asked a list for a field. `get()` returns a list for `/commits`, `/pulls` and `/issues`,
-and a dict for `/repos/{owner}/{repo}`. Index the list first, then read the field.
+and a dict for `/repos/{owner}/{repo}`. Index the list first, then read the field. Do both in
+the wrong order and the message changes rather than going away: `commits[0]['watchers_count']`
+raises `KeyError: 'watchers_count'`, because a commit is a dict and no commit carries a
+repository field.
 
 ## Where this goes
 

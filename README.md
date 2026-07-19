@@ -5,7 +5,7 @@ reproducing RQ1 and RQ2 of this paper:
 
 > M. Ouf, S. Noei, Z. Van Iterson, M. Guizani, and Y. Zou, "An Empirical
 > Analysis of Community and Coding Patterns in OSS4SG vs. Conventional OSS,"
-> in *Proc. 48th Int. Conf. on Software Engineering (ICSE)*, 2026.
+> ACM, New York, NY, USA, 2026, 13 pages.
 > Replication package: https://doi.org/10.5281/zenodo.16337983
 
 You need no prior experience with Python, git, APIs, or statistics. Each
@@ -43,9 +43,11 @@ cannot hold the symlinks a virtualenv needs.
 | 13 | Time series and Soft-DTW | Core development ratio, dynamic time warping, and the four engagement patterns. |
 | 14 | Redo RQ1 and RQ2 | The whole pipeline end to end, your numbers beside the published ones. |
 
-Work through them in order. Each notebook writes what it produces into
-`data/derived/`, and the next one reads from there, so you never need a
-previous notebook's kernel still running.
+Work through them in order, though you do not have to. Each notebook loads
+what it needs from `data/sample/` and writes what it produces into
+`data/derived/`, so none of them depends on a previous notebook having been
+run, and none needs a previous notebook's kernel still running. You can open
+notebook 12 on its own and it works.
 
 ## A GitHub token
 
