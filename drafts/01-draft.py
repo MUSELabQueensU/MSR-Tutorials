@@ -8,7 +8,7 @@ and says whether git invented it or GitHub did.
 Little Window was a chatbot that pointed women experiencing abuse towards the help they were
 looking for. The paper this series rebuilds cites it by name in its introduction as the
 worked example of what open source for social good means [1]. It is also small: 39 stars, 6
-forks, one subscriber, and a commit history short enough to read to the bottom.
+forks, and a commit history short enough to read to the bottom.
 
 Five ideas, and no Python here beyond reading files off your own disk. A commit, with its SHA
 and its parent. A branch and HEAD, both of them pointers. Fork against clone. A pull request
@@ -31,7 +31,7 @@ sys.path.insert(0, "..")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from tutorial.style import OSS4SG, OSS, CASUAL, MUTED, INK, apply_style, finish, savefig
+from tutorial.style import INK, MUTED, apply_style, finish, savefig
 from tutorial.github_api import get
 from tutorial.checks import check
 
@@ -47,8 +47,11 @@ It returns two things: the parsed JSON, and the word `cache` or `network` so you
 which one you got. Passing `token=None` is what keeps this notebook offline, and it is why no
 credential appears anywhere in this file.
 
-The cache holds twelve files. Each name is the API path with the slashes replaced by `_`,
-which is worth a glance because it tells you exactly which request produced each file.
+The cache holds twelve JSON responses, and beside them a `repos/` directory holding a full
+git clone of little-window that notebook 06 reads. Each JSON name is the API path with the
+slashes replaced by `_`, and six of the twelve carry the request's query parameters after a
+double underscore. Worth a glance, because between them those two halves of the name tell
+you exactly which request produced each file.
 
 #%% code
 cache = Path("../data/cache")
@@ -81,8 +84,8 @@ for field in ["default_branch", "clone_url", "ssh_url"]:
     print(f"{field:<16} {repo[field]}")
 
 #%% code
-for field in ["stargazers_count", "subscribers_count", "forks_count",
-              "open_issues_count", "has_issues", "has_wiki", "archived"]:
+for field in ["stargazers_count", "forks_count", "open_issues_count",
+              "has_issues", "has_wiki", "archived"]:
     print(f"{field:<20} {repo[field]}")
 
 #%% md
@@ -234,22 +237,22 @@ blank(ax, 10, 4)
 
 xs = [0.35 + i * 1.9 for i in range(5)]
 for x, sha in zip(xs, shas):
-    box(ax, x, 0.9, 1.5, 0.8, sha, OSS4SG, mono=True)
+    box(ax, x, 0.9, 1.5, 0.8, sha, INK, mono=True)
 for i in range(1, 5):
     arrow(ax, (xs[i] - 0.06, 1.3), (xs[i - 1] + 1.56, 1.3))
 
 ax.text(5.0, 0.45, "each arrow points from a commit to its parent", ha="center",
         fontsize=10, color=MUTED)
-fig
+finish(ax, title="Five commits of chaynHQ/little-window, oldest on the left")
 
 #%% code
 tip = xs[-1] + 0.75
-box(ax, tip - 0.6, 2.15, 1.2, 0.6, repo["default_branch"], OSS, mono=True)
-box(ax, tip - 0.6, 3.05, 1.2, 0.6, "HEAD", CASUAL, mono=True)
-arrow(ax, (tip, 2.12), (tip, 1.75), color=OSS)
-arrow(ax, (tip, 3.02), (tip, 2.78), color=CASUAL)
+box(ax, tip - 0.6, 2.15, 1.2, 0.6, repo["default_branch"], MUTED, mono=True)
+box(ax, tip - 0.6, 3.05, 1.2, 0.6, "HEAD", MUTED, mono=True)
+arrow(ax, (tip, 2.12), (tip, 1.75), color=MUTED)
+arrow(ax, (tip, 3.02), (tip, 2.78), color=MUTED)
 
-ax.text(tip - 0.85, 2.4, "a branch is a pointer to one commit", ha="right", fontsize=10, color=OSS)
+ax.text(tip - 0.85, 2.4, "a branch is a pointer to one commit", ha="right", fontsize=10, color=MUTED)
 ax.text(tip - 0.85, 3.3, "HEAD points at the branch, not at the commit", ha="right",
         fontsize=10, color=MUTED)
 
@@ -360,24 +363,23 @@ for j, x in enumerate(cols):
     left.text(x + 0.68, 4.85, f"version {j + 1}", ha="center", fontsize=10, color=MUTED)
     for name, y in rows.items():
         if name in kept[j]:
-            box(left, x, y, 1.35, 0.8, name if j == 0 else f"diff of {name}", OSS, size=9)
+            box(left, x, y, 1.35, 0.8, name if j == 0 else f"diff of {name}", MUTED, size=9)
         else:
             left.text(x + 0.68, y + 0.4, "nothing kept", ha="center", va="center",
-                      fontsize=9, color=CASUAL)
+                      fontsize=9, color=MUTED)
     if j:
-        arrow(left, (cols[j - 1] + 1.45, 0.75), (x + 1.25, 0.75), color=CASUAL)
+        arrow(left, (cols[j - 1] + 1.45, 0.75), (x + 1.25, 0.75), color=MUTED)
 
 left.text(0.5, 0.2, "each version is stored as changes against a base version", fontsize=9, color=MUTED)
 finish(left, title="Delta storage keeps the changes")
-fig2
 
 #%% code
 for j, x in enumerate(cols):
     right.text(x + 0.68, 4.85, f"commit {j + 1}", ha="center", fontsize=10, color=MUTED)
     for name, y in rows.items():
-        box(right, x, y, 1.35, 0.8, name, OSS4SG, size=9)
+        box(right, x, y, 1.35, 0.8, name, INK, size=9)
     if j:
-        arrow(right, (cols[j - 1] + 1.45, 0.75), (x + 1.25, 0.75), color=CASUAL)
+        arrow(right, (cols[j - 1] + 1.45, 0.75), (x + 1.25, 0.75), color=MUTED)
 
 right.text(0.5, 0.2, "unchanged files are a link to the copy already stored", fontsize=9, color=MUTED)
 finish(right, title="Git keeps the whole tree")
@@ -429,21 +431,21 @@ print("forks_count                      ", repo["forks_count"])
 fig3, ax3 = plt.subplots(figsize=(9.5, 4.4))
 blank(ax3, 10, 6)
 
-ax3.axhline(2.4, color=CASUAL, linestyle=(0, (4, 4)), linewidth=1.2)
+ax3.axhline(2.4, color=MUTED, linestyle=(0, (4, 4)), linewidth=1.2)
 ax3.text(9.9, 2.55, "GitHub's servers", ha="right", fontsize=10, color=MUTED)
 ax3.text(9.9, 2.05, "your computer", ha="right", fontsize=10, color=MUTED)
 
-box(ax3, 0.3, 2.9, 3.0, 1.0, repo["full_name"], OSS4SG, size=10)
-box(ax3, 6.3, 4.6, 3.0, 1.0, "you/little-window", OSS, size=10)
-box(ax3, 6.3, 0.9, 3.0, 1.0, "little-window/", CASUAL, size=10)
-fig3
+box(ax3, 0.3, 2.9, 3.0, 1.0, repo["full_name"], INK, size=10)
+box(ax3, 6.3, 4.6, 3.0, 1.0, "you/little-window", MUTED, size=10)
+box(ax3, 6.3, 0.9, 3.0, 1.0, "little-window/", INK, size=10)
+finish(ax3, title="Fork and clone start at one repository and end in different places")
 
 #%% code
-arrow(ax3, (3.35, 3.7), (6.2, 5.0), color=OSS, width=1.8)
-arrow(ax3, (3.35, 3.1), (6.2, 1.5), color=OSS4SG, width=1.8)
+arrow(ax3, (3.35, 3.7), (6.2, 5.0), color=MUTED, width=1.8)
+arrow(ax3, (3.35, 3.1), (6.2, 1.5), color=INK, width=1.8)
 
-ax3.text(0.3, 5.4, "Fork: GitHub makes a copy under your account", fontsize=10, color=OSS)
-ax3.text(0.3, 0.85, "git clone: a copy lands on your disk", fontsize=10, color=OSS4SG)
+ax3.text(0.3, 5.4, "Fork: GitHub makes a copy under your account", fontsize=10, color=MUTED)
+ax3.text(0.3, 0.85, "git clone: a copy lands on your disk", fontsize=10, color=INK)
 
 finish(ax3, title="Fork and clone start at one repository and end in different places")
 savefig(fig3, "../figures/01-fork-vs-clone.png")

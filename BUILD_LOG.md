@@ -437,16 +437,16 @@ All of them.
 
 | Project | Contributors | Core by 80% prefix | Core by top 20% | Gap |
 |---|---|---|---|---|
-| `square_okhttp` | 252 | **4** | **51** | 47 |
+| `square_okhttp` | 252 | **3** | **51** | 48 |
 | `openMF_community-app` | 162 | 16 | 33 | 17 |
 | `voxpupuli_beaker` | 168 | 19 | 34 | 15 |
 | `RoaringBitmap_RoaringBitmap` | 71 | 3 | 15 | 12 |
 | `Bukkit_Bukkit` | 101 | 11 | 21 | 10 |
 | `Bahmni_bahmni-core` | 112 | 31 | 23 | -8 |
 
-`square_okhttp` is the headline: four people account for 80% of its commits,
+`square_okhttp` is the headline: three people account for 80% of its commits,
 where the top-20% rule would name fifty-one. The paper's sentence describes
-those as the same set of people. They differ by a factor of nearly thirteen.
+those as the same set of people. They differ by a factor of seventeen.
 
 Note `Bahmni_bahmni-core` runs the other way, 31 against 23, so the gap does
 not even have a consistent sign. There is no correction factor between the two
@@ -1235,7 +1235,7 @@ produces this. Eighteen quantities, three verdict classes, every gap named:
 | Early OSS4SG retention, median | 8.48% | 8% | match | |
 | Early OSS retention, median | 2.94% | 3% | match | |
 | OSS4SG Stable | 59.7% | 60% | match | |
-| OSS4SG sticky | 63.2% | 63.4% | match | |
+| OSS4SG sticky | 63.2% | 63.4% | near, X19 | |
 | OSS Unstable | 71.2% | 74% | near | X19 |
 | OSS magnetic | 74.0% | 75.4% | near | X19 |
 | Bonferroni alpha | 0.002174 | 0.0022 | match | |
@@ -1248,7 +1248,7 @@ produces this. Eighteen quantities, three verdict classes, every gap named:
 | Clustering silhouette at k=4 | 0.2637 | 0.404 | **disagrees** | X20 |
 | OSS weeks with core churn above 50% | 62% of weeks | "under 50% most of the year" | **disagrees** | X21 |
 
-**Twelve match, four are near with a named cause, two disagree.** A learner who
+**Eleven match, five are near with a named cause, two disagree.** A learner who
 reaches the end of this series has reproduced most of a published paper and
 can say precisely which parts did not reproduce and why, which is a better
 outcome than a table of green ticks.
@@ -1454,4 +1454,57 @@ paper the notebook cites:
 
 That closes the "References section present, links verified" line of the
 definition of done for all fifteen notebooks at once.
+
+### 2026-07-27 — My own boundary fix left stale numbers behind, and one verdict was wrong
+
+The notebook 10-to-14 reviewer found three passages in notebook 14 whose prose
+contradicts the output printed directly above it, plus a verdict I had graded
+against my own stated rule and got wrong. Both traced back to me.
+
+**The stale prose is my fault.** Commit `b2b131f` changed
+`scripts/core_contributors.py` from including the contributor who crosses 80%
+to excluding them, which was the correct fix. I never regenerated the prose
+that quoted the old numbers. Recomputed this session:
+
+| Claim in the prose | What the notebook now prints |
+|---|---|
+| `square_okhttp`: 4 core by commit share, agree on 4, "twelve times" | **3** core, agree on **3**, **17 times** |
+| 6.4% disagree, 2,846 one-directional, "strict superset" | **0.13%** disagree, **28 each way**, symmetric, no superset |
+| threshold sweep: 204 core at 0.80, 134 at 0.70, 81.86% to 72.42% | **183** at 0.80, **113** at 0.70, **75.43%** to **60.03%** |
+
+I have corrected the same figure everywhere it appears in my own documents:
+X05's `square_okhttp` example was "4 against 51" and is now **3 against 51**,
+and the factor was "nearly thirteen" and is now **seventeen**.
+
+The directional claim was wrong in a more interesting way. Under the old
+boundary the disagreement really was one-directional, and I built an
+explanation on top of it. Under the correct boundary it is 28 commits each
+way, symmetric, and the explanation no longer has anything to explain.
+
+### The verdict I graded wrong
+
+Notebook 14 defines its classes before computing anything: "**match** means the
+two numbers agree to the precision the paper printed." It then records
+
+`OSS4SG sticky | 63.2% | 63.4% | match`
+
+The paper printed one decimal. 63.2 is not 63.4 at one decimal. And notebook
+10 spends four cells proving this exact figure is unreachable: 91 of 144 is
+63.1944%, 92 is 63.8889%, and no subset of 144 projects under any threshold
+rule produces 63.4%.
+
+So the capstone graded as a match the one row its sibling notebook proves
+cannot match, in a table whose own Exercise 3 says that "turning a
+disagreement into a match by rounding, by re-scoping, or by quietly dropping
+the row is the failure mode this whole series exists to prevent."
+
+It is also inconsistent within its own family: OSS Unstable and OSS magnetic
+are graded `near / X19` for the identical denominator reason.
+
+Corrected to `near, X19`. **The tally is 11 match, 5 near, 2 disagree**, not
+12/4/2, and I have fixed that number in `BUILD_LOG.md`, `FINDINGS.md`,
+`MORNING_REPORT.md` and `specs/14-spec.md`.
+
+I had repeated 12/4/2 in four places without ever checking row 7 against the
+rule I wrote one cell earlier.
 

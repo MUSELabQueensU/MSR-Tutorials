@@ -15,7 +15,7 @@ tutorials, and several would matter to a reviewer. If you read five, read
 **X05, X31, X33, X39 and X21**.
 
 **3. `notebooks/14-redo-rq1-and-rq2.ipynb`, the last cell.** Eighteen
-quantities beside their published values. Twelve match, four are close with a
+quantities beside their published values. Eleven match, five are close with a
 named cause, two disagree. That table is the honest summary of how much of the
 paper reproduces from what shipped.
 
@@ -165,7 +165,7 @@ methodology never claims to remove bots, and did not.
 **X05. The core-contributor definition names two incompatible rules.** "the
 top 20% of a project's contributors who were responsible for 80% of its total
 commits" is two different cuts. The code implements only the second. Over 21
-projects they disagree in **21 of 21**. `square_okhttp`: four core
+projects they disagree in **21 of 21**. `square_okhttp`: three core
 contributors by one rule, fifty-one by the other. `Bahmni_bahmni-core` runs
 the other way, so there is not even a consistent correction factor.
 

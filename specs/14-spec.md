@@ -49,7 +49,7 @@ published one, with a verdict. Verified values as of the build:
 | Table 1 contributor removals | 514 | 517 | near, cause X25 |
 | OSS4SG Stable | 59.7% | 60% | match |
 | OSS Unstable | 71.2% | 74% | near, cause X19 |
-| OSS4SG sticky | 63.2% | 63.4% | match |
+| OSS4SG sticky | 63.2% | 63.4% | near, X19 |
 | OSS magnetic | 74.0% | 75.4% | near, cause X19 |
 | Early OSS4SG retention ratio | 8.48% median | 8% | match |
 | Early OSS retention ratio | 2.94% median | 3% | match |
