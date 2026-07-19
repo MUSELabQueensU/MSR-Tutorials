@@ -111,5 +111,5 @@ numbers shown side by side and the cause named. None of them is smoothed over.
 That is not a defect in the lessons. Checking a number against its source and
 reporting the disagreement instead of quietly adjusting one is the skill this
 series exists to teach. The capstone ends in a table of eighteen quantities
-where twelve match the paper, four are close with a named cause, and two
+where eleven match the paper, five are close with a named cause, and two
 disagree.

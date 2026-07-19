@@ -283,13 +283,18 @@ before you run it. Thirty commits, mostly dependabot bumps.
 #%% code
 merge_commits = [c for c in commits if len(c["parents"]) > 1]
 
+# Every commit here has one parent except the merges, so the surplus parent
+# links over commits is a second, independent count of the same thing.
+surplus_parents = sum(len(c["parents"]) for c in commits) - len(commits)
+
 check(
-    len(merge_commits) == 2 and all(len(c["parents"]) == 2 for c in merge_commits),
-    "Two of these 30 commits are merges, 5f245aa and 9ab72ac, and each has exactly two "
-    "parents, one per merged branch tip. If you got 30, you tested len(parents) >= 1, which "
-    "every commit here satisfies. If you got 0, you tested the message text for the word "
-    "'Merge' on a repository whose merges happen to say it, which is a habit that breaks the "
-    "first time someone edits a merge message.",
+    len(merge_commits) == surplus_parents and all(len(c["parents"]) == 2 for c in merge_commits),
+    "The two counts disagree, so one of them is wrong. Each merge on this page has exactly "
+    "two parents, one per merged branch tip, and every other commit has one. If your list "
+    "came back with all 30, you tested len(parents) >= 1, which every commit here satisfies. "
+    "If it came back empty, you tested the message text for the word 'Merge' on a repository "
+    "whose merges happen to say it, which is a habit that breaks the first time someone "
+    "edits a merge message.",
 )
 for c in merge_commits:
     print(c["sha"][:7], [p["sha"][:7] for p in c["parents"]], c["commit"]["message"].splitlines()[0])
@@ -319,11 +324,6 @@ The cell below asks the API for one commit, `6f41059`, in full. Predict what it 
 A list of changed lines? A pointer to a complete copy of the project? Write down which, then
 run it.
 
-Pro Git is unusually direct about the answer: "Git thinks of its data more like a series of
-snapshots of a miniature filesystem. With Git, every time you commit ... Git basically takes a
-picture of what all your files look like at that moment and stores a reference to that
-snapshot" [6]. Other systems, it says, are "delta-based version control". Git is not.
-
 #%% code
 detail, _ = get(f"/repos/chaynHQ/little-window/commits/{commits[0]['sha']}", token=None)
 
@@ -339,6 +339,12 @@ Both answers were on the screen, which is exactly why the misconception survives
 
 `stats` and `files` are a diff: three lines added, three removed, one file touched. Read that
 and you would conclude a commit stores changes.
+
+Pro Git is unusually direct about which of the two the commit actually is: "Git thinks of its
+data more like a series of snapshots of a miniature filesystem. With Git, every time you
+commit ... Git basically takes a picture of what all your files look like at that moment and
+stores a reference to that snapshot" [6]. Other systems, it says, are "delta-based version
+control". Git is not.
 
 `tree` is the commit. A commit object "specifies the top-level tree for the snapshot of the
 project at that point; the parent commits if any ...; the author/committer information" [7].
