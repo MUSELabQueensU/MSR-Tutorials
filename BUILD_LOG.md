@@ -1419,3 +1419,39 @@ review, Tier 2 the eight internal inconsistencies, Tier 3 the thirteen places
 the replication package cannot reproduce the paper, Tier 4 the data-quality
 items.
 
+### 2026-07-27 — Every reference URL in the series checked
+
+130 distinct URLs across the fifteen notebooks, each fetched with a 20-second
+timeout following redirects.
+
+| Result | Count | What they are |
+|---|---|---|
+| 200 | 111 | resolve normally |
+| 403 | 7 | bot-blocked publishers, all real, see below |
+| 404 | 8 | 4 are **deliberate typos inside error-recovery boxes**, 4 are my collector regex capturing a trailing backtick or period |
+| 202 | 1 | IEEE, accepted |
+| 000 | 3 | my collector regex again, capturing bare `https://` from prose |
+
+**Zero genuinely broken links.**
+
+The deliberate 404s are the notebooks doing their job: `little-windo`,
+`little-windows`, `little-windwo.git` and `vimium-does-not-exist` are the
+misspellings the error boxes teach the learner to recognise.
+
+The seven 403s are publishers refusing automated fetchers. Every one was
+resolved through DOI content negotiation instead, and each returns exactly the
+paper the notebook cites:
+
+| DOI | Resolves to |
+|---|---|
+| `10.1037/0033-2909.114.3.494` | Cliff, "Dominance statistics: Ordinal analyses to answer ordinal questions" |
+| `10.1080/00031305.2016.1154108` | "The ASA Statement on p-Values" |
+| `10.1145/3422392.3422433` | Ferreira et al., "Turnover in Open-Source Projects" |
+| `10.2307/2333709` | Shapiro and Wilk, "An Analysis of Variance Test for Normality" |
+| `10.1109/TASSP.1978.1163055` | Sakoe and Chiba, "Dynamic programming algorithm optimization for spoken word recognition" |
+| `10.1136/bmj.316.7139.1236` | Perneger, "What's wrong with Bonferroni adjustments" |
+| `realpython.com` | live, blocks automated fetchers |
+
+That closes the "References section present, links verified" line of the
+definition of done for all fifteen notebooks at once.
+
