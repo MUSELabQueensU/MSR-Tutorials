@@ -1508,3 +1508,63 @@ Corrected to `near, X19`. **The tally is 11 match, 5 near, 2 disagree**, not
 I had repeated 12/4/2 in four places without ever checking row 7 against the
 rule I wrote one cell earlier.
 
+### 2026-07-27 — Notebooks 10 to 14 reviewed
+
+An adversarial pass over the five analysis notebooks. What it verified holds:
+
+**Every number in all five reproduces.** Notebook 10's medians, quadrant
+shares and both effect sizes; notebook 11's seven Table 3 rows, the Bonferroni
+division and the byte-identical column pair; notebook 12's six group medians
+and the 4/3/2/2/1/1 ranking; notebook 13's silhouette sweep, the weekly ratio
+and the late-stage Table 4 cells; sixteen of notebook 14's eighteen rows.
+
+Wall times under the forced-offline path: 3.3 to 3.7 seconds for four of them,
+**53.1 seconds for notebook 13** against a five-minute budget. Zero tslearn
+warnings and zero numpy warnings reach the learner in any of the five.
+
+Mechanically clean across all five: zero em dashes, zero banned words in prose
+or code strings or solution blocks, zero banned openers, zero emoji, zero
+banner comments, zero secrets or absolute paths including stored outputs. Three
+inline comments and five docstrings across five notebooks, every one a genuine
+why. 27 unique URLs, zero dead.
+
+**Notebook 13 handles the X44 cluster-ID trap correctly.** It names the four
+centroids by their shape rather than by the distribution file's IDs, titles
+the figure "named by their shape", prints the file ID in every legend entry,
+and states in prose that "a reader who joined them on the ID column would get
+three of four rows wrong."
+
+**Notebook 14's honesty section passes.** It states plainly that the study
+does not establish causation, and gives the reason from the design rather than
+by assertion: every project observed once, no intervention, no ordering, and
+nothing distinguishing "a social mission retains contributors" from "the kind
+of project that attracts committed contributors also tends to have a social
+mission".
+
+### What it found, beyond the two I have already corrected
+
+- Several figures ship the same PNG twice, across notebooks 10, 12 and 14. The
+  cause is a bare `fig` as a cell's last expression on top of the inline
+  backend's auto-display. Notebooks 11 and 13 already end those cells on
+  `savefig(...)` and do not have it.
+- Notebook 12's cluster-rank palette puts `late_oss4sg` and `mid_oss4sg` in
+  the OSS indigo and `early_oss` in the OSS4SG green. After eleven notebooks
+  of green-means-OSS4SG that reads as a mislabelling.
+- Notebook 11's four exercises all ship pre-solved, so on a run-all every
+  assertion passes without the learner typing anything and the failure
+  messages, which are good, never fire.
+- Notebook 13 claims "every variable in it is named `synthetic_`". Ten stage-two
+  variables are not. The figure half of the guarantee holds; the variable half
+  does not, and an overstated version of that invariant is worse than a modest
+  one.
+- Notebook 13 cites research pack 13 for a silhouette failure mode that runs
+  the opposite way to the one observed. The observation is real; the citation
+  does not support it.
+- Predict prompts leak their answers in notebooks 10, 12, 13 and 14. Same
+  defect the earlier reviews found in 01, 03, 04 and 05. It is now the most
+  consistent finding across the whole series.
+- Notebook 12 hand-types six row counts in a cell whose surrounding prose says
+  it "puts the row count from the file beside the count that survives". The
+  values are right; typing them is the wrong move in a notebook arguing that
+  you should check code against the sentence describing it.
+
