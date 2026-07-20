@@ -526,16 +526,18 @@ here, so name the shape and not the cause.
 Order a project's history by committer date and that rebase reorders two months of work
 into three seconds. Order it by author date and the history is the one that happened.
 
-The MSR community has a direct recommendation on this, and it is worth quoting in full [7]:
+The MSR community has a direct recommendation on this [7]:
 
 > "Git commits store two timestamps: the author date and the committer date. The author
-> date is the date the commit was originally made. The committer date is essentially the
-> last date the commit was modified. Certain commands, e.g. cherry picking and rebasing,
-> modify the commits and thus will change the committer date. We recommend most studies
-> utilize the author date instead of committer date. Most of the time, the two dates are
-> identical. However, for repositories with rebase-heavy workflows, such as those utilizing
-> Gerrit and similar review platforms, techniques such as those recommended by Paixao and
-> Maia [16] might be required."
+> date is the date the commit was originally made. [...] Certain commands, e.g. cherry
+> picking and rebasing, modify the commits and thus will change the committer date. We
+> recommend most studies utilize the author date instead of committer date. Most of the
+> time, the two dates are identical. [...]"
+
+Two elisions, and say what both of them held. The first is one sentence defining the
+committer date as the last date on which the commit was modified. The second is a closing
+caveat that rebase-heavy workflows, on review platforms such as Gerrit, need a technique
+beyond preferring the author date, and the authors cite one.
 
 What does the paper behind this series do? The paper's text does not say. It never names
 either date. The lab's extraction script settles it in code instead: its `git log` format

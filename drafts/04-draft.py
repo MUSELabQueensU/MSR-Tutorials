@@ -10,10 +10,9 @@ metric in Table 3, naming the endpoint and the field that supplies it, or saying
 that no endpoint does and a clone is required. That table is a data-collection plan, and it
 is the thing a methods section usually leaves out.
 
-Three fields in the response lie to you if you read them at face value. `watchers_count`
-does not count watchers. `open_issues_count` does not count issues. `updated_at` does not
-mean the code was updated. Each one is demonstrated here on cached responses from four real
-repositories, not asserted.
+Three fields in the response lie to you if you read them at face value: `watchers_count`,
+`open_issues_count` and `updated_at`. What each of the three counts instead is demonstrated
+here on cached responses from four real repositories, not asserted.
 
 ## What is loaded and where it comes from
 
@@ -160,10 +159,9 @@ between those two columns would be exactly 1 by construction.
 
 Table 3 of the paper reports Star Count, Subscriber Count and Fork Count under Popularity
 [1]. Subscriber Count is the field that is genuinely distinct from stars, so that choice is
-the correct one. It also tells you something about how the data was gathered: as of the
-current API, `subscribers_count` appears on the single-repository response and not on the
-list responses, so the paper's authors made one call per project rather than listing an
-organisation's repositories in bulk.
+the correct one. It also constrains how the data can have been gathered: as of the current
+API, `subscribers_count` appears on the single-repository response and not on the list
+responses, which means a bulk listing could not have supplied it.
 
 ### Exercise 1
 
@@ -324,6 +322,11 @@ dates = pd.DataFrame(
 )
 dates
 
+#%% md
+Read `pushed_at` and `updated_at` against each other row by row and the table above is hard
+work. Subtract one from the other and each repository becomes a single number. Three of the
+four gaps come out under three days. The fourth is the output this notebook exists for.
+
 #%% code
 gap = pd.to_datetime(dates["updated_at"], format="ISO8601", utc=True) - pd.to_datetime(
     dates["pushed_at"], format="ISO8601", utc=True
@@ -447,8 +450,8 @@ KeyError: 'subscribers_count'
 
 you are reading a payload from a list endpoint, such as `GET /users/{owner}/repos` or a
 search result, rather than from `GET /repos/{owner}/{repo}`. List responses use a smaller
-schema that omits `subscribers_count` and `network_count` [8]. There is no flag to turn them
-on. Getting subscriber counts for 289 projects means 289 separate calls, which is a real
+schema, `minimal-repository`, which declares `subscribers_count` and `network_count` as
+optional properties and omits them in practice [8]. There is no flag to turn them on. Getting subscriber counts for 289 projects means 289 separate calls, which is a real
 line item in a collection budget and the reason notebook 05 ends with a collector that paces
 itself.
 
@@ -494,7 +497,7 @@ contributions = [
     ("Contributions", "Commit Count", "another endpoint", OBJ + "/commits", "sha, counted"),
     ("Contributions", "Open PR Count", "another endpoint", OBJ + "/pulls", "state=open, counted"),
     ("Contributions", "Closed PR Count", "another endpoint", OBJ + "/pulls", "state=closed, counted"),
-    ("Contributions", "Merged PR Count", "another endpoint", OBJ + "/pulls", "merged_at not null"),
+    ("Contributions", "Merged PR Count", "another endpoint", OBJ + "/pulls", "merged_at not null, not in the shipped data"),
     ("Contributions", "Open Issue Count", "another endpoint", OBJ + "/issues", "open, no pull_request key"),
     ("Contributions", "Closed Issue Count", "another endpoint", OBJ + "/issues", "closed, no pull_request key"),
     ("Contributions", "Average PR Resolution Time", "another endpoint", OBJ + "/pulls", "closed_at - created_at"),
@@ -505,6 +508,18 @@ Four of those seven rows encode decisions rather than lookups, and notebook 05 t
 them apart. Merged PR Count cannot be read off `state`, the issue counts are wrong unless
 the `pull_request` key is filtered out, and the resolution time formula is a choice the
 paper never states.
+
+One of the seven cannot be checked against what the study shipped, and the row is marked
+above to say so. In `../data/sample/Filtered-OSS-Project-Info.csv` and
+`../data/sample/Filtered-OSS4SG-Project-Info.csv`, `numOpenPullRequests` and
+`numMergedPullRequests` are the same column twice:
+`df["numOpenPullRequests"].equals(df["numMergedPullRequests"])` returns `True` on all 90
+OSS rows and all 193 OSS4SG rows. Two metrics with two different derivations, one filtering
+on `state` and one on `merged_at`, arrive in the replication package as one set of numbers.
+Table 3 reports the pair with the same p-value, 0.15, and the same effect size letter, but
+with different ratios, -0.20 against 0.15 [1], and two identical columns cannot produce two
+different ratios. Whatever the paper computed Merged PR Count from, it is not what the CSVs
+carry, so treat that row as a derivation you can follow and not a number you can check.
 
 The last eleven metrics are where the API runs out.
 

@@ -1568,3 +1568,58 @@ mission".
   values are right; typing them is the wrong move in a notebook arguing that
   you should check code against the sentence describing it.
 
+### 2026-07-27 — X25 CORRECTED. The funnel does reproduce the paper's dataset exactly.
+
+The notebook 06-to-09 reviewer refuted my central claim about the filtering
+funnel and it was right. **I verified it myself before writing this.**
+
+I had searched cutoff dates from 2024-10-25 forward, because I anchored on the
+`CUTOFF_DATE = 2024-10-31` constant that appears in a *different* script. I
+then wrote, in the build log, in `FINDINGS.md`, in `specs/08-spec.md` and into
+notebook 08's prose, that "the residual gap to the published 289 is a
+different catalogue snapshot, not a different filter" and that no cutoff date
+closes it.
+
+That is false. The answer was earlier than my search window.
+
+**With `numAuthenticatedContributors` and a cutoff anywhere in
+2024-09-09 to 2024-09-27, a 19-day window:**
+
+| step | mine | published |
+|---|---|---|
+| contributors | 514 | 517 |
+| commits | 133 | 131 |
+| closed PRs | 22 | 21 |
+| **inactive** | **81 / 56 / 25** | **81 / 56 / 25** |
+| lifespan | 0 / 0 / 0 | 0 / 0 / 0 |
+| **remaining** | **289 (198 OSS4SG, 91 OSS)** | **289 (198, 91)** |
+
+**The activity row matches cell for cell, and the final counts match cell for
+cell.** Only the first three removal rows still differ, by 3, 2 and 1
+projects, which is a small catalogue difference rather than a filter
+difference.
+
+So the correct statement of X25 is stronger and more interesting than what I
+had:
+
+- The filter is **not** unreproducible. It reproduces the paper's headline
+  dataset exactly, 289 = 198 + 91, once you replace `datetime.now()` with the
+  right constant.
+- The defect is that **nothing in the paper or the package records what that
+  constant was**. Recovering it took a search over 229 candidate dates.
+- And the package is internally inconsistent about it: the `Active`/`Inactive`
+  split needs 2024-10-27 to 2024-10-30, the `Filtered-*` lists need 2024-11-02
+  to 2024-11-28, and Table 1 needs 2024-09-09 to 2024-09-27. **Three artefacts
+  in one download, three different effective dates, spanning eleven weeks.**
+
+That last line is the real finding, and it is a better argument for pinning a
+cutoff date than "it cannot be reproduced" ever was.
+
+Notebook 08's prose, `FINDINGS.md`, `specs/08-spec.md` and `MORNING_REPORT.md`
+all need this correction. It is queued as the next fix.
+
+**How I got it wrong:** I searched a window anchored on a constant from a
+script that computes something else, found nothing, and wrote the negative
+result as a finding without asking whether my window was wide enough. The
+reviewer widened it and the answer fell out immediately.
+
