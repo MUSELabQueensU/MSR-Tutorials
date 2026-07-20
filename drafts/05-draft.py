@@ -1,18 +1,17 @@
 #%% md
 # 05. Pull requests and issues
 
-A pull request has three interesting fates and GitHub gives you two words for them. `state`
-is `open` or `closed`, and nothing else, ever. The pull request that was merged and the pull
-request that was rejected both read `closed`. Telling them apart is the first thing this
-notebook does.
+A pull request has three interesting fates and GitHub gives you two words for them. Getting
+the three back out of the two is the first thing this notebook does.
 
 The second thing is separating pull requests from issues. Ask GitHub for a repository's
 issues and it hands back pull requests mixed in, so any issue count taken at face value is
-too high. On one of the two repositories cached here it is too high by a factor of 50.
+too high. How much too high is a property of the project, and the two cached here are
+nowhere near each other.
 
 The third is Average PR Resolution Time, a row in Table 3 of the paper [1] that the paper
 never defines. You will compute it three defensible ways and watch the answer move from 4.15
-days to 8.10 days with no number changing underneath it.
+days to 8.10 days with no underlying data changing.
 
 The notebook closes with `scripts/collect_github_data.py`, which runs the four calls of
 Module B over any list of repositories, caches what comes back, waits between one call and
@@ -83,8 +82,9 @@ little_pulls, _ = get(
 print(sorted({p["state"] for p in vimium_pulls + little_pulls}))
 
 #%% md
-Two values across 100 pull requests, and GitHub's own specification of the field says that is
-all there will ever be: "State of this Pull Request. Either `open` or `closed`" [2].
+Two values across 100 pull requests, and nothing else, ever: GitHub's own specification of
+the field says so, "State of this Pull Request. Either `open` or `closed`" [2]. The pull
+request that was merged and the pull request that was rejected both read `closed`.
 
 So merged is not a state. It is a timestamp. A merged pull request is `state: "closed"` with
 a non-null `merged_at`, and a rejected one is `state: "closed"` with `merged_at: null`.
@@ -182,8 +182,9 @@ budget of 5,000 [3]. `merged_at is not None` answers the merged question for fre
 
 ## Every pull request is an issue
 
-Predict this one before you run it. `little-window` reports `open_issues_count` of 55. Of
-those 55, how many do you expect are actually pull requests? Write down a number.
+Predict this one before you run it. The next cell asks both repositories for one page of 50
+issue items with `state=all`. Predict how many of `vimium`'s 50 carry a `pull_request` key,
+and how many of `little-window`'s 50 do. Write both numbers down.
 
 GitHub's documentation states the mechanism without stating the consequence: "GitHub's REST
 API considers every pull request an issue, but not every issue is a pull request. For this
@@ -280,9 +281,12 @@ of three kinds, and the names do not help you guess which.
 Review comments, from `/pulls/{number}/comments`, are anchored to a line of the diff during a
 review. Issue comments, from `/issues/{number}/comments`, are the conversation tab, and they
 exist on pull requests too because a pull request is an issue [5]. Commit comments, from
-`/commits/{sha}/comments`, hang off a raw commit and need no pull request at all [6]. The
-`comments` integer counts the second kind only [5], so a pull request with 30 line-level
-review comments and no conversation reports zero here.
+`/commits/{sha}/comments`, hang off a raw commit and need no pull request at all [6]. Which
+of the three the `comments` integer counts is not stated on the page documenting issue
+comments [5], and this cache cannot settle it either, because the list response carries no
+`review_comments` counter to hold it against. Take it for a conversation count if you like,
+then confirm it on the single-pull-request response, which returns `comments` and
+`review_comments` side by side, before a metric rests on it.
 
 Three endpoints, three objects, one shared word. Which brings us to a metric where the
 ambiguity is not GitHub's fault but the paper's.
@@ -426,9 +430,11 @@ more than two repositories without babysitting the process.
 Four calls per repository, run by hand, is what this module has been doing since notebook 02.
 `scripts/collect_github_data.py` is the same four calls with the parts that make a real
 collection run survive contact with GitHub: it caches every response under `data/cache/` with
-the same filenames `tutorial/github_api.py` reads, waits half a second between calls, pauses
-when `x-ratelimit-remaining` falls below 50, and when it is asked to re-check a URL it
-already has, sends the stored ETag so an unchanged response comes back as a 304.
+the same filenames `tutorial/github_api.py` reads, waits half a second between calls, and
+pauses once `x-ratelimit-remaining` reaches 50 or anything under it. Given `--refresh` and a
+token it also sends the stored ETag for a URL it already has, so an unchanged response comes
+back as a 304. Given `--refresh` and nothing else: without that flag the cached file answers
+and returns before the ETag branch is reached, which is every run these lessons make.
 
 Pacing, the ETag and the rate-limit pause are about politeness rather than correctness, and
 the reason is arithmetic. The unauthenticated budget is 60 requests an hour and the
@@ -448,10 +454,9 @@ print(collect.__doc__.splitlines()[0])
 
 #%% md
 Now run it on two repositories. Eight calls, all of which are already cached, so expect the
-source column to read `cache` in all eight rows and the elapsed time to print below two
-seconds. It will usually be far below that, and the first run after opening the notebook is
-the slow one, because reading a cached file off disk costs more the first time than the ones
-after it.
+source column to read `cache` in all eight rows and the elapsed time to print at about a
+hundredth of a second. Eight files, every one of them already read once by an earlier cell
+on this page, reopened and parsed again.
 
 With a token and an empty cache the same call makes eight real requests with a half second
 pause after each, so at least four seconds of deliberate waiting on top of whatever the round
@@ -469,7 +474,10 @@ print(summary.to_string(index=False))
 #%% md
 Eight rows, one per repository per part, and every source reads `cache`. A row would read
 `network` if the response were new, `not-modified` if GitHub confirmed the cached copy is
-current, and `missing` if there were no cached file and no token to go and fetch one.
+current, `missing` if there were no cached file and no token to go and fetch one, and
+`mixed` if the pages of one listing came back from more than one of those. Ask for
+`pages=3` against this cache and all six listing rows read `mixed`, because page one is on
+disk and pages two and three are not.
 
 The 304 case is the one worth understanding. GitHub's best-practices page says a conditional
 request "does not count against your primary rate limit if a `304` response is returned and

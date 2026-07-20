@@ -1623,3 +1623,38 @@ script that computes something else, found nothing, and wrote the negative
 result as a finding without asking whether my window was wide enough. The
 reviewer widened it and the answer fell out immediately.
 
+### X46 — my own separator argument was false, and the script had the bug it warned about
+
+The notebook 06-to-09 reviewer refuted the central technical claim of notebook
+06 by building a counter-example. **I reproduced it.**
+
+I wrote in `scripts/extract_commits.py` that `\x1e` and `\x1f` "cannot appear
+in git's own output", and notebook 06 taught that as its main lesson, with an
+assertion message reading "Commas, tabs, semicolons and pipe characters all
+appear in real messages; `\x1f` does not."
+
+Git stores both bytes verbatim. I made a commit whose subject is
+`subject with US \x1f and RS \x1e inside`, checked it with `od -c`, and both
+bytes are there in the object. Running my own parser over that repository
+truncated the subject at the first `\x1f`, silently, to `subject with US`.
+The reviewer's run split one commit into two records with a wrong field count.
+Either way the parser is damaged by exactly the class of input it claims to be
+immune to.
+
+**Fixed properly rather than reworded.** The separators are now NUL, which is
+the byte git genuinely cannot store inside a commit object, and which is what
+`research/06-research.md` licensed in the first place with its `-z` / `%x00`
+recipe. I had reached for the ASCII separator characters because they look
+purpose-built, and never tested them.
+
+Verified after the change:
+
+| check | result |
+|---|---|
+| the adversarial commit | 1 record from 1 commit, subject stored **intact** including both bytes |
+| `chaynHQ/little-window` | 497 commits, 150 merges, unchanged |
+| churn | 331 of 347 non-merge commits non-zero, median 5, max 18,598, unchanged |
+
+Notebook 06's prose and its Exercise 2 assertion message both need rewriting
+to match. Queued with the other notebook 06 fixes.
+

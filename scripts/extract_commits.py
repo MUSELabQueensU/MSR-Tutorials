@@ -22,11 +22,13 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CLONE_DIR = REPO_ROOT / "data" / "cache" / "repos"
 
-# A commit message can contain anything, including newlines, commas and quotes.
-# These two sentinels cannot appear in git's own output, so the log stays
-# parseable no matter what anyone wrote in a message.
-FIELD_SEP = "\x1f"
-RECORD_SEP = "\x1e"
+# A commit message can contain anything, including newlines, commas, quotes,
+# and the ASCII separator characters that look like a safe choice. Git stores
+# 0x1e and 0x1f verbatim, so a parser built on them silently truncates the
+# subject of any commit that contains one. NUL is the byte git cannot store in
+# a commit object, which makes it the only genuinely safe separator here.
+FIELD_SEP = "\x00"
+RECORD_SEP = "\x00\x00"
 
 FIELDS = ["commit_sha", "author_name", "author_email", "author_date",
           "committer_name", "committer_email", "committer_date",
@@ -35,7 +37,7 @@ FIELDS = ["commit_sha", "author_name", "author_email", "author_date",
 # The record separator leads rather than trails. With --numstat the file counts
 # print after the header line, so a trailing separator would attach them to the
 # previous commit and every churn figure would come out zero.
-LOG_FORMAT = RECORD_SEP + FIELD_SEP.join(
+LOG_FORMAT = "%x00%x00" + "%x00".join(
     ["%H", "%an", "%ae", "%aI", "%cn", "%ce", "%cI", "%s", "%P"])
 
 BOT_PATTERNS = [
