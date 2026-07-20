@@ -1,16 +1,20 @@
 #%% md
 # 03. Commits through the API
 
-A commit that comes back from GitHub's API carries forty six documented fields spread over
-three levels, and two of those fields are called `author`. They are not the same thing.
+A commit that comes back from GitHub's API spreads its fields over three levels, and two of
+those fields are called `author`. They are not the same thing.
 One is a name and an email typed into a git config file by whoever ran `git commit`, and
 nothing checks it. The other is a GitHub account, and it is `null` whenever GitHub cannot
 match that email to one. Count contributors by the wrong one and every bot, every deleted
 account and every person who never linked their commit email disappears from the count
 without an error message.
 
-Three things happen on this page. You build a scrollable table naming all forty six fields
-with their types and their nullability, taken from GitHub's own OpenAPI schema [2]. You
+Three things happen on this page. You build a scrollable table of forty six fields across
+the two commit endpoints, forty three of them carrying the type and nullability GitHub's
+own OpenAPI schema gives them [2] and three read off the cached response, because the
+schema material behind this notebook names those three without their types. No single
+response carries all forty six: the list endpoint returns nine top-level keys and the
+single-commit endpoint eleven. You
 watch 60 cached commits from two real repositories show you the difference between the two
 `author` fields, and between the two dates every commit carries. Then you compute, from
 three numbers and one division, how long it would take to pull line counts for this
@@ -116,8 +120,9 @@ for key, value in little_window[0].items():
 
 What follows is the centrepiece of this notebook: every documented field, its type,
 whether it can be null, and what it holds. The types and the nullability come from the
-OpenAPI schema GitHub embeds in its own documentation page [2], not from looking at one
-response and guessing. Those two sources disagree more often than you would like. A field
+OpenAPI schema GitHub embeds in its own documentation page [2], with three exceptions
+marked in place where they arrive, not from looking at one response and guessing. Those
+two sources disagree more often than you would like. A field
 that happens to be filled in on the commit in front of you is not a field that is always
 filled in.
 
@@ -329,16 +334,18 @@ signing.value_counts().to_frame("commits")
 
 #%% md
 Twenty eight of little-window's thirty commits are `verified: true` with reason `valid`,
-and the committer account on all twenty eight is `web-flow`. That login is GitHub itself.
-Those commits were made or merged through the github.com web interface, and GitHub signed
-them with its own key on the way through.
+and the committer account on all twenty eight is one login, `web-flow`. That login is not
+any of the three accounts those same thirty commits give as author, which are `sophieheb`,
+`dependabot[bot]` and `snyk-bot`. Whatever `web-flow` is, it applied and signed commits
+written by three different people, so the signature says nothing about any of the three.
 
-The other two little-window commits and all thirty vimium commits read `unsigned`. They
-were made on a laptop with `git commit`, which signs nothing by default.
+The other two little-window commits and all thirty vimium commits read `unsigned`. On both
+of little-window's two the committer login is `sophieheb`, the same account as the author.
 
-So `verified: true` here does not mean a human proved their identity. It means the commit
-went through GitHub's servers rather than someone's terminal. Reading that column as a
-trust signal about the author is the mistake it invites.
+So `verified: true` here does not mean a human proved their identity. It means one
+particular committer applied the commit, and the column tells you about that committer
+rather than about the author. Reading it as a trust signal about the author is the mistake
+it invites.
 
 ## Identity, the field that breaks contributor counts
 
@@ -489,8 +496,9 @@ for repo, commits in [("little-window", little_window), ("vimium", vimium)]:
 Zero out of thirty against twenty nine out of thirty. Two repositories, opposite answers,
 and the same code produced both.
 
-little-window's history came through the web interface, where the commit is created once
-and never moved. vimium's did not. Look at what the committer dates in vimium actually do.
+Twenty eight of little-window's thirty were committed by an account none of their authors
+used, and on none of the thirty did the two dates come apart. vimium's came apart twenty
+nine times. Look at what the committer dates in vimium actually do.
 
 #%% code
 from datetime import datetime
@@ -509,9 +517,11 @@ print(f"newest three: {committer_dates[-3:]}")
 #%% md
 One commit was written 59 days before its committer date. The three newest committer
 timestamps sit three seconds apart from each other, which is not how a human writes three
-commits. It is what a rebase leaves behind: git recreates each commit on a new parent, the
-author date rides along untouched, and the committer date becomes the moment the rebase
-ran.
+commits. It is consistent with a rebase, where git recreates each commit on a new parent,
+the author date rides along untouched, and the committer date becomes the moment the rebase
+ran. It is equally consistent with a patch applied by `git am`, and a cherry-pick, an amend
+and a squash-merge leave the same signature. Nothing in the response says which of them ran
+here, so name the shape and not the cause.
 
 Order a project's history by committer date and that rebase reorders two months of work
 into three seconds. Order it by author date and the history is the one that happened.
@@ -519,9 +529,13 @@ into three seconds. Order it by author date and the history is the one that happ
 The MSR community has a direct recommendation on this, and it is worth quoting in full [7]:
 
 > "Git commits store two timestamps: the author date and the committer date. The author
-> date is the date the commit was originally made. [...] Certain commands, e.g. cherry
-> picking and rebasing, modify the commits and thus will change the committer date. We
-> recommend most studies utilize the author date instead of committer date."
+> date is the date the commit was originally made. The committer date is essentially the
+> last date the commit was modified. Certain commands, e.g. cherry picking and rebasing,
+> modify the commits and thus will change the committer date. We recommend most studies
+> utilize the author date instead of committer date. Most of the time, the two dates are
+> identical. However, for repositories with rebase-heavy workflows, such as those utilizing
+> Gerrit and similar review platforms, techniques such as those recommended by Paixao and
+> Maia [16] might be required."
 
 What does the paper behind this series do? The paper's text does not say. It never names
 either date. The lab's extraction script settles it in code instead: its `git log` format
@@ -539,8 +553,8 @@ Back to the two extra keys from the very first comparison.
 The paper's code churn metric is the sum of insertions and deletions per commit [1]. The
 field table says `stats.additions` and `stats.deletions` hold exactly that.
 
-Predict, before running the next cell: does the commit **list** endpoint return line counts
-for each commit, or does it not? You have already seen the evidence twice on this page.
+The next cell sets the two sets of keys against each other, and then checks all thirty list
+entries rather than resting the answer on the first one.
 
 #%% code
 list_keys = set(little_window[0])
@@ -593,7 +607,7 @@ you compute.
 
 Three numbers, one division, and it decides the architecture of the whole study.
 
-The corpus behind this paper runs to more than three million commits. Churn needs one
+The corpus behind this paper runs to more than three million commits [1]. Churn needs one
 request per commit, because the list endpoint does not carry it. An authenticated GitHub
 token is allowed 5,000 requests an hour, which is the ceiling notebook 02 measured.
 
