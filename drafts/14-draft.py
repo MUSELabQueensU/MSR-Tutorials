@@ -8,9 +8,8 @@ No analysis is rewritten here. Every stage calls the module in `scripts/` that t
 notebooks took apart, so the code below is mostly loading, calling and recording. The teaching
 already happened; what is new is watching the parts connect and seeing what survives the trip.
 
-The output is a table of eighteen quantities. Twelve of them agree with the paper, four land
-near it for a reason that can be named, and two disagree. That last pair is the reason this
-notebook exists.
+The output is a table of eighteen quantities, and the verdict column is the point of the
+notebook. The rows that end up disagreeing with the paper are the reason it exists.
 
 #%% code
 import sys
@@ -22,7 +21,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from scipy.stats import f_oneway
 
-from tutorial.style import OSS4SG, OSS, apply_style, label_bars, finish, savefig
+from tutorial.style import CASUAL, MUTED, INK, apply_style, label_bars, finish, savefig
 from tutorial.checks import check, close_to
 
 apply_style()
@@ -64,13 +63,37 @@ def record(quantity, ours, paper, verdict, cause=""):
 print("comparison table ready, 0 rows so far")
 
 #%% md
+### If you see this
+
+```
+AssertionError: unknown verdict: 'matches'
+```
+
+the verdict argument was not one of the three names. `record` compares against the exact set
+`{"match", "near", "disagrees"}`, so a plural, a capital letter or a synonym such as `agrees`
+fails on the spot rather than eighteen rows later. The message quotes the string it received,
+which is usually enough to see the typo without opening the function.
+
+#%% md
 ## Stage 1: the catalogue
 
 The study starts from 1,039 candidate projects, shipped as four CSV files split by ecosystem
-and by activity state. `load_catalogue` reads all four and tags every row.
+and by activity state in the replication package [2]. `load_catalogue` reads all four and tags
+every row.
 
 Table 1 of the paper opens with 1,039 projects, 422 of them OSS4SG and 617 conventional OSS
 [1]. Expect those three numbers exactly.
+
+### If you see this
+
+```
+ModuleNotFoundError: No module named 'scripts'
+```
+
+the first cell of this notebook has not run. `scripts/` sits one level above `notebooks/`, so
+nothing inside it is importable until `sys.path.insert(0, "..")` has executed in this kernel.
+Restarting the kernel and jumping straight to a later stage produces this every time, because
+each stage imports its own module. Run the cell at the top, then come back.
 
 #%% code
 from scripts.filter_projects import load_catalogue, apply_filters
@@ -149,8 +172,8 @@ print(f"the two rules pick different numbers in "
 print(comparison.head(4).to_string(index=False))
 
 #%% md
-On `square_okhttp` the commit-share rule names 4 core contributors and the headcount rule names
-51, and they agree on 4. Twelve times as many people, from one sentence read two ways.
+On `square_okhttp` the commit-share rule names 3 core contributors and the headcount rule names
+51, and they agree on 3. Seventeen times as many people, from one sentence read two ways.
 
 The study's own code implements the commit-share half, so that is what this notebook carries
 forward. Every downstream number depends on that reading, and the paper does not say which half
@@ -169,16 +192,18 @@ print(f"  shipped casual, recomputed core: {int((disagree & flagged.is_core_reco
 print(f"  shipped core, recomputed casual: {int((disagree & flagged.is_core).sum()):,}")
 
 #%% md
-The 6.4 percent that disagree all disagree in one direction. There are 2,846 commits the
-shipped column calls casual and this recomputation calls core, and zero in the other direction.
-The recomputed core is a strict superset of the shipped one, across all 21 projects.
+The recomputation lands on the shipped `is_core` column for 99.87 percent of the 44,286
+commits. The 0.13 percent that differ split evenly: 28 commits the shipped column calls casual
+and this recomputation calls core, and 28 the other way. Neither set contains the other, so
+there is no systematic direction to the residue, and it touches 2 of the 21 projects.
 
-That has a candidate explanation in the loop. `core_by_commit_share` tests the running total
-before adding each contributor, so the contributor who crosses 80 percent is included and the
-final set covers slightly more than the threshold. Testing after adding instead would exclude
-that person and give a smaller core, in exactly this direction. It is a candidate and not a
-demonstration: the code that produced the shipped column is not in this repository, so nothing
-here settles it.
+That balance is what a boundary choice looks like when it has been made correctly.
+`core_by_commit_share` compares the running total against the target after adding each
+contributor, which excludes the person who crosses 80 percent. Including that person instead,
+which the function will do on request with `include_crosser=True`, drops the agreement to
+93.57 percent and turns the residue into 2,846 one-directional commits with none coming back
+the other way. A lopsided residue is the signature of the wrong boundary; a symmetric one of
+this size is not.
 
 #%% md
 ## Stage 4: join rates, leave rates, and retention

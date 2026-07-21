@@ -1662,3 +1662,45 @@ merely at theoretical risk: it was silently losing data on a real repository.
 Notebook 06's prose and its Exercise 2 assertion message both need rewriting
 to match. Queued with the other notebook 06 fixes.
 
+### 2026-07-27 — Notebooks 01, 03, 04, 05 fix pass applied
+
+All four rebuilt and re-executed clean: 50/59/47/42 cells, markdown 48/49/49/48
+percent, lint 0 problems each, exit 0 in 4/3/2/3 seconds.
+
+Highlights of what changed:
+
+- Notebook 01's circular error box is fixed. It now shows the error the stated
+  cause actually produces, `TypeError: list indices must be integers or slices,
+  not str`, triggered and verified, with the `KeyError` kept as the named
+  second failure mode.
+- Notebook 01's figures dropped from **9 rendered images to 6**, one per
+  figure, and the commit-graph first render now carries a title.
+- The three hand-drawn diagrams no longer use the ecosystem palette. They were
+  spending OSS4SG green and OSS indigo on "commit box" and "master", which
+  means something else in every other notebook.
+- Notebook 03's opener no longer claims a single commit "carries forty six
+  documented fields". It now says forty six across the two endpoints, forty
+  three from the schema and three read off the cached response, with the
+  9-against-11 key split stated.
+- The three-million-commits figure now carries its citation, verified at
+  `paper.txt:82` and `paper.txt:1076`.
+- Notebook 04 now states X31: `.equals()` returns True on all 90 OSS rows and
+  all 193 OSS4SG rows, with the Table 3 contradiction spelled out, and the
+  Merged PR Count row marked as not present in the shipped data.
+- Notebook 05's `state` verdict moved out of the opener and behind the cell
+  that demonstrates it, and its second predict prompt now asks about a
+  population the notebook actually computes.
+
+Two things the fix agent pushed back on rather than applying blindly, both
+correctly:
+
+- **My instruction said Table 3's ID column runs "IDs 0 to 5".**
+  `research/paper-tables-verbatim.md:81-84` says IDs 1 to 5, with ID 0 meaning
+  "not part of any correlated cluster". The draft stated no range, so it was
+  right either way, and the agent left it rather than introducing my error.
+- Restoring one quotation in full would have reintroduced a banned word inside
+  a quoted sentence. It took the stated alternative, dropped the phrase "in
+  full", and marked each elision with what it held.
+
+**All 15 notebooks: 0 problems.**
+
