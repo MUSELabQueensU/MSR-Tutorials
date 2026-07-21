@@ -88,37 +88,50 @@ with this repository and Python 3.13 gets a working series.
 
 ---
 
-## Review status, and what is still open
+## Review status
 
-Notebooks 00 and 02 have been through two full adversarial cycles with their
-findings applied. Notebooks 01, 03, 04, 05 have been reviewed once and their
-findings are **logged but not yet applied**. Notebooks 06 to 14 are in review
-now.
+**Every notebook has been through at least one adversarial review cycle.**
+Reviewers were told to find problems, not to approve, and they did: between
+them they raised roughly 120 findings across the fifteen notebooks, of which
+about 20 were blocking.
+
+| Notebooks | Reviewed | Fixes applied |
+|---|---|---|
+| 00, 02 | 2 cycles each | yes |
+| 01, 03, 04, 05 | 1 cycle | yes |
+| 06, 07, 08, 09 | 1 cycle | in flight |
+| 10, 11, 12, 13 | 1 cycle | in flight |
+| 14 | 1 cycle | in flight |
 
 **Nothing is marked NEEDS-ATTENTION.** Every notebook executes and passes
-every mechanical check. What is outstanding is prose polish and a recurring
-pedagogical defect worth knowing about:
+every mechanical check at all times; the outstanding work is prose accuracy.
 
-**The most common real defect across the series is a spoiled predict-before-run
-prompt** — the notebook asks the learner to predict something whose answer
-appears earlier on the same page. Reviewers found this in 01 (three of four),
-03 (one of five), 04 (both) and 05 (both). It is a one-line fix each time,
-moving the answer after the code cell, and it is the first thing I would fix
-next.
+Two findings from the last review round were severe enough that I verified and
+fixed them at source myself rather than delegating:
 
-The other open items, all logged with file and cell references in
-`BUILD_LOG.md`:
-- Notebook 01's second error box shows a `KeyError` where the stated cause
-  produces a `TypeError`, and the prescribed fix is what produces the
-  `KeyError`. That one would send a learner in a circle.
-- Notebook 04 labels Table 3's five section headings as "clusters", which
-  collides with the paper's real correlation-cluster concept.
-- Notebook 05's collector claims ETag behaviour that only runs under
-  `--refresh`.
-- Figures in notebooks 01, 10 and others render twice, because the inline
-  backend auto-displays and a trailing bare `fig` displays again.
+**The filtering funnel does reproduce the paper's dataset exactly.** I had
+concluded it could not. I searched cutoff dates from 2024-10-25 forward,
+anchored on a constant from the wrong script, found nothing, and wrote the
+negative result up as a finding. A reviewer widened the window. With a cutoff
+anywhere in **2024-09-09 to 2024-09-27** the activity row matches the paper
+cell for cell (81 / 56 / 25) and so does the final count (289 = 198 + 91).
+X25 is corrected, and the corrected version is a better finding: the filter is
+reproducible, nothing records what the constant was, and the three artefacts
+in the package need three different effective dates spanning eleven weeks.
 
----
+**My commit parser had the bug it warned about.** I wrote that the ASCII
+separator bytes `0x1e` and `0x1f` "cannot appear in git's own output" and
+built `scripts/extract_commits.py` on them. A reviewer made a commit
+containing both. Git stores them verbatim, and my parser silently truncated
+the subject. Switched to NUL, which is the byte git genuinely cannot store,
+and which the research pack had licensed all along. **The fix recovered ten
+commits' churn on a real repository**, so the bug was losing data, not merely
+risking it.
+
+The most common non-severe defect across the whole series is a
+predict-before-run prompt whose answer appears earlier on the page. Reviewers
+found it in nine of the fifteen notebooks. It is a one-line move each time and
+it is in every fix pass.
 
 ## What I got wrong, so you can calibrate
 

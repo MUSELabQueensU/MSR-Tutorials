@@ -187,7 +187,8 @@ disagree = flagged.is_core != flagged.is_core_recomputed
 print(f"{int(flagged.is_core_recomputed.sum()):,} of {len(flagged):,} commits "
       f"flagged core ({core_share_80:.2f}%)")
 print(f"shipped is_core column: {flagged.is_core.mean() * 100:.2f}%")
-print(f"the two agree on {(~disagree).mean() * 100:.1f}% of commits")
+print(f"the two agree on {(~disagree).mean() * 100:.2f}% of commits, and differ in "
+      f"{flagged.loc[disagree, 'project'].nunique()} of {flagged.project.nunique()} projects")
 print(f"  shipped casual, recomputed core: {int((disagree & flagged.is_core_recomputed).sum()):,}")
 print(f"  shipped core, recomputed casual: {int((disagree & flagged.is_core).sum()):,}")
 
@@ -270,24 +271,32 @@ row_sg = quadrants[quadrants.ecosystem == "OSS4SG"].iloc[0]
 row_oss = quadrants[quadrants.ecosystem == "OSS"].iloc[0]
 
 record("OSS4SG Stable", f"{row_sg.Stable}%", "60%", "match")
-record("OSS4SG sticky", f"{row_sg.sticky}%", "63.4%", "match")
+record("OSS4SG sticky", f"{row_sg.sticky}%", "63.4%", "near", "X19")
 record("OSS Unstable", f"{row_oss.Unstable}%", "74%", "near", "X19")
 record("OSS magnetic", f"{row_oss.magnetic}%", "75.4%", "near", "X19")
 print(f"{len(results)} rows recorded")
 
 #%% md
-### Why the OSS side lands 2.8 points off
+### Why only one of the four lands on the printed number
 
-Two of these four reproduce to a tenth of a point and two do not, and the pattern says where to
-look: both near-misses are on the conventional OSS side.
+OSS4SG Stable comes out at 59.7 against a printed 60, which is the same number at the precision
+the paper used. The other three miss: sticky by 0.2 points, Unstable by 2.8, magnetic by 1.4.
 
-`join_leave_all_stages.csv` covers 217 projects, 144 OSS4SG and 73 conventional OSS. The paper
-analyses 289 projects, 198 and 91. The conventional OSS group in the file this notebook reads
-is 18 projects short of the one the paper reported on, and 18 projects out of 91 is enough to
-move a percentage by a few points. `BUILD_LOG.md` records this as X19.
+One cause covers all three. `join_leave_all_stages.csv` covers 217 projects, 144 OSS4SG and 73
+conventional OSS. The paper analyses 289, 198 and 91. Both groups in the file this notebook
+reads are short of the groups the paper reported on, the OSS side by 18 projects and the OSS4SG
+side by 54, and a denominator that small moves a percentage by more than a rounding step.
+`BUILD_LOG.md` records this as X19.
 
-That is a named cause, which is what separates "near" from "disagrees". It is not an
-explanation of the direction of the gap, and this notebook does not claim it is.
+The sticky row is the one worth pausing on, because 0.2 points is close enough to be waved
+through. It cannot be. With 144 projects in the denominator, the reachable percentages step by
+0.69 points: 91 projects give 63.19 percent and 92 give 63.89. There is no count of projects
+out of 144 that prints as 63.4, under this threshold rule or any other. So the row gets `near`
+with X19 named against it, the same verdict its two siblings carry for the same reason, rather
+than a `match` bought by rounding a tenth of a point away.
+
+A named cause is what separates "near" from "disagrees". It is not an explanation of the
+direction of any of the three gaps, and this notebook does not claim it is.
 
 ## Stage 6: Mann-Whitney with a Bonferroni correction
 
