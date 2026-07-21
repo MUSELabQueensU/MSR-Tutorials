@@ -302,7 +302,8 @@ direction of any of the three gaps, and this notebook does not claim it is.
 
 The paper compares 23 metrics between the two ecosystems. Testing 23 hypotheses at the usual
 0.05 makes roughly one false positive expected by chance alone, so the threshold is divided by
-the number of comparisons.
+the number of comparisons. `run_tests` puts every metric through `scipy.stats.mannwhitneyu`,
+the rank-based test that makes no assumption about the shape of either distribution [6].
 
 Expect 0.05 / 23 = 0.002174, which the paper rounds to 0.0022.
 
@@ -323,7 +324,8 @@ print(f"{len(results)} rows recorded")
 #%% md
 Core Contributor Count is the row that carries the paper's community argument: a median of 4
 core contributors in OSS4SG against 3 in conventional OSS, significant under the corrected
-threshold, with a small effect size by Cliff's delta.
+threshold, with a small effect size by Cliff's delta, the ordinal statistic that counts how
+often a value from one group beats one from the other [3].
 
 The `ratio_minus_1` column is not comparable to the paper's last column and this notebook does
 not record it. The paper divides every metric by the project's source code character count
@@ -334,7 +336,9 @@ Notebook 11 shows both.
 
 Scott-Knott takes a set of groups, sorts them by mean, and splits the sorted list at the point
 that maximises the between-group F statistic, recursing while the split stays significant.
-Groups that survive in the same partition are declared indistinguishable.
+Groups that survive in the same partition are declared indistinguishable. What runs below is
+the plain test. Notebook 12 works through the ESD variant, which adds a normality correction
+before the split and an effect-size merge after it [4].
 
 The six groups are the two ecosystems crossed with the three life stages. Expect four distinct
 ranks over six groups, in the pattern 4 / 3 / 2 / 2 / 1 / 1 reading from the highest retention
@@ -463,7 +467,9 @@ That is as far as the evidence goes. Two candidate explanations fit it, a differ
 and a different k, and nothing available here chooses between them. `BUILD_LOG.md` records it
 as X20. This notebook reports 0.2637 and does not assert 0.404.
 
-A silhouette of 0.26 is weak separation. The four clusters are still usable as a description,
+A silhouette of 0.26 is weak separation. The score compares each point's mean distance to its
+own cluster against its mean distance to the nearest other one [5], so 0.26 says the two
+distances are close. The four clusters are still usable as a description,
 and the Table 4 percentages above still reproduce, but the claim that the data points fit their
 assigned clusters well is not supported by the file that ships with it.
 
