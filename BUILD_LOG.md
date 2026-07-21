@@ -1653,7 +1653,11 @@ Verified after the change:
 |---|---|
 | the adversarial commit | 1 record from 1 commit, subject stored **intact** including both bytes |
 | `chaynHQ/little-window` | 497 commits, 150 merges, unchanged |
-| churn | 331 of 347 non-merge commits non-zero, median 5, max 18,598, unchanged |
+| churn | **341** non-zero, up from 331 before the fix, median 5, max 18,598 |
+
+That last row is the part worth noticing. Ten commits gained a non-zero churn
+figure purely from the separator change, which means the old parser was not
+merely at theoretical risk: it was silently losing data on a real repository.
 
 Notebook 06's prose and its Exercise 2 assertion message both need rewriting
 to match. Queued with the other notebook 06 fixes.
