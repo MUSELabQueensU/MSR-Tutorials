@@ -1,6 +1,8 @@
 # Findings against the ICSE 2026 paper
 
-Forty-five numbered discrepancies found while building this tutorial series.
+Forty-six numbered findings from building this tutorial series. Forty-five are
+discrepancies in the paper or its artefacts; one, X46, is a bug of my own that
+is worth knowing about anyway.
 Each was verified against a file on disk. `BUILD_LOG.md` carries the full
 evidence and the session it was checked in; this file is the index, sorted by
 what a reviewer would do about it.
@@ -48,7 +50,7 @@ leave.
 
 | # | What |
 |---|---|
-| **X25** | `isRepoActive()` calls `datetime.now()` (`repoScraping.py:751-761`), so the filter's answer depends on the day it runs. **Run today it leaves zero projects**, since the newest `lastContribution` in the catalogue is 2024-10-26. The Active/Inactive split needs a cutoff of 2024-10-27 to 2024-10-30 to reproduce; the `Filtered-*` lists need 2024-11-02 to 2024-11-28. Two artefacts in one package, produced at least three days apart. |
+| **X25** | `isRepoActive()` calls `datetime.now()` (`repoScraping.py:751-761`), so the filter's answer depends on the day it runs. **Run today it leaves zero projects**, since the newest `lastContribution` in the catalogue is 2024-10-26. The filter *is* reproducible once the clock is replaced with a constant, and the right constant recovers the published dataset exactly: a cutoff anywhere in **2024-09-09 to 2024-09-27** gives the activity row 81 / 56 / 25 and the remaining row 289 / 198 / 91, both cell for cell. What is missing is any record of what that constant was. And the package disagrees with itself about it: the `Active`/`Inactive` split needs 2024-10-27 to 2024-10-30, the `Filtered-*` lists need 2024-11-02 to 2024-11-28, and Table 1 needs 2024-09-09 to 2024-09-27. **Three artefacts in one download, three effective dates, eleven weeks apart.** |
 | **X35** | `experiment_commit_analysis.py:130` clones with `--depth 1` and then reads full history. A depth-1 clone contains exactly one commit: tested, 1 against 497 for the same repository. |
 | **X24** | The contributor criterion is applied to `numAuthenticatedContributors`, not `numContributors` (`repoScraping.py:1352`). Table 1's row label says only "< 10 Contributors". The two columns differ by 61 projects on the first step. |
 | **X04** | `RQ2_commits_with_core.csv` has zero in `insertions`, `deletions` and `churn` on all 19,467 rows, confirmed with two independent parsers. Core Development Ratio cannot be computed from it. A trailing record separator in a `git log --numstat` format string produces exactly this, and I reproduced the bug and its symptom while writing `scripts/extract_commits.py`. Not proof of the cause. |
@@ -75,6 +77,7 @@ leave.
 | **X03** | The two filtered project files total 283 where the paper reports 289. |
 | **X23** | `daily_commit_frequency.csv` is indexed over 366 days; the extraction script builds `range(1, 366)`, which is 365 and silently drops 29 February. |
 | **X42** | The global medians land exactly on two projects, since 217 is odd. Switching `>` to `>=` moves OSS4SG sticky from 63.2% to 62.5%. |
+| **X46** | Not a finding against the paper. My own extractor asserted that `0x1e` and `0x1f` cannot appear in git output and was built on them. Git stores both verbatim, and the parser silently truncated any subject containing one. Switched to NUL. Listed here because the same trap is available to anyone writing a `git log` parser. |
 | **X01, X13, X17, X26, X28, X45** | Smaller items: the brief's own description of the sample size, the absence of the `.head(2)` bug it referenced, the raw-versus-normalised metric caveat, filter-order attribution, a second confirmation of X21, and a gap in my own bot filter. See `BUILD_LOG.md`. |
 
 ---
