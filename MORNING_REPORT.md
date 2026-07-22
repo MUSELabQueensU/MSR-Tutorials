@@ -135,33 +135,53 @@ it is in every fix pass.
 
 ## What I got wrong, so you can calibrate
 
-Six of my own errors, all caught by reviewers or drafters rather than by me,
-all fixed. I list them because the failure modes are the useful part.
+Nine of my own errors, every one caught by a reviewer or a drafter rather than
+by me, all fixed. The failure modes are the useful part, so they are listed
+worst first.
 
-1. **`data/cache/` was gitignored from the first commit.** Every Module B
-   notebook promises it runs offline from cached responses, and on a fresh
-   clone that was false. Your brief says the cache must be committed. Found by
-   the notebook 02 reviewer, which proved it by repointing the cache at an
-   empty directory rather than by reading the ignore file.
-2. **I wrote "over twenty-five years" where the answer is 25 days.** Three
-   million commits at 5,000 requests an hour is 600 hours. Wrong by a factor
-   of 365. The notebook 03 drafter refused the figure and recomputed.
-3. **The core-contributor boundary was backwards in my spec and my script.**
-   The study excludes the contributor who crosses 80%, not includes them. The
-   difference is 99.87% agreement with the study's own labels against 93.57%.
-   Found by the notebook 09 drafter, which went and read the study's actual
-   code rather than trusting my description.
-4. **My X20 reasoning was invalid.** I claimed Soft-DTW k-means produces no
-   inertia, so an inertia column proved a Euclidean sweep. It does produce
-   one. The conclusion survives on better evidence, the monotone shape of the
-   column, supplied by the notebook 13 drafter.
-5. **My style linter allowed 55% markdown where the contract says 50**, and
+1. **I published a negative finding without checking my search window.** I
+   concluded the paper's filtering funnel could not be reproduced, and wrote
+   that into the build log, `FINDINGS.md`, a spec and a notebook's prose. I
+   had searched cutoff dates from 2024-10-25 forward because I anchored on a
+   constant belonging to a different script. A reviewer widened the window and
+   the answer appeared: **2024-09-09 to 2024-09-27 reproduces the activity row
+   and the final counts exactly**. A negative result is a claim and I did not
+   test mine.
+2. **My commit parser had the exact bug it warned against.** I asserted that
+   `0x1e` and `0x1f` cannot appear in git output and built the extractor on
+   them. A reviewer made a commit containing both; git stores them verbatim
+   and my parser silently truncated the subject. Switched to NUL. **The fix
+   recovered ten commits' churn on a real repository.**
+3. **`data/cache/` was gitignored from the first commit**, so the offline
+   promise every Module B notebook makes was false on a fresh clone. Your
+   brief says the cache must be committed. Found by a reviewer that proved it
+   by repointing the cache at an empty directory rather than by reading the
+   ignore file.
+4. **I graded a disagreement as a match.** The capstone defines "match" as
+   agreeing to the precision the paper printed, then marked 63.2% against
+   63.4% as a match, in a table whose own exercise says that quietly turning a
+   disagreement into a match is the failure mode the series exists to prevent.
+   Corrected to `near`, and the tally is 11 / 5 / 2, not 12 / 4 / 2.
+5. **The core-contributor boundary was backwards in my spec and my script.**
+   The study excludes the contributor who crosses 80%, not includes them: 99.87%
+   agreement with the study's own labels against 93.57%. Found by a drafter
+   that read the study's actual code rather than trusting my description. Worse,
+   my fix then left stale numbers in prose I had already written.
+6. **I wrote "over twenty-five years" where the answer is 25 days.** Wrong by a
+   factor of 365. A drafter refused the figure and recomputed.
+7. **My X20 reasoning was invalid.** I claimed Soft-DTW k-means produces no
+   inertia, so an inertia column proved a Euclidean sweep. It does produce one.
+   The conclusion survived on better evidence supplied by a drafter.
+8. **My style linter allowed 55% markdown where the contract says 50**, and
    later flagged banned words inside real cited paper titles, where editing to
    satisfy the linter would have been falsification.
-6. **My cutoff date was one day off.** 2024-10-31 reproduces 1,038 of 1,039
-   rows, not all of them; the correct window is 2024-10-27 to 2024-10-30.
+9. **My cutoff date was a day off** on a smaller claim: 2024-10-31 reproduces
+   1,038 of 1,039 rows, not all of them.
 
----
+The pattern worth noticing: **six of the nine are cases where I stated
+something confidently without running the check that would have falsified
+it.** The adversarial review loop caught all of them, which is the argument
+for having run it.
 
 ## The findings that would matter to a reviewer of your paper
 

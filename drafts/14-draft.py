@@ -569,34 +569,29 @@ for verdict in ("match", "near", "disagrees"):
     print(f"{verdict:<10} {int(tally.get(verdict, 0)):>2} of {len(comparison_table)}")
 
 #%% md
-Twelve matches, four near-matches with X19 and X25 named against them, and two disagreements.
+Eleven matches, five near-matches with X19 and X25 named against them, and two disagreements.
 
 Compare that against the number you predicted at the top. Most people writing down a prediction
 before a reproduction pick either "all of them" or "almost none", and the interesting answer is
 neither.
 
 The figure below draws the same three counts, because a verdict distribution is the summary of
-a reproduction and it belongs on one axis.
+a reproduction and it belongs on one axis. Its bars are grey rather than the green and indigo
+used everywhere else in this series: those two colours mean OSS4SG and conventional OSS, and a
+verdict is not an ecosystem. The ramp runs light to dark towards `disagrees`, which is the
+column a reader should land on.
 
 #%% code
 counts = [int(tally.get(v, 0)) for v in ("match", "near", "disagrees")]
 names = ["match", "near,\nnamed cause", "disagrees"]
 
 fig, ax = plt.subplots(figsize=(6.5, 4))
-ax.bar(names, counts, color=[OSS4SG, "#F59E0B", OSS], width=0.55)
+ax.bar(names, counts, color=[CASUAL, MUTED, INK], width=0.55)
 label_bars(ax)
 ax.set_ylim(0, max(counts) * 1.2)
-fig
-
-#%% code
-finish(
-    ax,
-    title="Reproduction outcome across eighteen published quantities",
-    xlabel="Verdict",
-    ylabel="Quantities",
-)
+finish(ax, title="Reproduction outcome across eighteen published quantities",
+       xlabel="Verdict", ylabel="Quantities")
 savefig(fig, "../figures/14-reproduction-verdicts.png")
-fig
 
 #%% md
 ### Exercise 1
@@ -676,11 +671,12 @@ core_80 = count_core(commits, 0.80)
 core_70 = count_core(commits, 0.70)
 ```
 
-204 core contributors at 0.80, 134 at 0.70, and the commit share falls from 81.86 percent to
-72.42 percent. A third of the core disappears while the work it accounts for falls by nine
-points, which is the asymmetry to notice: the contributors dropped were the ones doing least.
-All of it follows from a ten point change in a threshold the paper states as a rule of thumb
-carried over from prior work.
+183 core contributors at 0.80, 113 at 0.70, and the commit share falls from 75.43 percent to
+60.03 percent. The core loses 38.3 percent of its members, well over a third, while the share
+of the work it accounts for falls by 15.4 points. That is the asymmetry to notice: the
+contributors the lower threshold drops were the ones doing least, so the count moves further
+than the work does. All of it follows from a ten point change in a threshold the paper states
+as a rule of thumb carried over from prior work.
 
 Every RQ2 number in this notebook rests on that threshold. None of them is reported with a
 sensitivity analysis, in the paper or here, and that is a gap rather than a criticism of either.
@@ -734,8 +730,8 @@ reasonable next thing to do with this notebook.
 
 Not a recap. The question this notebook makes answerable.
 
-**It establishes three things.** OSS4SG projects in this sample retain contributors better in
-the early stage: a median retention ratio of 8.48 percent against 2.94 percent, with early-stage
+OSS4SG projects in this sample retain contributors better in the early
+stage: a median retention ratio of 8.48 percent against 2.94 percent, with early-stage
 OSS4SG ranked alone at the top of all six groups by Scott-Knott. Their core contributors carry
 more of the work and keep carrying it: 55 percent of late-stage OSS4SG projects sit in High
 Constant Core against 25 percent of conventional OSS, and none at all are in the declining
@@ -747,9 +743,9 @@ sizes on every popularity metric under a corrected significance threshold.
 once, at one moment, with no intervention and no ordering between a project's mission and its
 outcomes. Nothing in that design distinguishes "a social mission retains contributors" from
 "the kind of project that attracts committed contributors also tends to have a social mission",
-and no amount of statistical significance changes that. The paper's own threats to validity
-section is where the authors say as much [1]. A reader who takes the retention gap as an
-argument for adding a mission statement to a project has read a causal claim into a
+and no amount of statistical significance changes that. Nothing in this notebook rules the
+second reading out, because nothing in the data could. A reader who takes the retention gap as
+an argument for adding a mission statement to a project has read a causal claim into a
 cross-sectional comparison.
 
 **And two published claims did not reproduce.** The silhouette score of 0.404 at K = 4 is not
@@ -761,9 +757,9 @@ Neither is fatal to the paper. The silhouette describes how tidy the clusters ar
 clusters contain, and the Table 4 percentages that carry the actual finding reproduce to the
 decimal. The churn claim is one half of one figure, and the OSS4SG half of it holds.
 
-Both belong in any account of what this reproduction found. `BUILD_LOG.md` carries all
-thirty four discrepancies found while building this series, X01 through X34, each one with the
-file and line that produced it. The two above are the ones that changed a published sentence.
+Both belong in any account of what this reproduction found. `BUILD_LOG.md` carries every
+discrepancy this series found, each one with the file and line that produced it. The two above
+are the ones that changed a published sentence.
 
 Being able to say which parts of a paper reproduced and which did not is worth more than being
 able to say that it reproduced.
