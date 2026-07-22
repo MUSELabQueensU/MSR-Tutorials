@@ -9,8 +9,8 @@ with every number traced to the file it came from.
 **1. Revoke two GitHub tokens.** Details in the security section below. Do
 this before anything else.
 
-**2. `BUILD_LOG.md`, the discrepancy tables.** Forty-five numbered findings,
-X01 to X45. Most are defects in the published paper rather than in the
+**2. `BUILD_LOG.md`, the discrepancy tables.** Forty-six numbered findings,
+X01 to X46. Most are defects in the published paper rather than in the
 tutorials, and several would matter to a reviewer. If you read five, read
 **X05, X31, X33, X39 and X21**.
 
