@@ -70,7 +70,7 @@ specs/       what each notebook set out to teach
 research/    the sources behind each notebook's claims, with every URL verified
 drafts/      the plain-text source each notebook is built from
 review/      execution screenshots and the build tooling
-FINDINGS.md  46 findings: 45 against the paper and its artefacts, 1 of my own
+FINDINGS.md  47 findings: 46 against the paper and its artefacts, 1 of my own
 BUILD_LOG.md how the series was built, and every number traced to its file
 ```
 

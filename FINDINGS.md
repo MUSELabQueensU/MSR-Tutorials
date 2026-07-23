@@ -1,8 +1,8 @@
 # Findings against the ICSE 2026 paper
 
-Forty-six numbered findings from building this tutorial series. Forty-five are
-discrepancies in the paper or its artefacts; one, X46, is a bug of my own that
-is worth knowing about anyway.
+Forty-seven numbered findings from building this tutorial series. Forty-six
+are discrepancies in the paper or its artefacts; one, X46, is a bug of my own
+that is worth knowing about anyway.
 Each was verified against a file on disk. `BUILD_LOG.md` carries the full
 evidence and the session it was checked in; this file is the index, sorted by
 what a reviewer would do about it.
@@ -31,6 +31,7 @@ leave.
 | **X21** | Figure 5's claim that conventional OSS falls "under 50% code churn most of the year around" (`paper.txt:710-713`) is contradicted by the study's own weekly file, which puts it **above** 0.5 in 33 of 53 weeks, mean 0.5585. The OSS4SG half of the claim holds. | `weekly_core_ratio.csv` |
 | **X18** | The quadrant thresholds are described as medians "per category" (`paper.txt:364-365`). Per-category medians give 50.7% sticky and 49.3% magnetic, reproducing nothing. One global median pair reproduces all four published figures within 2.8 points. A median split applied inside the group being described lands near 50% by construction, so the stated rule cannot yield a stability finding at all. | `join_leave_all_stages.csv` |
 | **X29** | The paper calls the test "Scott-Knott-ESD" and says it "incorporates both statistical significance and effect size" (`paper.txt:394-397`). Grepping all 96 lines of `scott_knott.py` for cliff, delta, effect, cohen, esd and magnitude returns **zero hits**. It splits on an F-test p-value alone. | `scott_knott.py:28-52` |
+| **X47** | The paper uses **causal verbs on cross-sectional results and never disclaims causation**. `causal`, `causation` and `cross-sectional` appear **zero times** in all 1,286 lines. The Threats to Validity section covers selection, identity resolution, normalisation and language coverage, and never says the design is observational. Meanwhile contribution (3) reads "We **demonstrate** that mission-driven goals **influence** engagement patterns", and five other passages use *shape*, *impact*, *drives* and *affects*. This is the cheapest of the forty-seven to fix: the results do not change, only the verbs. | `paper.txt:105, 114, 119, 198, 503, 947` |
 | **X20** | The clustering silhouette does not reproduce. The paper reports 0.404 at K = 4; the shipped sweep gives **0.2637** at k = 4, with its maximum 0.4312 at k = 2. | `elbow_scores.csv` |
 
 ## Tier 2 — internal inconsistencies inside the paper
