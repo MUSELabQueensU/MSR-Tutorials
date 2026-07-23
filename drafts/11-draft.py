@@ -622,26 +622,33 @@ Python handles in well under a second.
 The assertion compares your answer against the same quantity computed by
 `scripts.stats_tests.cliffs_delta`, which reaches it by sorting instead of looping.
 
+Each `...` below is a blank for you to fill. Leave one in place and the cell says so and
+skips its own check, which is why a fresh copy of this notebook runs clean without having
+answered anything.
+
 #%% code
 from scripts.stats_tests import cliffs_delta
 
 a_stars = oss4sg["numStars"].dropna().values
 b_stars = oss["numStars"].dropna().values
 
-star_wins = sum(1 for a in a_stars for b in b_stars if a > b)
-star_losses = sum(1 for a in a_stars for b in b_stars if a < b)
-delta_stars = (star_wins - star_losses) / (len(a_stars) * len(b_stars))
+star_wins = ...    # your turn
+star_losses = ...  # your turn
 
-close_to(
-    delta_stars,
-    cliffs_delta(a_stars, b_stars),
-    1e-9,
-    "Your delta does not match the library's. If yours is the same magnitude with the "
-    "opposite sign, you counted B beating A instead of A beating B: the first group named "
-    "is the one whose wins go in the numerator, and OSS4SG is the first group here, so a "
-    "negative delta is correct. If yours is roughly half the right size you divided by "
-    "193 + 90 instead of 193 * 90.",
-)
+if star_wins is ... or star_losses is ...:
+    print("blanks not filled, so the check below is skipped")
+else:
+    delta_stars = (star_wins - star_losses) / (len(a_stars) * len(b_stars))
+    close_to(
+        delta_stars,
+        cliffs_delta(a_stars, b_stars),
+        1e-9,
+        "Your delta does not match the library's. If yours is the same magnitude with the "
+        "opposite sign, you counted B beating A instead of A beating B: the first group "
+        "named is the one whose wins go in the numerator, and OSS4SG is the first group "
+        "here, so a negative delta is correct. If yours is roughly half the right size you "
+        "divided by 193 + 90 instead of 193 * 90.",
+    )
 
 #%% md
 <details><summary>Solution</summary>
@@ -649,7 +656,6 @@ close_to(
 ```python
 star_wins = sum(1 for a in a_stars for b in b_stars if a > b)
 star_losses = sum(1 for a in a_stars for b in b_stars if a < b)
-delta_stars = (star_wins - star_losses) / (len(a_stars) * len(b_stars))
 ```
 
 -0.8078. Negative, because conventional OSS wins most of the pairs, and large by the
@@ -663,15 +669,19 @@ A colleague hands you a delta of 0.4 with no label attached. Classify it.
 
 #%% code
 supplied_delta = 0.4
-label = magnitude(supplied_delta)
+label = ...  # your turn
 
-check(
-    label == "medium",
-    "0.4 is not in the bracket you named. The four bands are negligible below 0.147, small "
-    "from 0.147 up to but not including 0.33, medium from 0.33 up to but not including "
-    "0.474, and large at 0.474 and above. Which bracket contains 0.4? Check also that you "
-    "took the absolute value first, since the bands are symmetric about zero.",
-)
+if label is ...:
+    print("blank not filled, so the check below is skipped")
+else:
+    check(
+        label == "medium",
+        "0.4 is not in the bracket you named. The four bands are negligible below 0.147, "
+        "small from 0.147 up to but not including 0.33, medium from 0.33 up to but not "
+        "including 0.474, and large at 0.474 and above. Which bracket contains 0.4? Check "
+        "also that you took the absolute value first, since the bands are symmetric about "
+        "zero.",
+    )
 
 #%% md
 <details><summary>Solution</summary>
@@ -703,15 +713,16 @@ for low, high, band in [(0, 0.147, "negligible"), (0.147, 0.33, "small"),
                         (0.33, 0.474, "medium"), (0.474, 1.0, "large")]:
     for sign in (1, -1):
         ax_d.axhspan(sign * low, sign * high, color=MUTED, alpha=0.10)
-    ax_d.annotate(band, xy=(0.995, (low + high) / 2), xycoords=("axes fraction", "data"),
-                  fontsize=8, color=MUTED, ha="right", va="center")
+        ax_d.annotate(band, xy=(0.995, sign * (low + high) / 2),
+                      xycoords=("axes fraction", "data"), fontsize=8, color=MUTED,
+                      ha="right", va="center")
 
 ax_d.bar([n for n, _ in deltas], [d for _, d in deltas],
          color=[OSS4SG if d > 0 else OSS for _, d in deltas])
 ax_d.axhline(0, color=MUTED, linewidth=1)
 ax_d.set_ylim(-1, 1)
 ax_d.set_xlim(-0.7, len(deltas) - 0.3 + 1.3)  # right margin, or the band labels land on a bar
-label_bars(ax_d, fmt="{:+.2f}")
+label_bars(ax_d, fmt="{:+.3f}")
 plt.setp(ax_d.get_xticklabels(), rotation=30, ha="right")
 finish(ax_d, title="Cliff's delta, OSS4SG against conventional OSS, raw metrics",
        xlabel="Metric (Table 3 row)", ylabel="Cliff's delta")
@@ -719,10 +730,18 @@ savefig(fig_d, "../figures/11-cliffs-delta.png")
 
 #%% md
 Green bars are metrics where OSS4SG wins more pairs, indigo bars where conventional OSS
-does. The three popularity metrics land in the large band with the sign the paper reports.
-Contributor Count lands at -0.43, medium, against the paper's S. Core Contributor Count
-lands at +0.33, small, against the paper's M. Commit Count lands at +0.22, small, again
-against M. Closed PR Count lands at +0.10, negligible, against M.
+does. The band names are written down both sides of the panel, because the shading is
+mirrored about zero and four of the seven bars point downward.
+
+The three popularity metrics land in the large band with the sign the paper reports.
+Contributor Count lands at -0.429, medium, against the paper's S. Core Contributor Count
+lands at +0.326, small, against the paper's M. Commit Count lands at +0.216, small, again
+against M. Closed PR Count lands at +0.101, negligible, against M.
+
+Three decimals on those labels rather than two, for one reason. Core Contributor Count is
+0.326137, and the small band ends at 0.33. Printed as +0.33 the bar sits on the boundary
+while the sentence beside it says small, which reads as a contradiction until you see the
+third decimal.
 
 ## Reading the ratio column
 
@@ -742,18 +761,22 @@ Compute both readings of the printed 1.80 and assert they disagree.
 #%% code
 printed = 1.80
 
-caption_reading = printed + 1
-prose_reading = printed
+caption_reading = ...  # your turn
+prose_reading = ...    # your turn
 
-print(f"caption, (OSS4SG/OSS - 1) = {printed}, so OSS4SG/OSS = {caption_reading}")
-print(f"prose,   1.8 times higher, so OSS4SG/OSS = {prose_reading}")
 print(f"raw medians in this file: {4.0 / 3.0:.2f} times")
-check(
-    caption_reading != prose_reading,
-    "These two readings came out equal, which they cannot be: the caption subtracts 1 and "
-    "the prose does not. Set caption_reading to printed + 1 and prose_reading to printed, "
-    "then read the two printed lines and decide which one the table's own caption supports.",
-)
+if caption_reading is ... or prose_reading is ...:
+    print("blanks not filled, so the check below is skipped")
+else:
+    print(f"caption, (OSS4SG/OSS - 1) = {printed}, so OSS4SG/OSS = {caption_reading}")
+    print(f"prose,   1.8 times higher, so OSS4SG/OSS = {prose_reading}")
+    check(
+        caption_reading != prose_reading,
+        "These two readings came out equal, which they cannot be: the caption subtracts 1 "
+        "and the prose does not. Set caption_reading to printed + 1 and prose_reading to "
+        "printed, then read the two printed lines and decide which one the table's own "
+        "caption supports.",
+    )
 
 #%% md
 <details><summary>Solution</summary>
@@ -852,4 +875,10 @@ https://doi.org/10.2307/2333709
 https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.probplot.html
 
 [11] MSR Tutorials series, "Research Pack 11: Mann-Whitney U and Effect Sizes,"
-`research/11-research.md`, sections 1.2, 3.3, 4.2, 4.3 and 5.2, 2026.
+`research/11-research.md`, sections 1.2, 3.3, 4.2, 4.3 and 5.2, 2026. An unpublished file
+in this repository, not a citable source, and named as such wherever it is cited.
+
+[12] Y. Benjamini and Y. Hochberg, "Controlling the False Discovery Rate: A Practical and
+Powerful Approach to Multiple Testing," *Journal of the Royal Statistical Society, Series B
+(Methodological)*, vol. 57, no. 1, pp. 289-300, 1995.
+https://doi.org/10.1111/j.2517-6161.1995.tb02031.x

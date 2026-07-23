@@ -1754,3 +1754,42 @@ that the paper does not say.
 I made exactly the mistake this series spends fifteen notebooks warning
 against: I characterised what a source says without opening it.
 
+### 2026-07-27 09:10 — Notebook 14 fix pass applied
+
+51 cells, 23 markdown (45%), lint clean, exit 0 in 7 seconds. The capstone
+table now reads, from the executed notebook:
+
+```
+match      11 of 18
+near        5 of 18
+disagrees   2 of 18
+```
+
+`OSS4SG sticky` moved from `match` to `near / X19`, which is what its two
+siblings already carried, and the unreachability argument is now in the prose:
+144 projects step the percentage by 0.69 points at a time, 91/144 = 63.19 and
+92/144 = 63.89, so 63.4 is not a value this denominator can produce.
+
+The three stale passages were rewritten from the cell output rather than
+patched. The asymmetry paragraph was kept and inverted: instead of explaining
+a one-directional gap that no longer exists, it now uses the **symmetric**
+28-each-way residue as evidence that the boundary is right, and contrasts it
+against `include_crosser=True`, which the agent ran and which gives 93.57%
+agreement with 2,846 commits in one direction and zero coming back.
+
+Three things the fix agent got right by refusing an instruction of mine:
+
+- I said the discrepancy count was X45. It checked and found **X46** with no
+  gaps, so it dropped the count from the prose rather than write a number that
+  would go stale again. It was right, and the count is now 47.
+- I gave a cause for a `ModuleNotFoundError` box that **does not reproduce**.
+  With the working directory at the repo root and `sys.path.insert(0, "..")`,
+  the import succeeds, because the kernel's own directory is already on
+  `sys.path`. The agent found the cause that does reproduce, running a
+  `from scripts...` cell before the setup cell, and wrote the box around that.
+- It removed the threats-to-validity claim rather than citing a section
+  nobody had read. See X47 and my error 10.
+
+**All 15 notebooks: 0 problems**, after rebuilding and re-executing notebook
+10, which a concurrent fix pass had left built but not run.
+
