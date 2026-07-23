@@ -135,7 +135,7 @@ it is in every fix pass.
 
 ## What I got wrong, so you can calibrate
 
-Nine of my own errors, every one caught by a reviewer or a drafter rather than
+Ten of my own errors, every one caught by a reviewer or a drafter rather than
 by me, all fixed. The failure modes are the useful part, so they are listed
 worst first.
 
@@ -177,11 +177,19 @@ worst first.
    satisfy the linter would have been falsification.
 9. **My cutoff date was a day off** on a smaller claim: 2024-10-31 reproduces
    1,038 of 1,039 rows, not all of them.
+10. **I asserted what the paper's threats section says without reading it.** I
+   wrote that the study's non-causal design is acknowledged there. The words
+   `causal`, `causation` and `cross-sectional` appear **zero times in the
+   whole paper**. A fix agent refused to cite it, and the notebook now argues
+   non-causality from the design itself. That grep also turned up X47, which
+   is now a Tier 1 finding.
 
-The pattern worth noticing: **six of the nine are cases where I stated
+The pattern worth noticing: **seven of the ten are cases where I stated
 something confidently without running the check that would have falsified
 it.** The adversarial review loop caught all of them, which is the argument
-for having run it.
+for having run it. Error 10 is the sharpest: I characterised what a source
+says without opening it, which is the single thing this series spends fifteen
+notebooks warning against.
 
 ## The findings that would matter to a reviewer of your paper
 

@@ -152,8 +152,10 @@ wide margin.
 
 Read that result with one caution attached. Shapiro-Wilk's power to detect any departure
 from normality grows with sample size, so at large n it flags departures far too small to
-matter for the validity of a t-test [11]. A rejection belongs beside the histogram and the
-QQ plot, never on its own. Here the visual evidence and the formal test agree, and a skew
+matter for the validity of a t-test. That caution carries no reference number here because
+it has no single canonical paper behind it: research pack 11 checked, and reports it as
+standard statistical practice rather than a citable finding. A rejection belongs beside the
+histogram and the QQ plot, never on its own. Here the visual evidence and the formal test agree, and a skew
 of 10.7 is not a small departure, so the conclusion holds: compare these groups with a
 test that does not assume normality.
 
@@ -337,15 +339,19 @@ inflating type II errors" [5], so a threshold 23 times stricter makes a genuine 
 correspondingly harder to detect. Benjamini and Hochberg's false discovery rate is the
 standard less conservative alternative, controlling the expected proportion of false
 positives among the results called significant rather than the probability of any false
-positive at all [11].
+positive at all [12].
 
 ### Exercise 1
 
 Compute the corrected threshold the paper uses. `n_metrics` and `alpha` are already
 defined above.
 
+This is the one exercise on the page that ships with its answer in place, because every
+cell after it compares a p-value against `bonferroni`. Cover the first line, work the
+division out on paper, then uncover it.
+
 #%% code
-bonferroni = alpha / n_metrics
+bonferroni = alpha / n_metrics  # answered, because every later significance test reads it
 
 print(f"{alpha} / {n_metrics} = {bonferroni:.6f}, which rounds to {round(bonferroni, 4)}")
 close_to(
