@@ -15,6 +15,10 @@ apply that rule, watch it produce numbers that match nothing published, then app
 different rule that reproduces all four. Which one describes what the paper's numbers came
 from is a question the data answers and the prose does not.
 
+`paper.txt` is a text extraction of the published PDF and is not redistributable here, so
+every `paper.txt:NNN` pointer on this page indexes the authors' own copy rather than a file
+you can open from this repository.
+
 Five ideas: a rolling window, a join rate, a leave rate, a retention ratio, and a median
 split.
 
@@ -265,7 +269,6 @@ for ax, values, centre, name in [
     ax.set_ylim(0, 38)
 
 fig.tight_layout()
-fig
 
 #%% code
 savefig(fig, "../figures/10-two-formulas.png")
@@ -288,12 +291,9 @@ The paper classifies stability with a median split, `paper.txt:364-365`:
 "Per category" means one median pair computed inside OSS4SG and a different pair computed
 inside conventional OSS. Read that sentence twice, then predict.
 
-Under a per-category split, what percentage of OSS4SG projects will come out sticky, which
-is the paper's name for low leave rate? The published answer is 63.4%. Write your number
-down before you run anything.
-
-The arithmetic to reason with is this: a median cuts a group in half by construction, so
-roughly half of OSS4SG will sit below the OSS4SG leave median.
+You know the published figure for the OSS4SG sticky share, the paper's name for a low leave
+rate: 63.4%. Write down whether you expect the per-category rule to land above it, below it,
+or on it. Commit to a direction before you run anything.
 
 #%% md
 ## The global split first
@@ -304,8 +304,10 @@ once across all 217 projects, applied to both ecosystems.
 Both comparisons use `>` on both axes, so a project sitting exactly on a median counts as
 low. That is not a hypothetical. 217 is odd, so each median is an observed value:
 `liberapay.com` sits exactly on the global join median and `sugar` exactly on the global
-leave median. Switch both comparisons to `>=` and two OSS4SG projects move out of Stable,
-taking the OSS4SG sticky share from 63.2% to 62.5%.
+leave median. Switch both comparisons to `>=` and both of them leave Stable, but only one
+costs a sticky point: `liberapay.com` becomes Attractive, which is still sticky, while
+`sugar` becomes Unattractive, which is not. The OSS4SG sticky count falls from 91 to 90,
+which is 63.2% to 62.5%.
 
 Nobody will thank you for a footnote about tie handling. Everybody will notice a number that
 moved by 0.7 points for a reason the methods section never mentions.
@@ -483,7 +485,7 @@ into a proof, and it costs three lines of arithmetic.
 Now run the per-category split, the one `paper.txt:364-365` describes. Two medians inside
 OSS4SG, two different medians inside conventional OSS, each ecosystem cut against its own.
 
-Compare what comes out against the number you predicted a few cells ago.
+Compare the direction that comes out against the one you predicted a few cells ago.
 
 #%% code
 per_cat = df.copy()
@@ -598,8 +600,8 @@ corners. A kernel density estimate underneath the dots shows where the mass actu
 scatter of 144 overlapping points does not, and `seaborn.kdeplot` draws one from a pair of
 coordinates [9].
 
-This takes two cells. The first draws the data, the second annotates it, and the figure
-object survives in between.
+This takes two cells. The first draws and titles the panels, the second adds the median
+lines and the quadrant names, and the figure object survives in between.
 
 #%% code
 fig3, axes3 = plt.subplots(1, 2, figsize=(11, 5), sharex=True, sharey=True)
@@ -612,21 +614,19 @@ for ax, eco, colour in [(axes3[0], "OSS4SG", OSS4SG), (axes3[1], "OSS", OSS)]:
     ax.scatter(sub[LEAVE], sub[JOIN], s=16, color=colour, edgecolor="white", linewidth=0.4)
     ax.set_xlim(0, limit)
     ax.set_ylim(0, limit)
-
-fig3
+    finish(ax, title=f"{eco} ({len(sub)} projects)", xlabel="Average leave rate",
+           ylabel="Average join rate")
 
 #%% code
 corners = {"Stable": (0.02, 0.02), "Unattractive": (0.60, 0.02),
            "Attractive": (0.02, 0.60), "Unstable": (0.60, 0.60)}
 
-for ax, eco, n in [(axes3[0], "OSS4SG", 144), (axes3[1], "OSS", 73)]:
+for ax in axes3:
     ax.axvline(median_leave, color="#1E293B", linewidth=1.2, linestyle="--")
     ax.axhline(median_join, color="#1E293B", linewidth=1.2, linestyle="--")
     for name, (x, y) in corners.items():
         ax.text(x, y, name, color=QUADRANT_COLORS[name], fontsize=9, weight="bold",
                 ha="left" if x < 0.3 else "right", va="bottom" if y < 0.3 else "top")
-    finish(ax, title=f"{eco} ({n} projects)", xlabel="Average leave rate",
-           ylabel="Average join rate")
 
 fig3.suptitle("Project stability quadrants, global median thresholds", x=0.02, ha="left")
 fig3.tight_layout()
@@ -662,7 +662,6 @@ label_bars(ax4, fmt="{:.1f}")
 finish(ax4, title="Share of projects in each stability profile",
        xlabel="Profile (global median thresholds)", ylabel="Projects (%)", legend=True)
 savefig(fig4, "../figures/10-profiles.png")
-fig4
 
 #%% md
 Two tall bars in opposite corners, two mid-height ones facing them, and four stubs between.
@@ -697,8 +696,11 @@ for column in [JOIN, LEAVE]:
     print(f"{column:<20} p = {p:.3g}   Cliff's delta = {d:+.4f} ({magnitude(d)})")
 
 #%% md
-Both rates differ with p below 1e-8 and both effect sizes are large. The deltas are
-negative, which under this argument order means OSS4SG sits lower on both. Lower leave rate
+Both rates differ with p below 1e-8 and both effect sizes are large, though the join rate
+clears the boundary by 0.0095: its delta is -0.4835 against a large threshold of 0.474,
+where the leave rate's -0.5081 clears by 0.0341. Report the margin when it is that thin, or
+a reader has no way to know the letter would survive a slightly different sample. The deltas
+are negative, which under this argument order means OSS4SG sits lower on both. Lower leave rate
 is the sticky half of the paper's claim. Lower join rate is the part the summary sentence
 leaves out: OSS4SG projects are not only losing fewer people, they are taking in fewer.
 

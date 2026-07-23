@@ -75,8 +75,10 @@ answer: what does this study establish?
 It establishes that OSS4SG projects in this sample retain contributors better
 in early stages, that their core contributors carry more of the work, and that
 the two ecosystems separate cleanly on a six-group ranking. It does not
-establish that a social mission causes any of it. The design is
-cross-sectional and the paper's own threats section says so. The notebook ends
+establish that a social mission causes any of it: each project is observed
+once, with no intervention and no ordering between mission and outcome. The
+paper does not say this itself, and X47 records that it uses causal verbs
+instead. The notebook ends
 by naming the two published claims that did not reproduce and pointing the
 learner at `BUILD_LOG.md`.
 

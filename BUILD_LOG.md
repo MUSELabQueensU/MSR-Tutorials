@@ -1704,3 +1704,53 @@ correctly:
 
 **All 15 notebooks: 0 problems.**
 
+### X47 — the paper uses causal verbs on cross-sectional results and never disclaims causation
+
+Found while checking a claim of my own that turned out to be unsupported.
+
+**The words `causal`, `causation` and `cross-sectional` appear zero times in
+the entire paper.** Grepped, case-insensitive, across all 1,286 lines. The
+Threats to Validity section (`paper.txt:1038` onward) covers project
+selection, identity resolution, size normalisation and language coverage. It
+never states that the design is observational or that the results are
+associations.
+
+Meanwhile the paper's own framing is causal in at least six places:
+
+| Line | Text |
+|---|---|
+| 105 | "Contributor engagement patterns **shape** quality outcomes differently" |
+| 114 | "how mission-driven goals **impact** community dynamics, engagement, and code quality" |
+| 119 | "We **demonstrate** that mission-driven goals **influence** engagement patterns" |
+| 198 | "how social mission **shapes** OSS4SG community dynamics" |
+| 503 | "which **drives** more consistent and sustained development activity" |
+| 947 | "Contributor engagement patterns **affects** code quality approaches" |
+
+Line 119 is in the numbered contributions list, which is the part of a paper a
+reviewer reads first and quotes back. "We demonstrate that mission-driven
+goals influence engagement patterns" is a causal claim from a design that
+observes each project once, with no intervention and no temporal ordering
+between a project's mission and its outcomes.
+
+This is a Tier 1 finding. It is also the easiest of the forty-seven to fix:
+the results are unchanged, and the verbs are not.
+
+### My error 10 — I asserted what the paper's threats section says without reading it
+
+`MORNING_REPORT.md` and `specs/14-spec.md` both said the study "does not
+establish that a social mission causes any of it. The design is
+cross-sectional and **the paper's own threats section says so**."
+
+The first two sentences are sound and follow from the design. The third is
+something I made up. The notebook 14 fix agent could not support it, asked an
+agent to read `paper.txt:1020-1090`, was told there was no such sentence, and
+**removed the claim rather than citing something it had not read**. That was
+the right call and I verified it afterwards with the grep above.
+
+So the notebook now argues non-causality from the design itself, which is
+where the argument actually comes from, and attributes nothing to the paper
+that the paper does not say.
+
+I made exactly the mistake this series spends fifteen notebooks warning
+against: I characterised what a source says without opening it.
+
