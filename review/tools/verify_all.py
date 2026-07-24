@@ -83,6 +83,23 @@ def main():
 
     print(f"\n{len(paths)} notebooks, {total_fails} problem(s)")
 
+    # A notebook older than the draft it was built from is a stale build. Two
+    # reviews in this project were run against stale notebooks before anyone
+    # noticed, so this is checked rather than remembered.
+    drafts = REPO_ROOT / "drafts"
+    stale = []
+    for p in paths:
+        d = drafts / f"{p.name[:2]}-draft.py"
+        if d.exists() and d.stat().st_mtime > p.stat().st_mtime:
+            stale.append(f"{p.name} is older than {d.name}")
+    if stale:
+        print("\nSTALE BUILDS, rebuild these before trusting any review:")
+        for s in stale:
+            print("  -", s)
+        total_fails += len(stale)
+    else:
+        print("\nno stale builds: every notebook is newer than its draft")
+
     tracked = subprocess.run(["git", "ls-files"], cwd=REPO_ROOT,
                              capture_output=True, text=True).stdout.split()
     cached = [f for f in tracked if f.startswith("data/cache/")]
