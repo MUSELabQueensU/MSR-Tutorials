@@ -162,8 +162,14 @@ def lint(nb, path=""):
     if n_assert < 3:
         problems.append(f"REQUIRED: {n_assert} assertions, contract wants at least 3 self-checking exercises")
 
-    if "<details>" not in all_text:
+    n_open = all_text.count("<details>")
+    n_close = all_text.count("</details>")
+    if n_open == 0:
         problems.append("REQUIRED: no <details><summary>Solution</summary> block")
+    elif n_open != n_close:
+        # An unclosed block swallows every cell after it into a collapsed
+        # section, and the notebook still executes, so nothing else catches it.
+        problems.append(f"BROKEN MARKUP: {n_open} <details> against {n_close} </details>")
     if "## References" not in all_text and "## references" not in all_text.lower():
         problems.append("REQUIRED: no References section")
     if "predict" not in md_text:

@@ -1814,3 +1814,64 @@ flagged `12-scott-knott.ipynb` as older than `12-draft.py`, which is correct:
 a fix pass is editing that draft right now and the notebook has not been
 rebuilt yet.
 
+### X48 — three notebooks had unclosed `<details>` blocks, swallowing everything after them
+
+Found by the notebook 10-to-13 fix agent, which spotted it in notebook 12,
+reported it, and **deliberately did not fix it because it was not in its
+brief**. That was the right call and it let me check whether the problem was
+wider. It was:
+
+| draft | `<details>` | `</details>` |
+|---|---|---|
+| `08-draft.py` | 4 | 3 |
+| `09-draft.py` | 3 | **0** |
+| `12-draft.py` | 3 | 2 |
+
+An unclosed `<details>` renders every subsequent cell inside a collapsed
+block. Notebook 09 had **none** of its three closed, so from its first
+exercise onward the entire notebook was hidden behind a "Solution" toggle.
+
+Nothing else caught it. The notebook still executes, the lint passed, the
+screenshots were taken from HTML that renders the collapse faithfully, and I
+had inspected notebook 09's Lorenz figure without scrolling far enough to
+notice the page had folded up behind it.
+
+Fixed in all three: each block now closes at the end of the cell that opened
+it. All three rebuilt and re-executed clean, 3 seconds each.
+
+**And added to the linter**, so it cannot recur:
+
+```
+BROKEN MARKUP: {n_open} <details> against {n_close} </details>
+```
+
+with a comment saying why nothing else catches it.
+
+### 2026-07-27 — Notebooks 10 to 13 fix pass applied
+
+All four rebuilt and re-executed clean: 57 / 56 / 44 / 59 cells, markdown
+49.1 / 48.2 / 47.7 / 45.8 percent, lint 0 problems, exit 0 in 4 / 4 / 3 / 53
+seconds.
+
+Duplicate figure renders are gone: notebook 10 went from 7 images to 4, all
+distinct; notebook 12 from 6 to 4. Both notebooks' untitled intermediates now
+carry titles and axis labels.
+
+Notebook 12's cluster palette no longer fights the series convention. The box
+face keeps the ecosystem colour, so green means OSS4SG as it does everywhere
+else, and cluster rank rides on edge width instead.
+
+Notebook 13's synthetic guarantee is now true rather than aspirational: ten
+variables renamed to carry `synthetic`, and cell 0's claim restated to match
+what the code does.
+
+Three places the agent corrected **my** description rather than following it:
+
+- I said one intermediate figure in notebook 12 was untitled. Both were.
+- I said notebook 13's legend covered the High Constant Core trace. It covered
+  Increasing and Declining; High Constant sits at 0.81, above the legend box.
+- I asked it to point a Shapiro-Wilk caveat at a primary source.
+  `research/11-research.md` says explicitly there is no single quotable source
+  for it, so the agent removed the citation marker and said so in prose rather
+  than inventing one.
+

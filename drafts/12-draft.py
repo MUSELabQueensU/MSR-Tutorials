@@ -6,16 +6,15 @@ paper reports one ranking over all six rather than fifteen pairwise verdicts, an
 the procedure that produced the ranking at `paper.txt:391` [1].
 
 This page runs that procedure. It runs the lab's own implementation, unmodified, lifted
-straight out of the 96-line file that ships in `data/sample/`, and every one of the six
-group-to-cluster assignments comes back matching what the paper prints. After notebook 10,
-where the paper's stated method reproduced none of its own numbers, that will feel like an
-anticlimax. It should. When a method is fully specified and its data ships, replication is
-undramatic, and the undramatic case is worth seeing at least once.
+straight out of the 96-line file that ships in `data/sample/`, and puts its six
+group-to-cluster assignments beside the ones the paper prints. After notebook 10, where the
+paper's stated method reproduced none of its own numbers, that comparison is worth making
+carefully rather than assuming either answer in advance.
 
-What does not survive contact with the source is the name. The paper calls the test
-Scott-Knott-ESD and says it separates groups only on medium or large effect sizes. You will
-search the implementation for an effect size, find nothing, and then add one yourself and
-watch what it changes.
+The name is a separate question from the ranking. The paper calls the test Scott-Knott-ESD
+and says it separates groups only on medium or large effect sizes. You will search the
+implementation for an effect size, and what you find decides whether the paper named the
+right test.
 
 Four ideas: why fifteen tests is the wrong tool, recursive splitting on an ordering, a rank
 as a claim about groups of groups, and the difference between a significance gate and an
@@ -96,12 +95,13 @@ Expect 217 rows for early, 145 for mid, 73 for late.
 
 #%% code
 JOIN, LEAVE = "Average Join Rate", "Average Leave Rate"
-groups = {}
+groups, raw = {}, {}
 
 for stage in ["early", "mid", "late"]:
     stage_df = pd.read_csv(f"../data/sample/join_leave_{stage}.csv")
     stage_df["JoinRatio"] = (stage_df[JOIN] - stage_df[LEAVE]) / (stage_df[JOIN] + stage_df[LEAVE])
     print(f"{stage:<6} {len(stage_df):>4} rows", dict(stage_df["SG"].value_counts()))
+    raw[stage] = (int((stage_df.SG == 1).sum()), int((stage_df.SG == 0).sum()))
     groups[f"{stage}_oss4sg"] = stage_df.loc[stage_df.SG == 1, "JoinRatio"].dropna().values
     groups[f"{stage}_oss"] = stage_df.loc[stage_df.SG == 0, "JoinRatio"].dropna().values
 
@@ -117,7 +117,7 @@ through its middle years and busy at either end.
 ### If your F statistics all come back nan
 
 ```
-F_onewayResult(statistic=nan, pvalue=nan)
+F_onewayResult(statistic=np.float64(nan), pvalue=np.float64(nan))
 ```
 
 You dropped the `.dropna()`. There is no exception and no traceback: `scipy.stats.f_oneway`
@@ -127,11 +127,11 @@ recursion will run to completion and return a ranking built from nothing. Check 
 `np.isnan(values).any()` on each group before you test anything.
 
 The next cell puts the row count from the file beside the count that survives into the
-analysis.
+analysis. `raw` was filled from the three files as they were read, rather than typed out
+here, because a notebook arguing that you should check code against the sentence describing
+it has no business hand-copying its own numbers.
 
 #%% code
-raw = {"early": (144, 73), "mid": (90, 55), "late": (39, 34)}
-
 for stage, (n_sg, n_oss) in raw.items():
     kept_sg, kept_oss = len(groups[f"{stage}_oss4sg"]), len(groups[f"{stage}_oss"])
     print(f"{stage:<6} OSS4SG {n_sg:>3} -> {kept_sg:>3}   OSS {n_oss:>3} -> {kept_oss:>3}"
@@ -230,15 +230,18 @@ Four steps, and none of them is complicated.
    the block whole.
 4. Number the surviving blocks in order.
 
-Step 2 is where the saving lives. Six groups can be partitioned into two non-empty sets in
-31 ways, but Scott and Knott show, citing a 1958 result of Fisher's, that it is enough to
-look at the five cuts of the mean-ordered list [2]. Contiguous cuts only. That is not an
-implementation shortcut, it is a theorem in the original paper.
+Step 2 is where the saving lives. Scott and Knott show, citing a 1958 result of Fisher's,
+that it is enough to look at the contiguous cuts of the mean-ordered list rather than at
+every way of dividing six groups into two non-empty sets [2]. That is not an implementation
+shortcut, it is a theorem in the original paper.
 
-Here are all five, on the real data.
+The next cell counts both, then runs every contiguous cut on the real data. Expect 31
+two-part splits against 5 contiguous ones.
 
 #%% code
 order = summary.sort_values("mean %")["group"].tolist()
+splits = sum(comb(len(order), i) for i in range(1, len(order))) // 2
+print(f"{splits} two-part splits of {len(order)} groups, {len(order) - 1} of them contiguous\n")
 
 for i in range(1, len(order)):
     left = np.concatenate([groups[g] for g in order[:i]])
@@ -311,6 +314,7 @@ in which case you would have hit `FileNotFoundError` first, or the two marker st
 been edited. They have to match the reference file character for character, including the
 `df = pd.DataFrame(data_tuples` that marks where the function ends and the study's own
 plotting code begins.
+</details>
 
 #%% code
 reference = Path("../data/sample/_scott_knott_reference.py").read_text()
@@ -433,12 +437,17 @@ different sentences, and only the second one is supported.
 
 ## Figure: the paper's Figure 2, rebuilt
 
-Box plots of all six groups in mean order, coloured by assigned cluster. `Axes.boxplot`
-draws a box from the quartiles with whiskers at 1.5 times the interquartile range [9]. Two
-cells again: the first draws, the second labels.
+Box plots of all six groups in mean order. `Axes.boxplot` draws a box from the quartiles
+with whiskers at 1.5 times the interquartile range [9]. Two cells again: the first draws,
+the second labels.
+
+Colour keeps the meaning it has carried for eleven notebooks, green for OSS4SG and indigo
+for conventional OSS. Cluster rank rides on the outline instead, thickest for cluster 4 and
+thinnest for cluster 1, so the ranking never overwrites the ecosystem.
 
 #%% code
-rank_colour = {4: OSS4SG, 3: "#34D399", 2: "#A5B4FC", 1: OSS}
+eco_colour = {g: (OSS4SG if g.endswith("_oss4sg") else OSS) for g in groups}
+rank_edge = {4: 3.2, 3: 2.4, 2: 1.6, 1: 0.8}
 ordered = summary.sort_values("mean %")["group"].tolist()
 
 fig, ax = plt.subplots(figsize=(9, 5))
@@ -446,19 +455,19 @@ boxes = ax.boxplot([groups[g] for g in ordered], patch_artist=True, widths=0.6,
                    medianprops={"color": INK, "linewidth": 1.8})
 
 for patch, g in zip(boxes["boxes"], ordered):
-    patch.set_facecolor(rank_colour[labels[g]])
+    patch.set_facecolor(eco_colour[g])
     patch.set_alpha(0.85)
-    patch.set_edgecolor(MUTED)
+    patch.set_edgecolor(INK)
+    patch.set_linewidth(rank_edge[labels[g]])
 
-fig
+finish(ax, title="Retention ratio by life stage and ecosystem, Scott-Knott clusters",
+       xlabel="Group, ordered by mean retention ratio", ylabel="Retention ratio (J-L)/(J+L)")
 
 #%% code
 ax.axhline(0, color=INK, linewidth=1.0, linestyle="--")
 ax.set_xticks(range(1, len(ordered) + 1),
               [f"{g}\ncluster {labels[g]}\nn = {len(groups[g])}" for g in ordered], fontsize=9)
 ax.set_ylim(-1.05, 1.05)
-finish(ax, title="Retention ratio by life stage and ecosystem, Scott-Knott clusters",
-       xlabel="Group, ordered by mean retention ratio", ylabel="Retention ratio (J-L)/(J+L)")
 savefig(fig, "../figures/12-scott-knott-boxes.png")
 fig
 
@@ -508,12 +517,13 @@ for left, right, F, p, _, keep, depth in trace:
             child = box(half, 2 - depth, "#E2E8F0")
             ax2.plot([parent, child], [3 - depth - 0.22, 2 - depth + 0.22], color=MUTED, lw=1)
 
-fig2
+finish(ax2, title="Scott-Knott recursion, with the p-value at each tested split",
+       xlabel="Group, ordered by mean retention ratio", ylabel="Recursion depth")
 
 #%% code
 for g in ordered:
-    ax2.add_patch(Rectangle((pos[g] - 0.45, -0.22), 0.9, 0.44,
-                            facecolor=rank_colour[labels[g]], edgecolor=MUTED, alpha=0.85))
+    ax2.add_patch(Rectangle((pos[g] - 0.45, -0.22), 0.9, 0.44, facecolor=eco_colour[g],
+                            edgecolor=INK, linewidth=rank_edge[labels[g]], alpha=0.85))
     ax2.text(pos[g], 0, str(labels[g]), ha="center", va="center", fontsize=11, color="white")
 
 ax2.set_xticks(range(len(ordered)), ordered, rotation=30, ha="right", fontsize=9)
@@ -521,8 +531,6 @@ ax2.set_yticks([3, 2, 1, 0], ["all six", "depth 1", "depth 2", "cluster"])
 ax2.set_ylim(-0.5, 3.6)
 ax2.set_xlim(-0.8, len(ordered) - 0.2)
 ax2.grid(False)
-finish(ax2, title="Scott-Knott recursion, with the p-value at each tested split",
-       xlabel="Group, ordered by mean retention ratio", ylabel="Recursion depth")
 savefig(fig2, "../figures/12-split-tree.png")
 fig2
 
@@ -622,7 +630,7 @@ conservative the test is [4].
 
 The log transform has its own history: Herbold argued it can break the ANOVA assumptions it
 was meant to repair, and the original authors removed it in package version 1.2.2 in May
-2017 [4]. CRAN carries version 2.0.3, published in May 2018 [8]. So "ESD log-transforms" is version-dependent and needs a date attached.
+2017 [4]. So "ESD log-transforms" is version-dependent and needs a release attached.
 
 None of that appears in the file you searched a moment ago. What it means for this
 analysis is the next two cells.
@@ -737,7 +745,7 @@ Validation Techniques for Defect Prediction Models'," *IEEE Transactions on Soft
 Engineering*. [Online]. Available:
 https://www.swe.informatik.uni-goettingen.de/sites/default/files/publications/paper.pdf
 
-[5] J. Demsar, "Statistical Comparisons of Classifiers over Multiple Data Sets," *Journal of
+[5] J. Demšar, "Statistical Comparisons of Classifiers over Multiple Data Sets," *Journal of
 Machine Learning Research*, vol. 7, pp. 1-30, 2006. [Online]. Available:
 https://jmlr.org/papers/v7/demsar06a.html
 
@@ -749,7 +757,7 @@ non-parametric effect size program for two groups of observations," *Universitas
 Psychologica*, vol. 10, no. 2, pp. 545-555, 2011.
 
 [8] C. Tantithamthavorn, "ScottKnottESD: The Scott-Knott Effect Size Difference (ESD)
-Test," CRAN, version 2.0.3, 2018. [Online]. Available:
+Test," CRAN. [Online]. Available:
 https://cran.r-project.org/web/packages/ScottKnottESD/index.html
 
 [9] Matplotlib development team, "matplotlib.axes.Axes.boxplot." [Online]. Available:

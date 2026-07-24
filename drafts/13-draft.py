@@ -13,11 +13,12 @@ Stage one builds the machinery on 21 real projects out of `commits_with_churn.cs
 curve per project, from real commits with real churn. Stage two demonstrates the clustering
 on a synthetic set with a fixed seed, shaped to look like the four published patterns.
 Twenty-one projects cannot honestly be split into four groups, so nothing in stage two is a
-finding about anything; every variable in it is named `synthetic_` and every figure title
-says SYNTHETIC. Stage three reads the lab's own published clustering off two CSV files and
-reproduces Table 4.
+finding about anything: every name it carries forward has `synthetic` in it, every figure it
+draws is titled SYNTHETIC, and every table it prints sits under a SYNTHETIC line. Stage
+three reads the lab's own published clustering off two CSV files and reproduces Table 4.
 
-Two published claims do not survive stage three, and both get shown rather than smoothed.
+Not every published claim survives stage three, and the ones that do not get shown rather
+than smoothed.
 
 Prerequisites are notebooks 07, 09 and 11.
 
@@ -160,8 +161,7 @@ between 0 and 1 from one window to the next.
 
 Look at any two curves that fall and ask how you would measure whether they fall the same
 way. The obvious answer is to subtract them point by point and add up the squares, which is
-Euclidean distance. The obvious answer is wrong here, and the next section shows why in one
-figure.
+Euclidean distance.
 
 ## Predict before you run
 
@@ -184,9 +184,10 @@ print(f"Euclidean distance between a curve and a shifted copy of itself: {euclid
 print(f"Euclidean distance between the curve and itself:                 {np.sqrt(((wave - wave) ** 2).sum()):.4f}")
 
 #%% md
-6.4554 between two curves of identical shape. Euclidean distance has no way to say "this
-peak happened, three steps later"; it can only compare index against index, so a shift in
-time reads to it as a difference in value at every single index.
+6.4554 between two curves of identical shape. The obvious answer is wrong here. Euclidean
+distance has no way to say "this peak happened, three steps later"; it can only compare
+index against index, so a shift in time reads to it as a difference in value at every
+single index.
 
 Dynamic time warping searches instead over alignments. Sakoe and Chiba's 1978 dynamic
 programming formulation [2] fills a cost matrix with the recurrence
@@ -352,7 +353,7 @@ Forty curves, ten of each of the four shapes the paper names, 60 points each, se
 shapes are flat and low, rising, flat and high, and falling.
 
 #%% code
-LENGTH, PER_SHAPE = 60, 10
+SYNTHETIC_LENGTH, SYNTHETIC_PER_SHAPE = 60, 10
 SYNTHETIC_SHAPES = {
     "Low Core Activity": lambda t: 0.10 + 0.00 * t,
     "Increasing Core Activity": lambda t: 0.15 + 0.70 * t,
@@ -362,11 +363,11 @@ SYNTHETIC_SHAPES = {
 
 def make_synthetic(seed=42):
     rng = np.random.default_rng(seed)
-    t = np.linspace(0, 1, LENGTH)
+    t = np.linspace(0, 1, SYNTHETIC_LENGTH)
     curves, labels = [], []
     for name, shape in SYNTHETIC_SHAPES.items():
-        for _ in range(PER_SHAPE):
-            noisy = shape(t) + rng.normal(0, 0.04, LENGTH) + rng.normal(0, 0.03)
+        for _ in range(SYNTHETIC_PER_SHAPE):
+            noisy = shape(t) + rng.normal(0, 0.04, SYNTHETIC_LENGTH) + rng.normal(0, 0.03)
             curves.append(np.clip(noisy, 0, 1))
             labels.append(name)
     return np.array(curves)[:, :, None], np.array(labels)
@@ -395,10 +396,10 @@ print("the 21 real curves, 20 points each, resampled to 100:", real_resampled.sh
 #%% code
 fig_syn, ax_syn = plt.subplots(figsize=(9, 5))
 for curve, label in zip(synthetic_X[:, :, 0], synthetic_planted):
-    ax_syn.plot(range(LENGTH), curve, color=CLUSTER_COLORS[label], alpha=0.6, linewidth=1.2)
+    ax_syn.plot(range(SYNTHETIC_LENGTH), curve, color=CLUSTER_COLORS[label], alpha=0.6, linewidth=1.2)
 for label, colour in CLUSTER_COLORS.items():
     ax_syn.plot([], [], color=colour, label=label)
-ax_syn.set_xlim(0, LENGTH - 1)
+ax_syn.set_xlim(0, SYNTHETIC_LENGTH - 1)
 ax_syn.set_ylim(0, 1)
 finish(ax_syn, title="SYNTHETIC curves, 40 generated series with known groups, seed 42",
        xlabel="Timestep", ylabel="Core development ratio (synthetic)", legend=True)
@@ -462,13 +463,13 @@ the fit takes more iterations to settle.
 
 #%% code
 start = time.time()
-sharp_km = TimeSeriesKMeans(n_clusters=4, metric="softdtw", metric_params={"gamma": 0.01},
+synthetic_sharp_km = TimeSeriesKMeans(n_clusters=4, metric="softdtw", metric_params={"gamma": 0.01},
                             max_iter=50, random_state=42, n_init=4)
-sharp_labels = sharp_km.fit_predict(synthetic_X)
+synthetic_sharp_labels = synthetic_sharp_km.fit_predict(synthetic_X)
 print(f"SYNTHETIC fit in {time.time() - start:.1f}s")
 
 print(pd.crosstab(pd.Series(synthetic_planted, name="planted shape (synthetic)"),
-                  pd.Series(sharp_labels, name="cluster")).to_string())
+                  pd.Series(synthetic_sharp_labels, name="cluster")).to_string())
 
 #%% md
 Ten, ten, ten, ten, one shape per cluster, no leakage. The same data, the same seed, the
@@ -486,13 +487,15 @@ That is the right default when clusters should be defined by shape. It is the wr
 here, and two flat lines show why.
 
 #%% code
-flat_low = np.full((1, LENGTH, 1), 0.05) + np.random.default_rng(1).normal(0, 0.01, (1, LENGTH, 1))
-flat_high = np.full((1, LENGTH, 1), 0.85) + np.random.default_rng(2).normal(0, 0.01, (1, LENGTH, 1))
+shape = (1, SYNTHETIC_LENGTH, 1)
+synthetic_flat_low = np.full(shape, 0.05) + np.random.default_rng(1).normal(0, 0.01, shape)
+synthetic_flat_high = np.full(shape, 0.85) + np.random.default_rng(2).normal(0, 0.01, shape)
 
-scaled = TimeSeriesScalerMinMax().fit_transform(np.vstack([flat_low, flat_high]))
-print(f"before scaling: means {flat_low.mean():.2f} and {flat_high.mean():.2f}")
-print(f"after scaling:  means {scaled[0].mean():.2f} and {scaled[1].mean():.2f}, "
-      f"ranges {np.ptp(scaled[0]):.2f} and {np.ptp(scaled[1]):.2f}")
+synthetic_scaled = TimeSeriesScalerMinMax().fit_transform(
+    np.vstack([synthetic_flat_low, synthetic_flat_high]))
+print(f"before scaling: means {synthetic_flat_low.mean():.2f} and {synthetic_flat_high.mean():.2f}")
+print(f"after scaling:  means {synthetic_scaled[0].mean():.2f} and {synthetic_scaled[1].mean():.2f}, "
+      f"ranges {np.ptp(synthetic_scaled[0]):.2f} and {np.ptp(synthetic_scaled[1]):.2f}")
 
 #%% md
 A project sitting flat at 0.05 and a project sitting flat at 0.85 come out of per-series
@@ -527,49 +530,53 @@ Write your answer down. Two sweeps run first, on the synthetic data, so you have
 to compare the shipped file against.
 
 #%% code
-euclidean_sweep = []
+synthetic_euclidean_sweep = []
 for k in range(2, 11):
     model = TimeSeriesKMeans(n_clusters=k, metric="euclidean", max_iter=50,
                              random_state=42, n_init=4)
     labels = model.fit_predict(synthetic_X)
-    euclidean_sweep.append((k, model.inertia_, silhouette_score(synthetic_X, labels,
+    synthetic_euclidean_sweep.append((k, model.inertia_, silhouette_score(synthetic_X, labels,
                                                                 metric="euclidean")))
 
-euclidean_sweep = pd.DataFrame(euclidean_sweep, columns=["k", "inertia", "silhouette"])
+synthetic_euclidean_sweep = pd.DataFrame(synthetic_euclidean_sweep, columns=["k", "inertia", "silhouette"])
 print("SYNTHETIC, Euclidean metric")
-print(euclidean_sweep.round(4).to_string(index=False))
+print(synthetic_euclidean_sweep.round(4).to_string(index=False))
 
 #%% md
 The Euclidean sweep is a textbook picture on data with four planted groups. Inertia falls
 2.57, 1.32, 0.13 and then flattens, so the bend is at k = 4. The silhouette peaks at 0.8335,
 also at k = 4. Both aids agree with the truth, which is what a sanity check is for.
 
-Now the same sweep under the metric the paper actually used. This cell takes about
-twenty-seven seconds, and the k range stops at 7 because the soft-DTW inertia becomes
-infinite at k = 8 on this data.
+Now the same sweep under the metric the paper actually used. This cell takes about thirty
+seconds. The sweep stops at 7 rather than 10, and the last two lines fit k = 8 on its own to
+show why instead of asking you to take it on trust. Expect an inertia of `inf` there.
 
 #%% code
-softdtw_sweep = []
+synthetic_softdtw_sweep = []
 for k in range(2, 8):
     model = TimeSeriesKMeans(n_clusters=k, metric="softdtw", metric_params={"gamma": 1.0},
                              max_iter=50, random_state=42, n_init=4)
     labels = model.fit_predict(synthetic_X)
-    softdtw_sweep.append((k, model.inertia_, silhouette_score(synthetic_X, labels,
+    synthetic_softdtw_sweep.append((k, model.inertia_, silhouette_score(synthetic_X, labels,
                                                               metric="softdtw",
                                                               metric_params={"gamma": 1.0})))
 
-softdtw_sweep = pd.DataFrame(softdtw_sweep, columns=["k", "inertia", "silhouette"])
+synthetic_softdtw_sweep = pd.DataFrame(synthetic_softdtw_sweep, columns=["k", "inertia", "silhouette"])
 print("SYNTHETIC, Soft-DTW metric, gamma 1.0")
-print(softdtw_sweep.round(4).to_string(index=False))
+print(synthetic_softdtw_sweep.round(4).to_string(index=False))
+
+synthetic_overflow = TimeSeriesKMeans(n_clusters=8, metric="softdtw", metric_params={"gamma": 1.0},
+                                      max_iter=50, random_state=42, n_init=4).fit(synthetic_X)
+print(f"\nSYNTHETIC, k = 8 inertia: {synthetic_overflow.inertia_}")
 
 #%% code
 fig_k, axes_k = plt.subplots(1, 2, figsize=(11, 4))
-axes_k[0].plot(euclidean_sweep["k"], euclidean_sweep["inertia"], marker="o", color=OSS)
+axes_k[0].plot(synthetic_euclidean_sweep["k"], synthetic_euclidean_sweep["inertia"], marker="o", color=OSS)
 finish(axes_k[0], title="SYNTHETIC, Euclidean inertia (an elbow at k = 4)",
        xlabel="Number of clusters k", ylabel="Inertia")
-axes_k[1].plot(euclidean_sweep["k"], euclidean_sweep["silhouette"], marker="o",
+axes_k[1].plot(synthetic_euclidean_sweep["k"], synthetic_euclidean_sweep["silhouette"], marker="o",
                color=OSS, label="Euclidean")
-axes_k[1].plot(softdtw_sweep["k"], softdtw_sweep["silhouette"], marker="s",
+axes_k[1].plot(synthetic_softdtw_sweep["k"], synthetic_softdtw_sweep["silhouette"], marker="s",
                color=CORE, label="Soft-DTW, gamma 1.0")
 finish(axes_k[1], title="SYNTHETIC, silhouette by metric", xlabel="Number of clusters k",
        ylabel="Mean silhouette score", legend=True)
@@ -579,22 +586,30 @@ fig_k.tight_layout()
 savefig(fig_k, "../figures/13-synthetic-k-selection.png")
 
 #%% md
-The soft-DTW inertia rises with k: 9441 at k = 2, 10223 at k = 6. It does not fall, because
-it is not a sum of squared distances. It is a sum of soft-DTW values, and soft-DTW values
-can be negative and are not distances, so an elbow plot of that column has no bend to find
-and no meaning if you found one. The Euclidean inertia in the left panel is the shape an
-elbow plot is supposed to have.
+The soft-DTW inertia climbs with k: 9441.49 at k = 2 against 10222.97 at k = 6. It does not
+fall the way a Euclidean inertia does. It moves down exactly once, from 10222.9665 at k = 6
+to 10222.5939 at k = 7, and a drop of 0.3726 on a value above ten thousand is not a bend.
+The reason is that it is not a sum of squared distances. It is a sum of soft-DTW values, and
+soft-DTW values can be negative and are not distances, so an elbow plot of that column has
+no bend to find and no meaning if you found one. Then it stops being a number at all: k = 8
+returns `inf`, which is why the sweep ends where it does. The Euclidean inertia in the left
+panel is the shape an elbow plot is supposed to have.
 
-The soft-DTW silhouette peaks at k = 6, not at the k = 4 the data was built with. Research
-pack 13 documents this as a known failure mode: adding clusters shrinks each point's
-distance to its nearest neighbouring cluster, so the average silhouette can prefer a
-partition that is not the useful one [12].
+The soft-DTW silhouette peaks at k = 6, 0.7737 against 0.5514 at the k = 4 the data was
+built with. Research pack 13 documents a silhouette failure mode, and it runs the other way:
+adding clusters shrinks each point's distance to its nearest neighbouring cluster, which
+pulls the average down and drags the maximum toward a coarse partition such as k = 2 [12].
+Three cells from now `elbow_scores.csv` shows that documented direction on the lab's own
+sweep, with its own maximum sitting at k = 2. What happened here is the opposite excursion
+from the same underlying looseness, and the lesson survives either way: a silhouette maximum
+is not an answer to how many clusters there are.
 
 Remember both shapes, because the next cell opens the lab's own sweep.
 
 ## Stage three, the published clustering
 
-Stage two is over. Nothing below is synthetic.
+Stage two is over. Everything below reads the shipped files; the one synthetic value that
+reappears is labelled where it appears.
 
 `elbow_scores.csv` ships in `colab_derived/` and holds the sweep behind Figure 6 of the
 paper. Expect nine rows, k from 2 to 10, with `inertia` and `silhouette` columns.
@@ -633,7 +648,8 @@ compare_to_paper("silhouette at k = 4", float(elbow.loc[elbow["k"] == 4, "silhou
                  0.404, tol=0.01)
 print(f"shipped file's own maximum:      {elbow['silhouette'].max()} at k = "
       f"{int(elbow.loc[elbow['silhouette'].idxmax(), 'k'])}")
-print(f"this notebook's Soft-DTW k = 4:  {softdtw_sweep.loc[softdtw_sweep['k'] == 4, 'silhouette'].iloc[0]:.4f} (synthetic data)")
+stage_two_k4 = synthetic_softdtw_sweep.loc[synthetic_softdtw_sweep["k"] == 4, "silhouette"]
+print(f"this notebook's Soft-DTW k = 4:  {stage_two_k4.iloc[0]:.4f} (SYNTHETIC data)")
 print("inertia monotonically decreasing?", bool((elbow['inertia'].diff().dropna() < 0).all()))
 
 #%% code
@@ -701,7 +717,8 @@ ax_c.set_xlim(0, 84)
 ax_c.set_ylim(0, 1)
 finish(ax_c, title="The four published centroids, named by their shape",
        xlabel="Resampled time index (0 = project start, 84 = project end)",
-       ylabel="Core development ratio", legend=True)
+       ylabel="Core development ratio")
+ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)  # four traces fill the panel
 savefig(fig_c, "../figures/13-published-centroids.png")
 
 #%% code
