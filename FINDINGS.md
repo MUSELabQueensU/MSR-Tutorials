@@ -1,8 +1,8 @@
 # Findings against the ICSE 2026 paper
 
-Forty-seven numbered findings from building this tutorial series. Forty-six
-are discrepancies in the paper or its artefacts; one, X46, is a bug of my own
-that is worth knowing about anyway.
+Forty-eight numbered findings from building this tutorial series. Forty-six
+are discrepancies in the paper or its artefacts; two, X46 and X48, are bugs of
+my own that are worth knowing about anyway.
 Each was verified against a file on disk. `BUILD_LOG.md` carries the full
 evidence and the session it was checked in; this file is the index, sorted by
 what a reviewer would do about it.
@@ -79,6 +79,7 @@ leave.
 | **X23** | `daily_commit_frequency.csv` is indexed over 366 days; the extraction script builds `range(1, 366)`, which is 365 and silently drops 29 February. |
 | **X42** | The global medians land exactly on two projects, since 217 is odd. Switching `>` to `>=` moves OSS4SG sticky from 63.2% to 62.5%. |
 | **X46** | Not a finding against the paper. My own extractor asserted that `0x1e` and `0x1f` cannot appear in git output and was built on them. Git stores both verbatim, and the parser silently truncated any subject containing one. Switched to NUL. Listed here because the same trap is available to anyone writing a `git log` parser. |
+| **X48** | Not a finding against the paper. Three of my own notebooks shipped with unclosed `<details>` blocks, one of them with all three unclosed, which folds every cell after the first exercise behind a collapsed toggle. The notebooks still execute, so nothing but a reader notices. Now checked by the linter. |
 | **X01, X13, X17, X26, X28, X45** | Smaller items: the brief's own description of the sample size, the absence of the `.head(2)` bug it referenced, the raw-versus-normalised metric caveat, filter-order attribution, a second confirmation of X21, and a gap in my own bot filter. See `BUILD_LOG.md`. |
 
 ---
