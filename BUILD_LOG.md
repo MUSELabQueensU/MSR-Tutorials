@@ -1793,3 +1793,24 @@ Three things the fix agent got right by refusing an instruction of mine:
 **All 15 notebooks: 0 problems**, after rebuilding and re-executing notebook
 10, which a concurrent fix pass had left built but not run.
 
+### 2026-07-27 — A staleness check, added because the problem happened twice
+
+`review/tools/verify_all.py` now compares each notebook's modification time
+against the draft it was built from and fails if the draft is newer.
+
+Two reviews in this project were run against **stale builds** before anyone
+noticed. The notebook 04 and 05 reviewer spent its whole pass on notebooks
+whose drafts had already been corrected, and said so at the end: "the single
+highest-value fix is that both `.ipynb` files are stale builds. Rebuilding
+both from their current drafts would close five of the twenty-one findings,
+including two of the three blocking ones." The notebook 02 reviewer hit the
+same thing mid-pass and had to caveat its entire report.
+
+That is expensive: an adversarial review is the most costly step in the loop,
+and running one against the wrong file wastes all of it.
+
+The check earned its place within a minute of being written. Its first run
+flagged `12-scott-knott.ipynb` as older than `12-draft.py`, which is correct:
+a fix pass is editing that draft right now and the notebook has not been
+rebuilt yet.
+
