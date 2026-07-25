@@ -56,9 +56,11 @@ has_columns(
 Twenty one projects and 1,635 contributors, which sounds like a corpus you could generalise
 from. It is not, and the reason is in how the twenty one were picked.
 
-We drew this sample to fill all four cells of ecosystem crossed with stability, six projects per
-cell, spread across the 500-to-6,000 commit range. Two exclusions were applied on top of that
-and both of them bias what is left.
+We drew this sample to fill all four cells of ecosystem crossed with stability, aiming at six
+projects per cell spread across the 500-to-6,000 commit range. Three of the four cells reached
+six. Conventional OSS crossed with stable holds three, so the design is 24 and the file is 21,
+and the shortfall sits entirely in one corner of the design. Two exclusions were applied on top
+of that and both of them bias what is left.
 
 The first dropped any project whose share of commits from core contributors sat at or below 0.05
 or at or above 0.99. Those thresholds remove the degenerate cases: a project where nobody
@@ -189,10 +191,11 @@ print(f"caught {tp}, wrongly flagged {fp}, missed {fn}")
 close_to(
     naive_precision, 0.25, 0.005,
     "Precision is true positives over everything you flagged: 2 real bots out of 8 names "
-    "flagged is 0.25. If you got 0.4 you computed recall instead. If you got 1.0 you scored "
-    "the filter only against the names it flagged, which cannot fail by construction: the "
-    "three names it missed have to be in the denominator of recall for the score to mean "
-    "anything.",
+    "flagged is 0.25. If you got 0.4 you computed recall instead, which divides the same 2 by "
+    "the 5 real bots rather than by the 8 names flagged. If you got 1.0 you divided the 2 by "
+    "themselves, scoring the filter only on the names it got right, which cannot fail by "
+    "construction: the 6 humans it wrongly flagged belong in precision's denominator and the 3 "
+    "bots it missed belong in recall's, and a score that drops either one means nothing.",
 )
 print(f"recall {naive_recall:.2f}")
 
@@ -422,9 +425,11 @@ merged_count = len({email.strip().lower() for _, email in pairs})
 check(
     merged_count == 12,
     "Twelve. If you got 14 you keyed on the name and email together, which never merges two "
-    "different display names and so merges nothing here. If you got 13 you lowercased one of "
-    "the two shared emails but not the other: Johanna-hub@users.noreply.github.com is the "
-    "only address in this repository with an uppercase letter in it. If you got 11 you also "
+    "different display names and so merges nothing here. Dropping the .lower() will not change "
+    "the answer on this repository, which is worth knowing rather than trusting: both shared "
+    "addresses are already lowercase, and the one address carrying an uppercase letter, "
+    "Johanna-hub@users.noreply.github.com, is unique either way. Keep the .lower(). It is free "
+    "and the next repository will need it. If you got 11 you also "
     "unioned on the display name, which does merge Natalie correctly but would merge two "
     "unrelated people who both call themselves Alex.",
 )
@@ -436,7 +441,8 @@ check(
 merged_count = len({email.strip().lower() for _, email in pairs})
 ```
 
-Fourteen pairs, twelve people, and one of the twelve is `Natalie` counted twice. The rule that
+Fourteen pairs, twelve groups, and `Natalie` occupies two of those twelve rather than one, so
+the rule finds eleven people and calls them twelve. The rule that
 would fix her is the rule that would also merge every `Alex` on GitHub, which is why the paper
 requires two name tokens and a matching email local part before it merges on a name at all.
 
@@ -712,7 +718,7 @@ Neither bar is a measurement of how either filter would behave on a new corpus, 
 says so for a reason.
 
 The precision of 1.00 is circular. `KNOWN_HUMANS` and the hand labels on this page came out of
-the same afternoon of reading the same eight names, so the rule was written knowing the answers
+the same afternoon of reading the same eleven names, so the rule was written knowing the answers
 it is being scored against. The recall of 0.40 is arbitrary in the other direction. It is the
 share of bots on a list that stops wherever the person writing it stopped looking, and every bot
 found afterwards, `Snyk bot` in Exercise 3 below among them, pushes it down without any change
@@ -750,9 +756,13 @@ else:
 
 #%% md
 Fourteen identities from thirteen names, because `normalise_identity` builds a composite key
-from the name and the email and will not merge `Matt` with `matthewdking`. The email rule you
-wrote in Exercise 2 gives twelve. The series' script and the study's script disagree by two
-people on a repository with fourteen rows in its author list.
+from the name and the email and will not merge `Matt` with `matthewdking`. The study's own
+name-and-email rule keys the same way and lands on the same fourteen, so on this repository the
+two scripts agree exactly and the Gmail difference shown earlier never fires.
+
+The email rule you wrote in Exercise 2 gives twelve. That is the disagreement worth naming: not
+between the two scripts, which match here, but between keying on name and email together and
+keying on email alone, two people apart on a repository with fourteen rows in its author list.
 
 ### Exercise 3
 
@@ -813,10 +823,13 @@ churn should ignore whitespace. None has a right answer that the data supplies. 
 answer that a methods section has to state, and a reader who cannot find that sentence cannot
 check the number that follows from it.
 
-Notebook 08 rebuilds the five filters that took 1,039 candidate repositories down to the
-shipped sample, which is where the selection caveat at the top of this page comes from.
-Notebook 09 takes the churn column and splits contributors into core and casual, using the
-`is_core` flag you checked here as the answer key.
+Notebook 08 rebuilds the five filters that took 1,039 candidate repositories down to the 289 the
+paper studies. That funnel is a different selection from the 21-project draw described at the
+top of this page, and both of them bias in the same direction, towards large established
+projects.
+
+Notebook 09 splits contributors into core and casual by ranking them on commit count, not on
+churn, and uses the `is_core` flag you checked here as the answer key.
 
 ## References
 

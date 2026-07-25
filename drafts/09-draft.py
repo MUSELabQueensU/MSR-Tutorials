@@ -8,8 +8,8 @@ core contributor.
 
 The account is `dependabot[bot]`.
 
-Dependabot commits under two account names in that file, and every single one of those commits
-carries `core_contributor = True`. Nothing removed bots before the 80 percent cut ran. This
+Every single Dependabot commit in that file carries `core_contributor = True`. Nothing removed
+bots before the 80 percent cut ran. This
 notebook establishes that first, because it changes how you read every number that comes after
 it, and then takes up the definition the cut implements, which turns out to be two definitions
 the paper's own sentence treats as one.
@@ -156,13 +156,18 @@ print(caught.to_string())
 print(f"\n{naive.sum()} commits matched, {100 * naive.mean():.2f}% of the file")
 
 #%% md
-Eight names, and four of them are people.
+Eight names, and at most two of them are automation.
 
 `greenrobot` is the developer behind the EventBus library and `greenrobot-team` is that
 project's organisation account. `shawnbot` is a human GitHub handle. `botraunak` is a person
-called Raunak whose username begins with the letters. `Acrobot` and `slowbot` are handles
-whose status this notebook cannot determine from a username alone, which is itself the
-lesson.
+called Raunak whose username begins with the letters.
+
+`Acrobot` and `slowbot` are the awkward pair. Nothing in this file settles them: two commits and
+three commits respectively, and a username is not evidence. The exercise below labels them human
+anyway, because `scripts/extract_commits.py` lists both in its `KNOWN_HUMANS` set, and that is
+worth naming for what it is. The label is borrowed from a hand-written list in another file, not
+derived from anything measured here, and the precision score the exercise computes inherits that
+borrowing.
 
 Two are genuine automation: `greenkeeperio-bot` and `renovate-bot`, both dependency updaters.
 
@@ -226,6 +231,8 @@ alternatives use commit-message patterns and account metadata, and they are heur
 What the anchored rule buys is that its failures are rare and inspectable, and the naive
 rule's failures are neither.
 
+</details>
+
 ## One human, several contributors
 
 The second cleaning problem runs the other way. A bot filter removes accounts that are not
@@ -239,7 +246,6 @@ deterministic and interpretable [1].
 
 The `RQ2` file carries the raw `Name <email>` strings, so the first two methods can be run
 here directly.
-</details>
 
 #%% code
 rq2["email"] = rq2.contributor.str.extract(r"<([^>]*)>")[0].fillna("").str.strip().str.lower()
@@ -345,6 +351,9 @@ Here is the sentence the whole core analysis rests on, verbatim from `paper.txt:
 > project's contributors who were responsible for 80% of its total commits as core
 > contributors."
 
+The `[13]` inside that quotation is the paper's own reference number, not one of this notebook's.
+It points to Ferreira, Silva and Valente [6].
+
 Read it as an instruction and it names two rules. Rank contributors by commit count, then
 either take the top fifth of the people, or keep adding people until their commits reach 80
 percent of the project's total. These coincide only when the contribution curve passes exactly
@@ -440,6 +449,8 @@ only 3 of them, which is why 18 of the 21 rows of the comparison table above hav
 difference. The direction is a property of each project's curve, and nothing in the paper's
 sentence tells you which way any given project will fall.
 
+</details>
+
 ## Where the boundary goes
 
 The prefix rule leaves one question open that neither the paper nor Ferreira et al. answer in
@@ -467,7 +478,6 @@ Predict two numbers before running the two cells below. The comparison is over 4
 and each reading will agree with the shipped column on some percentage of them. Write down what
 you expect the better of the two to reach, and how far behind the other one lands. A one
 character change to a comparison operator is the entire difference between them.
-</details>
 
 #%% code
 def flag_core(commits, include_crosser):
@@ -636,9 +646,11 @@ print(f"shipped {int(churn.is_core.sum()):,} | study rule {int(recomputed.sum())
 #%% md
 Three of those four totals are identical and the fourth is not. The shipped column, the rule
 recomputed in this notebook and the script's own `flag()` all land on 33,405 commits; the
-crosser-included reading lands on 36,251. Those 2,846 extra rows are the 6.4 percentage points
-from the comparison above, counted in commits rather than in percent, and they are the whole
-cost of one comparison operator.
+crosser-included reading lands on 36,251. That is 2,846 extra rows, 6.4 percent of the file,
+which is the same disagreement the 99.87 against 93.57 comparison measured from the other end.
+The two figures are not the same arithmetic and should not be quoted as though they were: 6.30
+is the drop in agreement with the shipped column, 6.4 is the share of the file the wider rule
+adds. Either way, one comparison operator moves it.
 
 From a terminal:
 

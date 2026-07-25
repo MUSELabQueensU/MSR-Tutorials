@@ -138,9 +138,10 @@ history, and (5) were updated at least once in the last year" [1]. It describes 
 argue with the thresholds should start.
 
 Table 1's row label for the first criterion reads "< 10 Contributors" and stops there. The
-catalogue offers two columns that could mean it. Predict, before the next cell prints the
-distributions, how far apart those two columns are: of the 1,039 projects, how many fall under
-10 by each? Write two numbers down. Nothing above this line answers it.
+catalogue offers two columns that could mean it. The opening of this notebook said the two pick
+sets 61 projects apart. Predict, before the next cell prints the distributions, where that 61
+sits: of the 1,039 projects, how many fall under 10 by each column? Write both numbers down.
+The difference is given, the levels are not.
 
 #%% code
 MIN_CONTRIBUTORS = 10
@@ -443,7 +444,7 @@ def funnel(df, contributor_column="numAuthenticatedContributors", cutoff="2024-1
 
 #%% md
 Run it for both contributor columns and put the removals beside the published ones. Expect the
-authenticated column to give 517, 133, 22, 86, 0 against a published 517, 131, 21, 81, 0.
+authenticated column to give 514, 133, 22, 86, 0 against a published 517, 131, 21, 81, 0.
 
 #%% code
 survivors_auth, removals_auth = funnel(catalogue)
@@ -518,11 +519,13 @@ print(f"at {exact[0]}: removals {list(r['removed'])} leaving {len(s)} rows, "
 
 #%% md
 A cutoff anywhere from 2024-11-02 to 2024-11-28 reproduces the shipped Filtered lists exactly,
-by name, in both ecosystems. Note what "exactly" is being measured on. My funnel leaves 283
-rows carrying 275 distinct names, and the shipped OSS4SG file holds 193 rows carrying 186
-names. Rows and names are not the same count in either file, because fifteen repositories appear
-twice in the catalogue, and the comparison above is a comparison of name sets. Quote it that way
-or not at all.
+by name, in both ecosystems. Note what "exactly" is being measured on. My funnel leaves 283 rows
+carrying 275 distinct names, and the shipped OSS4SG file holds 193 rows carrying 186 names
+against the OSS file's 90 rows and 90 names. Rows and names are not the same count, because
+fifteen repositories appear twice in the catalogue. Nor do the two ecosystems' name counts add
+to the total: 186 plus 90 is 276, one more than 275, because a single repository name survives
+into both lists. The comparison above is a comparison of name sets, per ecosystem. Quote it that
+way or not at all.
 
 The Active/Inactive split needs 2024-10-27 to 2024-10-30. So two artefacts inside one download,
 written by one script, already disagree about what "the last year" meant.
@@ -685,11 +688,12 @@ conventional OSS on projects that all cleared the same bar, which is the right c
 make. What it means is that no number computed after Table 1 describes conventional OSS in
 general. It describes the 90 conventional OSS projects large enough to survive.
 
+</details>
+
 ## The figure
 
 A funnel figure is a bar per surviving population, not a bar per removal, so the reader can
 see both what left and what stayed. Each bar splits into the two ecosystems.
-</details>
 
 #%% code
 labels = ["initial", "10+ contributors", "500+ commits", "50+ closed PRs",
@@ -770,15 +774,17 @@ not want to pretend you can.
 ## Where this goes
 
 You now hold 284 projects under a stated cutoff, and the date that recovers the paper's own 289.
-The gap between those two numbers is eleven weeks of calendar, not a difference in method or in
-data, and that is the finding worth carrying out of this notebook.
+The distance between those two numbers is calendar and nothing else: 2024-10-30 against a window
+running 2024-09-09 to 2024-09-27, which is 33 to 51 days back. Not a difference in method, not a
+difference in data. That is the finding worth carrying out of this notebook.
 
 It names a class of criterion that cannot be read from the outside at all: any rule phrased
 relative to "now". The same defect sits inside "recently updated", "in the past six months" and
 "currently maintained". Such a rule is still recoverable, and this notebook recovered three of
 them, but only by search and only because the catalogue holds enough projects near each boundary
 to pin it down. The repair is one line, which is to write the date down. The cost of not writing
-it is a reader sweeping 214 candidate dates to find out what a sentence meant.
+it is a reader sweeping more than two hundred candidate dates per artefact to find out what a
+sentence meant.
 
 Notebook 09 takes the surviving projects' commits and asks a harder version of the same
 question. The paper defines core contributors in one sentence that contains two different rules,

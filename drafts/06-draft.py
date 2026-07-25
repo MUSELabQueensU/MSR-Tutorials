@@ -761,9 +761,11 @@ print(pd.Series([zero_shape(r) for r in zero_non_merge]).value_counts().to_strin
 
 #%% md
 Three, two, one. Three commits touched files whose rows read `0` and `0`, which is what git
-prints for a file that had no lines in it to begin with. Two print no file rows at all. One
-touched six image files, so every row reads `-` in both count columns and the binary guard
-skips all of them.
+prints for a file that had no lines in it to begin with. Two print no file rows at all. One,
+`c139b4ac2`, touched six image files and nothing else, so every row reads `-` in both count
+columns and the binary guard skips all of them. That is a different commit from the `e4b6b7de5`
+shown earlier, which also touched six files but only two of them binary, and so reported a churn
+of 19 rather than 0.
 
 Zero churn is therefore not a reliable signal of "this is a merge", which is why the pipeline
 tests `%P` rather than the churn column.
@@ -882,9 +884,10 @@ Point `git log` at it with whatever format string you like; the placeholder tabl
 whole vocabulary.
 
 Notebook 07 takes the commit table this notebook produced and turns it into contributors, which
-means deciding when two email addresses belong to the same person. Notebook 09 uses churn to
-separate core contributors from casual ones, and the column it uses is the one you watched
-come out of `--numstat`.
+means deciding when two email addresses belong to the same person. Notebook 09 separates core
+contributors from casual ones by ranking people on how many commits they made rather than on
+churn, which is worth knowing in advance: the column you watched come out of `--numstat` is not
+the one the core cut reads.
 
 ## References
 

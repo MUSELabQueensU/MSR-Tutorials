@@ -1968,3 +1968,52 @@ That is the last entry. Everything below the line in `MORNING_REPORT.md` is
 current, `FINDINGS.md` indexes all forty-eight findings, and the working tree
 is committed.
 
+### 2026-07-27 — Notebooks 06 to 09 fix pass, final report
+
+The last fix agent found more defects than it was given, and **most of the new
+ones were its own**, introduced while applying the earlier findings. It caught
+them itself and said so:
+
+- **Three misplaced `</details>` closers**, one of which swallowed a predict
+  prompt the same agent had just added. My X48 fix closed the blocks at the
+  end of the cell; this pass moved three of them to before the heading they
+  were eating. A regex check now confirms no `<details>` block in any of the
+  four files contains a `##` heading.
+- It wrote `517, 133, 22, 86, 0` where the authenticated column gives **514**,
+  and the error destroyed the sentence's own point by making its value and the
+  published value read as identical on that row.
+- It reused "eleven weeks" for the wrong pair of dates. Eleven weeks is right
+  for the three-artefact span (2024-09-09 to 2024-11-28 = 80 days) and wrong
+  for the 284-against-289 gap, which is 33 to 51 days.
+- Its own new predict prompt in notebook 08 claimed "Nothing above this line
+  answers it" while the intro gave the answer away, and the same defect
+  appeared in its notebook 09 prompt. Both fixed.
+- It conflated two quantities in notebook 09: 99.87 − 93.57 = 6.30 is the
+  agreement drop, and 2,846/44,286 = 6.43% is the share of rows the wider rule
+  adds. Both are now named separately.
+
+Pre-existing defects it also closed: a precision failure message describing an
+impossible branch; an Exercise 2 branch that cannot occur; a miscount of
+`Natalie`, who occupies two of the twelve identities rather than being one of
+them; a two-person gap attributed to the wrong rule; and two forward
+references in notebooks 06 and 07 that told the learner notebook 09 splits
+core from casual **using churn**, when it ranks on commit count.
+
+**Two audit findings it checked and rejected**, both correctly:
+
+- The claim that "90 of 90 contradicts 275 − 186 = 89" assumed the two
+  ecosystems' name sets are disjoint. They are not: one repository name
+  survives into both filtered lists, so 186 + 90 = 276 against 275. The prose
+  now says so rather than leaving the arithmetic looking broken.
+- Spearman's 1961 date is licensed after all, quoted verbatim from the paper's
+  bibliography at `research/09-research.md:439`.
+
+Final: 06 at 58 cells, 07 at 52, 08 at 56, 09 at 46, all at 50% markdown, all
+lint clean, all exit 0 in 3 to 4 seconds.
+
+The agent flagged that notebook 14 might need re-running because it had
+regenerated the git transcript notebook 06 reads. Checked: the transcript's
+mtime is older than notebook 14's last execution, so 14 already ran against
+the current file. Re-ran it anyway, 3 seconds, and the capstone tally is
+unchanged at **11 match, 5 near, 2 disagree**.
+
