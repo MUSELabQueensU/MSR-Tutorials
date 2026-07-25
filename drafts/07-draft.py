@@ -470,8 +470,16 @@ pair and would merge them; the study rule produces two keys and would not.
 
 Which is correct depends on a fact about Gmail rather than about software engineering, and the
 same rule applied to a non-Gmail domain would be wrong, because dots in a local part are
-significant almost everywhere else. That is why `normalise_identity` tests the domain before
-stripping anything.
+significant almost everywhere else. That is why `normalise_identity` gates the dot removal on
+the domain, running it only for `gmail.com` and `googlemail.com`.
+
+The `+tag` strip beside it is not gated. Read the function and you find `local.split("+")[0]`
+running on every address, whatever the domain, and only `local.replace(".", "")` sitting inside
+the Gmail test. So the rule is careful about one of its two assumptions and unconditional about
+the other. Whether that is defensible depends on how many mail providers treat `+` as an
+ordinary character in a local part, which is a question this notebook does not answer and the
+function does not ask. Where it is wrong, two people become one, silently, and nothing in the
+output says so.
 
 ## What p = 0.94 does and does not say
 

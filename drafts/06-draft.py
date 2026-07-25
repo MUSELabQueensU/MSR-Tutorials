@@ -298,6 +298,11 @@ def record_for(prefix=None):
             return dict(zip(FIELDS, fields)), numstat
     raise LookupError(prefix)
 
+#%% md
+`git log -1` asks for one commit, the newest on the current branch. Run with no format option it
+prints the paragraph form: a `commit` line, an `Author` line, a `Date` line, then the message
+indented by four spaces.
+
 #%% code
 if HAVE_CLONE:
     print(git_log("-1"))
@@ -569,8 +574,9 @@ check(
 wrong_field_count = sum(1 for h in heads if len(h) != len(FIELDS))
 ```
 
-Zero, on 497 records, on a repository whose subject lines contain 8 commas and one double quote
-between them. That is what the one byte git refuses to store buys.
+Zero, on 497 records, on a repository whose subject lines carry 8 commas between them and one
+subject wrapped in a pair of double quotes, `Revert "fix: package.json ..." (#271)`. That is
+what the one byte git refuses to store buys.
 
 </details>
 

@@ -1929,3 +1929,42 @@ Every notebook runs top to bottom from a fresh kernel, with no token, no
 network, and nothing installed beyond `requirements.txt`, which was proven by
 building a new environment from scratch and running a notebook under it.
 
+### 2026-07-27 — Final verification. The series is done.
+
+Every notebook executed once more, in order, from a fresh kernel with
+`MSR_NO_TOKEN=1` and no `GITHUB_TOKEN`:
+
+| notebook | wall |
+|---|---|
+| 00 hello-jupyter | 3s |
+| 01 what-is-a-repository | 2s |
+| 02 your-first-api-call | 4s |
+| 03 commits-through-the-api | 3s |
+| 04 the-repository-object | 3s |
+| 05 pull-requests-and-issues | 2s |
+| 06 cloning-and-reading-history | 4s |
+| 07 from-log-to-table | 3s |
+| 08 the-filtering-funnel | 4s |
+| 09 people-cleaning-and-core | 4s |
+| 10 join-leave-and-quadrants | 4s |
+| 11 mann-whitney-and-effect-sizes | 3s |
+| 12 scott-knott | 3s |
+| 13 time-series-and-softdtw | 54s |
+| 14 redo-rq1-and-rq2 | 4s |
+
+**All fifteen exit 0.** Total under two minutes for the whole series, well
+inside the five-minute-per-notebook budget, with notebook 13's Soft-DTW run
+the only one over ten seconds.
+
+`verify_all.py`: 15 notebooks, 0 problems, no stale builds.
+
+The staleness check added earlier caught four stale builds in its first hour,
+including one where I had built notebook 09 from a read of its draft that was
+already nineteen seconds out of date. Without it I would have committed a
+notebook whose exercise asserted the wrong answer, which is the precise defect
+a reviewer had raised and a fix agent had already corrected in the draft.
+
+That is the last entry. Everything below the line in `MORNING_REPORT.md` is
+current, `FINDINGS.md` indexes all forty-eight findings, and the working tree
+is committed.
+

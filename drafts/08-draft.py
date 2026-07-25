@@ -281,7 +281,7 @@ surviving = surviving[keep]
 #%% md
 ## The criterion that reads the clock
 
-The fourth criterion is where reproduction stops being possible, and the reason is one
+The fourth criterion is where running the study's own code stops working, and the reason is one
 function call.
 
 The paper phrases the rule as projects that "were updated at least once in the last year" [1].
@@ -317,9 +317,11 @@ after 2025-10-26 the study's own activity filter empties the dataset. Nothing is
 data is a snapshot, the filter is a function of the current date, and the two have drifted
 apart by the ordinary passage of time.
 
-This is what an irreproducible criterion looks like from the inside. "Active in the last year"
-is not a property of a project. It is a property of a project and a calendar date, and the
-paper reports the first while the code used the second.
+This is what a criterion written against the clock looks like from the inside. "Active in the
+last year" is not a property of a project. It is a property of a project and a calendar date,
+and the paper reports the first while the code used the second. The date is recoverable, as the
+rest of this notebook shows, but only by search, and only because the catalogue happens to
+contain enough boundary cases to pin it down.
 
 The repair is to make the date an argument.
 
@@ -771,11 +773,12 @@ You now hold 284 projects under a stated cutoff, and the date that recovers the 
 The gap between those two numbers is eleven weeks of calendar, not a difference in method or in
 data, and that is the finding worth carrying out of this notebook.
 
-It names a class of criterion that no amount of care makes reproducible from the outside: any
-rule phrased relative to "now". The same defect sits inside "recently updated", "in the past six
-months" and "currently maintained". The repair is one line, which is to write the date down, and
-the cost of not writing it is a reader searching two hundred candidate dates to find out what a
-sentence meant.
+It names a class of criterion that cannot be read from the outside at all: any rule phrased
+relative to "now". The same defect sits inside "recently updated", "in the past six months" and
+"currently maintained". Such a rule is still recoverable, and this notebook recovered three of
+them, but only by search and only because the catalogue holds enough projects near each boundary
+to pin it down. The repair is one line, which is to write the date down. The cost of not writing
+it is a reader sweeping 214 candidate dates to find out what a sentence meant.
 
 Notebook 09 takes the surviving projects' commits and asks a harder version of the same
 question. The paper defines core contributors in one sentence that contains two different rules,
