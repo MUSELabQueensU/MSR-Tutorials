@@ -8,11 +8,11 @@ core contributor.
 
 The account is `dependabot[bot]`.
 
-Across the file, 1,244 of 19,467 commits come from Dependabot under two account names, and all
-1,244 carry `core_contributor = True`. Nothing removed bots before the 80 percent cut ran.
-This notebook establishes that first, because it changes how you read every number that comes
-after it, and then takes up the definition the cut implements, which turns out to be two
-definitions the paper's own sentence treats as one.
+Dependabot commits under two account names in that file, and every single one of those commits
+carries `core_contributor = True`. Nothing removed bots before the 80 percent cut ran. This
+notebook establishes that first, because it changes how you read every number that comes after
+it, and then takes up the definition the cut implements, which turns out to be two definitions
+the paper's own sentence treats as one.
 
 #%% code
 import sys

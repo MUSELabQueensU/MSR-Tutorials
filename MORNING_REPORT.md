@@ -88,50 +88,49 @@ with this repository and Python 3.13 gets a working series.
 
 ---
 
-## Review status
+## Review status: complete
 
-**Every notebook has been through at least one adversarial review cycle.**
-Reviewers were told to find problems, not to approve, and they did: between
-them they raised roughly 120 findings across the fifteen notebooks, of which
-about 20 were blocking.
+**Every notebook has been through an adversarial review cycle and had its
+findings applied.** Reviewers were told to find problems, not to approve.
+Between them they raised roughly 140 findings across the fifteen notebooks, of
+which about 25 were blocking. All are closed.
 
-| Notebooks | Reviewed | Fixes applied |
+| Notebooks | Review cycles | Fixes applied |
 |---|---|---|
-| 00, 02 | 2 cycles each | yes |
-| 01, 03, 04, 05 | 1 cycle | yes |
-| 06, 07, 08, 09 | 1 cycle | in flight |
-| 10, 11, 12, 13 | 1 cycle | in flight |
-| 14 | 1 cycle | in flight |
+| 00, 02 | 2 each | yes |
+| 01, 03, 04, 05 | 1 | yes |
+| 06, 07, 08, 09 | 1 | yes |
+| 10, 11, 12, 13 | 1 | yes |
+| 14 | 1 | yes |
 
-**Nothing is marked NEEDS-ATTENTION.** Every notebook executes and passes
-every mechanical check at all times; the outstanding work is prose accuracy.
+**Nothing is marked NEEDS-ATTENTION.** `review/tools/verify_all.py` reports
+15 notebooks, 0 problems, no stale builds.
 
-Two findings from the last review round were severe enough that I verified and
-fixed them at source myself rather than delegating:
+Three findings from the review rounds were severe enough that I verified and
+fixed them at source myself rather than delegating.
 
 **The filtering funnel does reproduce the paper's dataset exactly.** I had
-concluded it could not. I searched cutoff dates from 2024-10-25 forward,
-anchored on a constant from the wrong script, found nothing, and wrote the
-negative result up as a finding. A reviewer widened the window. With a cutoff
-anywhere in **2024-09-09 to 2024-09-27** the activity row matches the paper
-cell for cell (81 / 56 / 25) and so does the final count (289 = 198 + 91).
-X25 is corrected, and the corrected version is a better finding: the filter is
-reproducible, nothing records what the constant was, and the three artefacts
-in the package need three different effective dates spanning eleven weeks.
+concluded it could not, and wrote that into four files and a notebook's prose.
+I had searched cutoff dates from 2024-10-25 forward, anchored on a constant
+belonging to a different script. A reviewer widened the window. With a cutoff
+anywhere in **2024-09-09 to 2024-09-27** the activity row matches cell for
+cell (81 / 56 / 25) and so does the final count (289 = 198 + 91). The
+corrected notebook says so without hiding that it changed its mind, and closes
+on the generalisation rather than the date: any criterion phrased relative to
+"now" is unreproducible from the outside.
 
 **My commit parser had the bug it warned about.** I wrote that the ASCII
-separator bytes `0x1e` and `0x1f` "cannot appear in git's own output" and
-built `scripts/extract_commits.py` on them. A reviewer made a commit
-containing both. Git stores them verbatim, and my parser silently truncated
-the subject. Switched to NUL, which is the byte git genuinely cannot store,
-and which the research pack had licensed all along. **The fix recovered ten
-commits' churn on a real repository**, so the bug was losing data, not merely
-risking it.
+separator bytes `0x1e` and `0x1f` cannot appear in git output and built
+`scripts/extract_commits.py` on them. A reviewer made a commit containing
+both. Git stores them verbatim and my parser silently truncated the subject.
+Switched to NUL. **The fix recovered ten commits' churn on a real
+repository**, so it was losing data rather than merely risking it.
 
-The most common non-severe defect across the whole series is a
-predict-before-run prompt whose answer appears earlier on the page. Reviewers
-found it in nine of the fifteen notebooks. It is a one-line move each time and
-it is in every fix pass.
+**Three notebooks shipped with unclosed `<details>` blocks**, notebook 09 with
+all three unclosed, which folds every cell after its first exercise behind a
+collapsed toggle. Nothing caught it: the notebooks execute, the lint passed,
+and the HTML renders the collapse faithfully. Fixed, and the linter now checks
+tag balance.
 
 ## What I got wrong, so you can calibrate
 
