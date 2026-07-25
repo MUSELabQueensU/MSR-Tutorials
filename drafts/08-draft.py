@@ -8,13 +8,15 @@ number the paper reports afterwards is a number about those 289 projects and abo
 This notebook runs that funnel forwards on the real catalogue and reconciles each step against
 the published table. Three things come out of it. The paper's row label says "< 10
 Contributors" and the catalogue offers two columns that could mean that, which pick sets 61
-projects apart. The activity criterion cannot be reproduced at all, for a reason that has
-nothing to do with the data and everything to do with one function call. And the order of the
-five filters changes every per-step count in the table while changing nothing about the final
-set.
+projects apart. The activity criterion is written against the clock rather than against a date,
+so running the study's own version of it today returns zero projects, and recovering the answer
+means searching for the day it ran. And the order of the five filters changes every per-step
+count in the table while changing nothing about the final set.
 
-The activity criterion is the important one. Run the study's own version of it today and it
-returns zero projects.
+The activity criterion is the important one, and its ending is not the one this notebook
+expected. The filter is reproducible. Table 1's numbers come back exactly, to the project, once
+the clock is replaced by the right constant. What no artefact in the download records is which
+constant that was, and the three artefacts in it do not agree.
 
 #%% code
 import sys
@@ -57,6 +59,11 @@ for category in ("OSS4SG", "OSS"):
         frames.append(part)
 
 catalogue = pd.concat(frames, ignore_index=True)
+
+#%% md
+Adding the four files up gives the paper's initial-dataset row. Counting the repository names
+inside them does not, and the next cell prints both so the difference is on the page before any
+filter runs.
 
 #%% code
 print(catalogue.groupby("category").size().to_string())
@@ -115,18 +122,25 @@ arithmetic goes wrong, and it goes wrong by an amount that names the row you inc
 
 ## Predict before you run
 
-The thresholds come from `narrowDownRepos()` in the study's `repoScraping.py`, in the
-replication package [1]: at least 10 contributors, 500 commits, 50 closed pull requests, a
-lifespan of at least 365 days, and a contribution within the year before the run. The paper
-states the same five in prose: projects "have at least (1) 10 contributors, (2) 500 commits
-(3) 50 closed Pull Requests, and project that (4) have more than one year of history, and (5)
-were updated at least once in the last year" [1]. It describes the approach as "similar to
-previous work by Pantiuchina et al." [1], [3], which is where a reader who wants to argue with
-the thresholds should start.
+The thresholds come from `narrowDownRepos()` in the study's `repoScraping.py`: at least 10
+contributors, 500 commits, 50 closed pull requests, a lifespan of at least 365 days, and a
+contribution within the year before the run. That file is not in this repository and cannot be
+put here, because it is the authors' code rather than ours to redistribute. It lives in the
+replication package at `RQ1/repoScraping.py`, and the package is on Zenodo [1]. Every excerpt of
+it quoted below is quoted so you can check the reading against the original rather than take
+this notebook's word for it. Notebook 08 is also the one notebook in this series with no
+research pack behind it, so the excerpts and the arithmetic are all it has.
 
-Predict which of the five removes the most projects, and predict which removes the fewest.
-Rank all five before running the next cell. Then predict how many of the 1,039 survive all
-five.
+The paper states the same five criteria in prose: projects "have at least (1) 10 contributors,
+(2) 500 commits (3) 50 closed Pull Requests, and project that (4) have more than one year of
+history, and (5) were updated at least once in the last year" [1]. It describes the approach as
+"similar to previous work by Pantiuchina et al." [1], [3], which is where a reader who wants to
+argue with the thresholds should start.
+
+Table 1's row label for the first criterion reads "< 10 Contributors" and stops there. The
+catalogue offers two columns that could mean it. Predict, before the next cell prints the
+distributions, how far apart those two columns are: of the 1,039 projects, how many fall under
+10 by each? Write two numbers down. Nothing above this line answers it.
 
 #%% code
 MIN_CONTRIBUTORS = 10
@@ -137,6 +151,26 @@ MIN_LIFESPAN_DAYS = 365
 candidates = ["numContributors", "numAuthenticatedContributors", "numCommits",
               "numClosedPullRequests", "lifespan"]
 print(catalogue[candidates].describe().loc[["min", "50%", "max"]].round(0).to_string())
+
+#%% md
+Read the `min` row of the `lifespan` column before going on. It says -8.
+
+Lifespan is the number of days between a project's first and last commit, and eight of the 1,039
+rows carry a negative one, `anphilippou/lambda-xbmc-addons` worst at -8 days. A commit's date is
+whatever the committing machine's clock said, so a repository whose history was rewritten, or
+whose contributors had a clock set wrong, can hold a last commit dated before its first. The
+fifth criterion in this funnel is a lifespan test, and it is about to be applied to a column that
+goes negative. All eight of those rows have fewer than 10 authenticated contributors and fewer
+than 500 commits, so the first two criteria remove them before the lifespan test ever sees them,
+and the defect never reaches Table 1. It would reach any analysis that took a mean or a ratio of
+this column without filtering first.
+
+#%% code
+negative = catalogue.loc[catalogue.lifespan < 0, ["name", "lifespan", "category"]]
+print(f"{len(negative)} projects with a negative lifespan, worst {negative.lifespan.min()} days")
+print(negative.sort_values("lifespan").to_string(index=False))
+print(f"\nof those, below 10 authenticated contributors: "
+      f"{int((catalogue.loc[negative.index, 'numAuthenticatedContributors'] < 10).sum())}")
 
 #%% md
 ## Which contributor column
@@ -167,6 +201,11 @@ gap = catalogue["numContributors"] - catalogue["numAuthenticatedContributors"]
 print(f"median gap: {gap.median():.0f} contributors, largest: {gap.max():.0f}")
 print(f"projects below 10 by numContributors:              {(catalogue['numContributors'] < 10).sum()}")
 print(f"projects below 10 by numAuthenticatedContributors: {(catalogue['numAuthenticatedContributors'] < 10).sum()}")
+
+#%% md
+Now put the two candidate columns against the three published numbers for that row. Table 1
+reports 517 projects removed on the contributor criterion, 122 of them OSS4SG and 395
+conventional OSS. Watch the OSS row rather than the total.
 
 #%% code
 first_step = pd.DataFrame(
@@ -231,7 +270,6 @@ Expect 133 removed on commits and 22 on closed pull requests, leaving 370.
 surviving = catalogue[catalogue["numAuthenticatedContributors"] >= MIN_CONTRIBUTORS]
 print(f"after contributors: {len(surviving)} remain")
 
-#%% code
 keep = surviving["numCommits"] >= MIN_COMMITS
 print(f"commits: removed {(~keep).sum()}, {keep.sum()} remain")
 surviving = surviving[keep]
@@ -347,7 +385,7 @@ on most days.
 
 #%% code
 matches = []
-for day in pd.date_range("2024-09-01", "2024-12-31"):
+for day in pd.date_range("2024-06-01", "2024-12-31"):
     agreement = (is_active(catalogue, day.strftime("%Y-%m-%d")) == catalogue["shipped_active"]).sum()
     if agreement == len(catalogue):
         matches.append(day.date())
@@ -361,12 +399,12 @@ Four consecutive days, 2024-10-27 through 2024-10-30, each reproduce the shipped
 1,039 rows. One day later, 2024-10-31, the agreement drops to 1,038.
 
 The single project that moves is `owid/sdg-tracker.org`, whose last contribution is dated
-2023-10-31T09:05:14Z. The shipped file calls it active; a cutoff of 2024-10-31 puts the
-boundary at 2023-11-01 and calls it inactive. One project changes ecosystem membership because
-the run happened on a Tuesday rather than the previous Friday.
+2023-10-31T09:05:14Z. The shipped file calls it active; a cutoff of 2024-10-31 puts the boundary
+at 2023-11-01 and calls it inactive. One project changes membership of the study population
+because the script ran on Wednesday the 30th rather than Thursday the 31st.
 
-That is the whole X25 lesson in one row. Everything below uses 2024-10-30, an explicit date,
-and is therefore reproducible.
+Everything below uses 2024-10-30, an explicit date, and is therefore reproducible. Hold on to
+the fact that the choice had to be made at all.
 
 #%% code
 keep = is_active(surviving, "2024-10-30")
@@ -401,6 +439,10 @@ def funnel(df, contributor_column="numAuthenticatedContributors", cutoff="2024-1
         remaining = remaining[keep]
     return remaining, pd.DataFrame(rows).set_index("step")
 
+#%% md
+Run it for both contributor columns and put the removals beside the published ones. Expect the
+authenticated column to give 517, 133, 22, 86, 0 against a published 517, 131, 21, 81, 0.
+
 #%% code
 survivors_auth, removals_auth = funnel(catalogue)
 survivors_plain, removals_plain = funnel(catalogue, contributor_column="numContributors")
@@ -410,21 +452,28 @@ side_by_side["plain"] = removals_plain["removed"]
 side_by_side["published"] = [517, 131, 21, 81, 0]
 side_by_side
 
+#%% md
+The totals are one reading of that table and the ecosystem breakdowns are a better one. Print
+what each column leaves.
+
 #%% code
 for label, s in [("numAuthenticatedContributors", survivors_auth), ("numContributors", survivors_plain)]:
     print(f"{label:<30} {len(s):>4} remaining "
           f"({(s.category == 'OSS4SG').sum()} OSS4SG, {(s.category == 'OSS').sum()} OSS)")
+print("\nauthenticated, OSS removals per step:", list(removals_auth["removed_OSS"]))
+print("published,     OSS removals per step:", [395, 94, 12, 25, 0])
 _ = compare_to_paper("remaining projects", len(survivors_auth), 289)
 
 #%% md
-Neither column lands on 289. The authenticated column gives 284 (194 OSS4SG, 90 OSS); the
-plain column gives 289 (199, 90), which matches the published total by coincidence and misses
-both of its components.
+At this cutoff the authenticated column gives 284 (194 OSS4SG, 90 OSS) and the plain column
+gives 289 (199, 90), which matches the published total while missing both of its components.
 
 Do not read that coincidence as a reason to prefer the plain column. Its per-step removals are
 453, 172, 31, 94, matching none of the published 517, 131, 21, 81, while the authenticated
-column's OSS breakdown reproduces three of the five published rows exactly. A total that
-agrees while every part disagrees is not a match.
+column's OSS breakdown is 395, 94, 12, 26, 0 against a published 395, 94, 12, 25, 0. Four of
+those five rows are exact and the fifth is off by one project. A total that agrees while every
+part disagrees is not a match; a breakdown that agrees four rows out of five is telling you
+something, and what it is telling you is that the cutoff date is the only thing still wrong.
 
 ## Against the file the study shipped
 
@@ -455,27 +504,69 @@ produced on different days.
 
 #%% code
 exact = []
-for day in pd.date_range("2024-10-25", "2025-01-15"):
+for day in pd.date_range("2024-06-01", "2025-01-15"):
     s, _ = funnel(catalogue, cutoff=day.strftime("%Y-%m-%d"))
     if all(set(s.loc[s.category == c, "name"]) == set(shipped[c]["name"]) for c in shipped):
         exact.append(day.date())
 
 print(f"cutoffs reproducing the shipped Filtered lists exactly: {exact[0]} to {exact[-1]}")
 s, r = funnel(catalogue, cutoff=str(exact[0]))
-print(f"at {exact[0]}: removals {list(r['removed'])} leaving {len(s)} "
-      f"({(s.category == 'OSS4SG').sum()} OSS4SG, {(s.category == 'OSS').sum()} OSS)")
+print(f"at {exact[0]}: removals {list(r['removed'])} leaving {len(s)} rows, "
+      f"{s['name'].nunique()} distinct names")
 
 #%% md
 A cutoff anywhere from 2024-11-02 to 2024-11-28 reproduces the shipped Filtered lists exactly,
-all 283 projects, 193 OSS4SG and 90 OSS. The Active/Inactive split needs 2024-10-27 to
-2024-10-30. Two artefacts in one download, produced by the same code, disagree about what "the
-last year" meant by at least three days.
+by name, in both ecosystems. Note what "exactly" is being measured on. My funnel leaves 283
+rows carrying 275 distinct names, and the shipped OSS4SG file holds 193 rows carrying 186
+names. Rows and names are not the same count in either file, because fifteen repositories appear
+twice in the catalogue, and the comparison above is a comparison of name sets. Quote it that way
+or not at all.
 
-That is the residual gap, and it is not closable from this side. The published 289 came from a
-third run on a third day, earlier still, and no cutoff date recovers it because the catalogue
-itself was collected on 2024-10-26 and cannot describe a project's activity after that.
+The Active/Inactive split needs 2024-10-27 to 2024-10-30. So two artefacts inside one download,
+written by one script, already disagree about what "the last year" meant.
 
-Report the gap. Do not tune the filter until 289 appears.
+Which leaves the published 289, and the question of whether a third date recovers that too. The
+search above ran forward from June because an earlier version of this notebook searched forward
+from late October, found nothing, and concluded that no cutoff recovers Table 1. That conclusion
+was wrong, and it was wrong because the search window was too narrow rather than because the
+data would not cooperate. Widen it.
+
+#%% code
+table1_dates = []
+for day in pd.date_range("2024-06-01", "2024-12-31"):
+    s, r = funnel(catalogue, cutoff=day.strftime("%Y-%m-%d"))
+    if (len(s) == 289 and (s.category == "OSS4SG").sum() == 198
+            and (s.category == "OSS").sum() == 91):
+        table1_dates.append(day.date())
+
+print(f"cutoffs reproducing Table 1's final row: {table1_dates[0]} to {table1_dates[-1]} "
+      f"({len(table1_dates)} days)")
+s, r = funnel(catalogue, cutoff=str(table1_dates[0]))
+print(r.to_string())
+print(f"\n{len(s)} remaining ({(s.category == 'OSS4SG').sum()} OSS4SG, "
+      f"{(s.category == 'OSS').sum()} OSS), published 289 (198, 91)")
+
+#%% md
+Nineteen days, 2024-09-09 to 2024-09-27, and any one of them reproduces Table 1's activity row
+cell for cell, 81 removed, 56 OSS4SG and 25 conventional OSS, against a published 81, 56 and 25.
+The final row lands on 289 = 198 + 91, which is the published 289 = 198 + 91. The first three
+removal rows still differ by 3, 2 and 1 projects, which is a small difference in the catalogue
+rather than a difference in the filter.
+
+So the finding is not the one this notebook set out to report, and the corrected version is
+stronger than the one it replaces.
+
+The filter is reproducible once you replace `datetime.now()` with the right constant. The defect
+is that nothing records what that constant was, and the package is internally inconsistent about
+it: the Active/Inactive split needs 2024-10-27 to 2024-10-30, the Filtered lists need 2024-11-02
+to 2024-11-28, and Table 1 needs 2024-09-09 to 2024-09-27. Three artefacts in one download,
+three effective dates, eleven weeks apart.
+
+Recovering any of those three took a search over hundreds of candidate dates. One line in a
+methods section stating the day the scraper ran would have replaced the whole exercise, and the
+absence of that line is the actual finding. Report it. Do not quietly adopt whichever of the
+three dates flatters your own numbers, and do not tune anything else in the filter to make a
+published figure appear.
 
 ### If you see this
 
@@ -489,7 +580,7 @@ than guessing an offset. `pd.Timestamp("2024-10-30", tz="UTC")` fixes it. Silent
 the timezone instead would shift every boundary by up to a day, which on this dataset moves
 one project.
 
-## Order changes the attribution, not the answer
+## What the order of the five filters decides
 
 Table 1 presents the five criteria in a fixed order and reports what each removed. Those
 per-step counts are not properties of the criteria. They are properties of the criteria in
@@ -516,6 +607,12 @@ def funnel_ordered(df, order, cutoff="2024-10-30"):
         rows[name] = int((~keep).sum())
         remaining = remaining[keep]
     return remaining, rows
+
+#%% md
+Three orders: the one Table 1 prints, the one `narrowDownRepos()` runs, and one that puts the
+lifespan test first. The last line compares the surviving sets rather than their sizes, because
+two orders reaching 284 projects each is a weaker statement than two orders reaching the same
+284 projects.
 
 #%% code
 code_order = ["inactive", "contributors", "commits", "closed_prs", "lifespan"]
@@ -590,6 +687,7 @@ general. It describes the 90 conventional OSS projects large enough to survive.
 
 A funnel figure is a bar per surviving population, not a bar per removal, so the reader can
 see both what left and what stayed. Each bar splits into the two ecosystems.
+</details>
 
 #%% code
 labels = ["initial", "10+ contributors", "500+ commits", "50+ closed PRs",
@@ -598,6 +696,10 @@ n4 = [422] + list(422 - removals_auth["removed_OSS4SG"].cumsum())
 no = [617] + list(617 - removals_auth["removed_OSS"].cumsum())
 removed = [0] + list(removals_auth["removed"])
 
+for label, a, b in zip(labels, n4, no):
+    print(f"{label:<22}{a + b:>5}  ({a} OSS4SG / {b} OSS)")
+
+#%% code
 fig, ax = plt.subplots(figsize=(8.5, 4.6))
 ax.barh(range(6), n4, color=OSS4SG, label="OSS4SG")
 ax.barh(range(6), no, left=n4, color=OSS, label="Conventional OSS")
@@ -612,10 +714,10 @@ finish(ax, title="1,039 projects to 284, one criterion at a time",
 _ = savefig(fig, "../figures/08-filtering-funnel.png")
 
 #%% md
-The first bar is the only one where conventional OSS is the larger block. By the second bar
-the ecosystems have swapped, and the remaining three criteria barely change the picture. One
-criterion out of five does 68 percent of the removing [derived: 514 divided by the 755 total
-removed].
+The first bar is the only one where conventional OSS is the larger block. By the second bar the
+ecosystems have swapped, and the remaining three criteria barely change the picture. The
+contributor criterion removes 514 projects and the five together remove 755, so one criterion
+out of five does 68 percent of the removing.
 
 That is worth saying plainly in a methods section and the paper does not say it. Table 1 gives
 a reader everything needed to work it out, which is more than most papers do, and still leaves
@@ -642,6 +744,10 @@ check(
     f"on the fourth step means one of the two used a different cutoff date.",
 )
 
+#%% md
+Write the survivors out so notebook 09 and notebook 14 can start from a file rather than from
+this notebook's kernel.
+
 #%% code
 survivors_auth.to_csv("../data/derived/08-filtered-projects.csv", index=False)
 print(f"wrote {len(survivors_auth)} projects to ../data/derived/08-filtered-projects.csv")
@@ -661,21 +767,25 @@ not want to pretend you can.
 
 ## Where this goes
 
-You now hold 284 projects and a written account of why it is not 289. That account is worth
-more than the missing five, because it names a class of criterion that no amount of care makes
-reproducible: any rule phrased relative to "now". The same defect appears in "recently
-updated", "in the past six months", and "currently maintained", and the repair is always the
-same, which is to write the date down.
+You now hold 284 projects under a stated cutoff, and the date that recovers the paper's own 289.
+The gap between those two numbers is eleven weeks of calendar, not a difference in method or in
+data, and that is the finding worth carrying out of this notebook.
+
+It names a class of criterion that no amount of care makes reproducible from the outside: any
+rule phrased relative to "now". The same defect sits inside "recently updated", "in the past six
+months" and "currently maintained". The repair is one line, which is to write the date down, and
+the cost of not writing it is a reader searching two hundred candidate dates to find out what a
+sentence meant.
 
 Notebook 09 takes the surviving projects' commits and asks a harder version of the same
-question. The paper defines core contributors in one sentence that contains two different
-rules, and the rules disagree on every project in the sample.
+question. The paper defines core contributors in one sentence that contains two different rules,
+and the rules disagree on every project in the sample.
 
-Carry one number forward. The paper's activity criterion removed 81 projects; ours removed 86;
-the shipped file implies 87. Three answers to one question, from one dataset, differing only
-by the day someone pressed run.
+Carry one number forward. The paper's activity criterion removed 81 projects. At a
+2024-10-30 cutoff ours removes 86, at 2024-11-02 the shipped Filtered lists imply 87, and at
+2024-09-09 ours removes 81, 56 and 25, matching the published row cell for cell. One dataset,
+one filter, three answers, separated only by the day someone pressed run.
 
-#%% md
 ## References
 
 [1] M. Ouf, S. Noei, Z. Van Iterson, M. Guizani, and Y. Zou, "An Empirical Analysis of

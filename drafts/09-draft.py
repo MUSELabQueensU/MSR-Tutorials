@@ -233,6 +233,7 @@ deterministic and interpretable [1].
 
 The `RQ2` file carries the raw `Name <email>` strings, so the first two methods can be run
 here directly.
+</details>
 
 #%% code
 rq2["email"] = rq2.contributor.str.extract(r"<([^>]*)>")[0].fillna("").str.strip().str.lower()
@@ -443,6 +444,7 @@ included and the set covers slightly more.
 
 The churn file ships the study's own `is_core` column, so both readings can be scored against
 it directly.
+</details>
 
 #%% code
 def flag_core(commits, include_crosser):
@@ -567,6 +569,7 @@ that reaches 100 percent by adding a tie-break the original never had.
 
 `scripts/core_contributors.py` runs both rules over a commit table and reports how far apart
 they land. Read its boundary caveat above before trusting its flag column.
+</details>
 
 #%% code
 from scripts.core_contributors import flag

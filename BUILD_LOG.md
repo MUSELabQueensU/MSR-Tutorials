@@ -1875,3 +1875,57 @@ Three places the agent corrected **my** description rather than following it:
   for it, so the agent removed the citation marker and said so in prose rather
   than inventing one.
 
+### 2026-07-27 — Notebooks 06 to 09 fix pass applied. The series is complete.
+
+Final state of all fifteen, every one lint clean and executing from a fresh
+kernel with `MSR_NO_TOKEN=1` and no `GITHUB_TOKEN`:
+
+| notebook | cells | md% | figures | assertions |
+|---|---|---|---|---|
+| 00 hello-jupyter | 60 | 50 | 5 | 4 |
+| 01 what-is-a-repository | 50 | 48 | 6 | 3 |
+| 02 your-first-api-call | 53 | 49 | 0 | 6 |
+| 03 commits-through-the-api | 59 | 49 | 0 | 3 |
+| 04 the-repository-object | 47 | 49 | 0 | 6 |
+| 05 pull-requests-and-issues | 42 | 48 | 0 | 6 |
+| 06 cloning-and-reading-history | 57 | 49 | 1 | 5 |
+| 07 from-log-to-table | 52 | 50 | 1 | 4 |
+| 08 the-filtering-funnel | 56 | 50 | 1 | 10 |
+| 09 people-cleaning-and-core | 45 | 49 | 1 | 5 |
+| 10 join-leave-and-quadrants | 57 | 49 | 4 | 3 |
+| 11 mann-whitney-and-effect-sizes | 56 | 48 | 4 | 5 |
+| 12 scott-knott | 44 | 48 | 4 | 4 |
+| 13 time-series-and-softdtw | 59 | 46 | 6 | 6 |
+| 14 redo-rq1-and-rq2 | 51 | 45 | 1 | 5 |
+
+**15 notebooks, 0 problems, no stale builds.**
+
+The corrected funnel finding is in notebook 08 and reads well. It does not
+hide that it changed its mind:
+
+> "Nineteen days, 2024-09-09 to 2024-09-27, and any one of them reproduces
+> Table 1's activity row cell for cell, 81 removed, 56 OSS4SG and 25
+> conventional OSS, against a published 81, 56 and 25. The final row lands on
+> 289 = 198 + 91, which is the published 289 = 198 + 91. [...] So the finding
+> is not the one this notebook set out to report, and the corrected version is
+> stronger than the one it replaces."
+
+And it closes on the generalisation rather than on the specific date:
+
+> "It names a class of criterion that no amount of care makes reproducible
+> from the outside: any rule phrased relative to 'now'."
+
+That is the lesson I wanted from the notebook and I could not have written it
+before a reviewer proved my own version wrong.
+
+## The build is done
+
+Fifteen notebooks. Six one-click scripts. Fifteen specs, thirteen research
+packs, every URL verified. 147 screenshot tiles. 25 figures. Forty-eight
+numbered findings, forty-six against the paper and two against my own work.
+Ten errors of mine, every one caught by a reviewer or a drafter.
+
+Every notebook runs top to bottom from a fresh kernel, with no token, no
+network, and nothing installed beyond `requirements.txt`, which was proven by
+building a new environment from scratch and running a notebook under it.
+

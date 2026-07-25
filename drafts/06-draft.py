@@ -8,17 +8,18 @@ then does the thing the paper does instead: copies a repository onto the disk an
 history locally.
 
 That means a terminal. If you have never opened one, nothing here assumes you have. Every
-command in this notebook is shown with the output it produces before you run it, and the three
+command in this notebook is shown with the output it produces before you run it, and the four
 errors that catch everyone have a box each with the literal text git prints.
 
-The repository is `chaynHQ/little-window`, a small real project cited in the paper's dataset.
-It has 497 commits on its main branch. By the end you will have read every one of them into a
-table, and you will know why 150 of those commits report zero lines changed even though they
-are not empty.
+The repository is `chaynHQ/little-window`, a small public project on GitHub. It has 497 commits
+on `master`. By the end you will have read every one of them into a table, and you will know why
+some of them report zero lines changed even though they are not empty.
 
 #%% code
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, "..")
@@ -28,6 +29,7 @@ import matplotlib.pyplot as plt
 
 from tutorial.style import OSS4SG, OSS, apply_style, label_bars, finish, savefig
 from tutorial.checks import check, close_to
+from scripts.extract_commits import LOG_FORMAT, RECORD_SEP, FIELD_SEP, FIELDS
 
 apply_style()
 print("imports fine")
@@ -37,7 +39,9 @@ print("imports fine")
 
 A shell command is a line of text handed to the operating system rather than to Python. The
 operating system runs a program, the program writes some text back, and that is the whole
-contract. `git` is one such program. So are `ls`, `pwd` and `cd`.
+contract. `git` is one such program. So are `ls` and `pwd`. `cd` is not: changing directory is
+something a shell does to itself, so a `cd` run through `subprocess.run` changes nothing the
+notebook can afterwards see.
 
 There are two ways to send one from a notebook. A cell line starting with `!` is passed
 verbatim, minus the `!`, to the underlying operating system [7]. That is short to type and
@@ -76,7 +80,9 @@ directory is fixed when the notebook server starts rather than when you open a f
 the next cell prints anything other than `notebooks`, the `../` at the front of every path here
 is pointing somewhere you did not intend.
 
-`pwd` prints the name of the current directory [9], and `Path.cwd()` is the Python equivalent.
+`pwd` prints the full path of the current directory [9], and `Path.cwd()` is the Python
+equivalent. The cell below asks for only the last component of that path, which is what `.name`
+returns, because the last component is the part worth checking.
 
 #%% code
 print("working directory:", Path.cwd().name)
@@ -90,7 +96,9 @@ The paper's initial catalogue is 1,039 projects [1]. Those projects hold million
 between them, and the churn of a commit, meaning its lines added plus its lines deleted, is
 only available from the single-commit endpoint. One request per commit.
 
-An authenticated GitHub token allows 5,000 requests an hour [11].
+GitHub documents a primary rate limit of 5,000 requests an hour for authenticated requests to
+the REST API [11]. Notebook 02 read that same figure off a live response; here it is an input to
+the arithmetic rather than something this notebook measures.
 
 Predict the answer before you compute it. How long does it take to fetch churn for three
 million commits at 5,000 requests an hour? Write down a number and a unit before running the
@@ -136,9 +144,8 @@ print(f"{polling_hours:,.1f} hours = {polling_hours / 24:,.1f} days of polling")
 #%% md
 3,545,046 commits, 709.0 hours, 29.5 days.
 
-A full clone of one of those repositories takes a second or two and gives you every commit's
-churn offline, computed locally, with no quota attached. That is the trade the paper makes, and
-it is not a close call.
+A clone gives you every commit's churn offline, computed locally, with no quota attached. What
+a clone costs is the next question, and it is the one the paper answered in its favour.
 
 ## Predict before you run: how long does a clone take
 
@@ -146,25 +153,37 @@ it is not a close call.
 branches for each branch in the cloned repository, and checks out an initial branch forked from
 the repository's currently active branch [2].
 
-`chaynHQ/little-window` has 497 commits on its main branch. Predict how long the clone takes
-and how much disk it uses. Both answers are on the low side of what most people guess.
+`chaynHQ/little-window` has 497 commits on `master`. Predict how long the clone takes, in
+seconds, and how much disk it uses, in megabytes. Write both numbers down. The next cell times
+the clone and prints the elapsed seconds, so the first prediction gets settled immediately and
+the second two cells later.
 
-The next cell is guarded three ways. If the folder is already on disk it skips the clone and
-says so. If the network is down it prints one calm line and carries on, because everything
-after this point also runs from a log transcript committed under `data/sample/`. And it clones
-into `data/cache/repos/`, which `.gitignore` excludes, so nothing here ends up in your own
-git history.
+The cell clones into `data/cache/repos/`, which `.gitignore` excludes, so nothing here ends up
+in your own git history. If that folder already holds the repository, git has nothing to fetch,
+so the timer runs against a copy made from the cached clone instead and the printed line says
+which of the two it measured. If the clone cannot be made at all the cell prints one calm line
+and carries on, because everything after this point also runs from a log transcript committed
+under `data/sample/`.
 
 #%% code
 clone_path = Path("../data/cache/repos/chaynHQ__little-window")
 url = "https://github.com/chaynHQ/little-window.git"
 
+start = time.perf_counter()
 if clone_path.exists():
-    print(f"already on disk at {clone_path}, skipping the clone")
+    label = "copying the cached clone, no network involved"
+    with tempfile.TemporaryDirectory() as tmp:
+        clone = subprocess.run(["git", "clone", "--quiet", str(clone_path), f"{tmp}/lw"],
+                               capture_output=True, text=True)
 else:
+    label = "fetching over the network"
     clone = subprocess.run(["git", "clone", "--quiet", url, str(clone_path)],
                            capture_output=True, text=True)
-    print("cloned" if clone.returncode == 0 else f"clone failed: {clone.stderr.strip()}")
+elapsed = time.perf_counter() - start
+
+print(f"{elapsed:.1f} seconds, {label}")
+if clone.returncode != 0:
+    print("the clone did not complete, so the rest of this notebook reads the transcript")
 
 HAVE_CLONE = clone_path.exists()
 print("clone available:", HAVE_CLONE)
@@ -184,10 +203,18 @@ error impossible here, but you will meet it the first time you run a clone twice
 fatal: repository 'https://github.com/chaynHQ/little-windwo.git/' not found
 ```
 
-A typo in the owner or the repository name. git does not guess at the nearest match. Note that
-the message reads `not found` for an HTTPS URL and `does not exist` for a local path, so both
-wordings are correct depending on what you asked for. Both were captured by running the failing
-command; neither is recalled from memory.
+A typo in the owner or the repository name. git does not guess at the nearest match. This
+wording was captured by running the failing command; it is not recalled from memory.
+
+```
+fatal: unable to access 'https://github.com/chaynHQ/little-window.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server
+```
+
+The network, not the repository. Everything up to the second colon is fixed; everything after it
+names the particular failure, and it varies. The line above came from running the clone through
+a dead proxy. Point git at a host that does not resolve and the tail reads
+`Could not resolve host:` followed by the host you named. Either way git never reached the
+server, so nothing was downloaded and no half-written folder is left behind.
 
 ```
 fatal: not a git repository (or any of the parent directories): .git
@@ -244,23 +271,49 @@ tension is real and it is written up in `BUILD_LOG.md`; this notebook takes the 
 Run with no options, `git log` writes a paragraph per commit: the hash, the author line, the
 date, then the message indented by four spaces. Readable by a person, painful for a parser.
 
-Expect a commit by `dependabot[bot]` dated `Tue Nov 24 14:05:03 2020 +0000`, with a message
-that runs to several lines.
+Expect a commit by `dependabot[bot]` dated `Tue Nov 24 14:05:03 2020 +0000`, with a message that
+runs to several lines. Without a clone the same commit comes back with its date written
+`2020-11-24T14:05:03Z` and its message cut to one line, for a reason two sections below.
+
+`record_for` in the same cell is the notebook's offline path. Every cell below that would
+otherwise need the clone falls through to it, so the notebook produces the same findings on a
+machine with no network as on one with.
 
 #%% code
+TRANSCRIPT = Path("../data/sample/little-window-git-log.txt")
+
 def git_log(*args):
+    # errors="replace" rather than the default: git stores commit data as bytes and
+    # enforces no encoding, so a name from some other repository can be undecodable.
+    # little-window happens to be clean UTF-8 throughout; the guard is for the next one.
     return subprocess.run(["git", "-C", str(clone_path), "log", *args],
                           capture_output=True, text=True, errors="replace").stdout
 
+def record_for(prefix=None):
+    """One commit from the committed transcript: its nine fields and its --numstat block."""
+    for record in TRANSCRIPT.read_text(encoding="utf-8").split(RECORD_SEP):
+        head, _, numstat = record.strip("\n").partition("\n")
+        fields = head.split(FIELD_SEP)
+        if len(fields) == len(FIELDS) and (prefix is None or fields[0].startswith(prefix)):
+            return dict(zip(FIELDS, fields)), numstat
+    raise LookupError(prefix)
+
+#%% code
 if HAVE_CLONE:
     print(git_log("-1"))
+else:
+    f, _ = record_for()
+    print("no clone on disk, rebuilding the newest commit from the transcript\n")
+    print(f"commit {f['commit_sha']}\nAuthor: {f['author_name']} <{f['author_email']}>\n"
+          f"Date:   {f['author_date']}\n\n    {f['subject']}")
 
 #%% md
 Two things in that output matter later.
 
 The message is multi-line, and the blank line inside it is not decoration. Git commit messages
-have a subject, then a blank line, then a body, and roughly two commits in five in this
-repository use the body.
+have a subject, then a blank line, then a body. The pipeline this notebook is heading towards
+keeps `%s`, the subject, and throws the body away, which is why the offline rebuild above stops
+after one line where the clone shows several.
 
 The author is `dependabot[bot]`, an automated dependency updater rather than a person. The
 paper's contributor counts have to decide what to do about accounts like that one, and
@@ -308,8 +361,14 @@ GitHub's merge button.
 if HAVE_CLONE:
     out = git_log("-1", "--pretty=format:%an <%ae>%n%cn <%ce>%n%aI%n%cI")
     author, committer, adate, cdate = out.splitlines()
-    print(f"author    {author}\n          {adate}")
-    print(f"committer {committer}\n          {cdate}")
+else:
+    f, _ = record_for()
+    author = f"{f['author_name']} <{f['author_email']}>"
+    committer = f"{f['committer_name']} <{f['committer_email']}>"
+    adate, cdate = f["author_date"], f["committer_date"]
+
+print(f"author    {author}\n          {adate}")
+print(f"committer {committer}\n          {cdate}")
 
 #%% md
 ## Why `%aI` and not `%ad`
@@ -324,11 +383,18 @@ guarantee. The difference is visible in one line.
 #%% code
 if HAVE_CLONE:
     print(git_log("-1", "--pretty=format:%%ad gives %ad%n%%aI gives %aI"))
+else:
+    print("%ad needs the clone: the pipeline never stored it, so the transcript has no copy")
+    print("%aI gives", record_for()[0]["author_date"])
 
 #%% md
 `Tue Nov 24 14:05:03 2020 +0000` against `2020-11-24T14:05:03Z`. The second one sorts correctly
 as a string, parses without a format argument, and cannot be misread as a different date by
 someone in another locale.
+
+That the offline path cannot show you the first of those two is the argument made twice. `%ad`
+is absent from the transcript because the pipeline declined to store a value whose meaning
+depends on the machine that produced it.
 
 ## One log, whether or not you have a clone
 
@@ -339,18 +405,14 @@ which was captured from that clone and committed so the notebook runs offline.
 
 The two paths were checked against each other and produce byte-identical text.
 
-Expect 163,140 characters and 497 records either way.
+Expect 163,637 characters and 497 records either way.
 
 #%% code
-from scripts.extract_commits import LOG_FORMAT, RECORD_SEP, FIELD_SEP, FIELDS
-
-transcript = Path("../data/sample/little-window-git-log.txt")
-
 if HAVE_CLONE:
     log_text = git_log(f"--pretty=format:{LOG_FORMAT}", "--numstat")
     print("read from the clone")
 else:
-    log_text = transcript.read_text(encoding="utf-8")
+    log_text = TRANSCRIPT.read_text(encoding="utf-8")
     print("no clone on disk, reading the committed transcript instead")
 
 print(f"{len(log_text):,} characters")
@@ -376,6 +438,7 @@ from the log you already have, and counts how many fail to split into three fiel
 records = [r for r in log_text.split(RECORD_SEP) if r.strip()]
 heads = [r.strip("\n").partition("\n")[0].split(FIELD_SEP) for r in records]
 
+# h[7] is the subject: FIELDS lists %s eighth, after the three committer fields.
 naive_lines = [f"{h[0]},{h[1]},{h[7]}" for h in heads]
 broken = [line for line in naive_lines if len(line.split(",")) != 3]
 
@@ -404,7 +467,7 @@ print(f"inflation factor:          {len(log_text.splitlines()) / len(records):.1
 #%% md
 ### Exercise 1
 
-2,485 lines, 497 commits. A line-count parse reports five times too many.
+1,988 lines, 497 commits. A line-count parse reports four times too many.
 
 Put the true commit count in `commit_count` by splitting `log_text` on the record separator
 rather than on newlines, and discarding empty pieces. The variable `records` above already did
@@ -415,10 +478,10 @@ commit_count = len([r for r in log_text.split(RECORD_SEP) if r.strip()])
 
 check(
     commit_count == 497,
-    "little-window has 497 commits on its main branch. If you got 2,485 you split on newlines, "
-    "and the extra 1,988 lines are the per-file counts --numstat prints after each header. If "
-    "you got 498 you kept an empty leading piece: the format string starts with the record "
-    "separator, so the split produces one empty string before the first real commit.",
+    "little-window has 497 commits on master. If you got 1,988 you split on newlines, and the "
+    "extra 1,491 lines are the per-file counts --numstat prints after each header. If you got "
+    "498 you kept an empty leading piece: the format string starts with the record separator, "
+    "so the split produces one empty string before the first real commit.",
 )
 
 #%% md
@@ -428,30 +491,47 @@ check(
 commit_count = len([r for r in log_text.split(RECORD_SEP) if r.strip()])
 ```
 
-`RECORD_SEP` is `"\x1e"`, the ASCII record separator character. `log_text.split(RECORD_SEP)`
-returns 498 pieces because the format string leads with the separator, and the first piece is
-the empty string before the first commit. Filtering on `r.strip()` removes it.
+`RECORD_SEP` is two NUL bytes, `"\x00\x00"`. `log_text.split(RECORD_SEP)` returns 498 pieces
+because the format string leads with the separator, and the first piece is the empty string
+before the first commit. Filtering on `r.strip()` removes it.
 
 </details>
 
 ### The fix
 
-Two control characters do the whole job. `\x1e`, the ASCII record separator, goes between
-commits. `\x1f`, the unit separator, goes between fields. Neither can appear in a commit
-message, an author name or an email address, because git commit data is text and these are not
-printable characters.
+One byte does the whole job, and it is not the one that looks purpose-built.
 
-`scripts/extract_commits.py` builds its format string from exactly these two:
+ASCII reserves `\x1e` for a record separator and `\x1f` for a unit separator. They are the
+obvious choice and they are the wrong one. Git stores both verbatim inside a commit message: a
+commit made for this notebook with a subject reading `fix` then `\x1e` then `logging` then
+`\x1f` then `and cache` carries both bytes in its object, confirmed with `od -c`, and `%s`
+prints them back. A parser that splits on `\x1f` then reads that commit truncates the subject at
+`fix`, silently, and the row it writes looks fine.
+
+NUL is different. Ask git to put one in a commit message and it refuses:
+
+```
+error: a NUL byte in commit log message not allowed.
+fatal: failed to write commit object
+```
+
+So NUL is the byte a commit object genuinely cannot carry, which makes it the one safe
+separator. `%x00` emits it inside a `--pretty=format:` string, and
+`scripts/extract_commits.py` is built on that:
 
 ```python
-FIELD_SEP  = "\x1f"
-RECORD_SEP = "\x1e"
-LOG_FORMAT = RECORD_SEP + FIELD_SEP.join(
+FIELD_SEP  = "\x00"
+RECORD_SEP = "\x00\x00"
+LOG_FORMAT = "%x00%x00" + "%x00".join(
     ["%H", "%an", "%ae", "%aI", "%cn", "%ce", "%cI", "%s", "%P"])
 ```
 
-Splitting on those two characters recovers every field intact, including the subject with the
-comma in it. Expect 497 records, 9 fields each.
+The lesson worth keeping is the one that replaced the wrong one: a character being unprintable
+is not evidence that git will not store it. The only bytes safe to use as separators are the
+bytes git refuses to accept, and there is exactly one of those.
+
+Splitting on NUL recovers every field intact, including the subject with the comma in it. Expect
+497 records, 9 fields each.
 
 #%% code
 parsed = pd.DataFrame([dict(zip(FIELDS, h)) for h in heads if len(h) == len(FIELDS)])
@@ -475,10 +555,11 @@ wrong_field_count = sum(1 for h in heads if len(h) != len(FIELDS))
 
 check(
     wrong_field_count == 0,
-    "Every record should split into 9 fields. A non-zero count means the separator you split "
-    "on appears inside somebody's commit message, author name or email. Commas, tabs, semicolons "
-    "and pipe characters all appear in real messages; \\x1f does not. Check that FIELD_SEP is "
-    "\\x1f and that the format string joined the nine placeholders with it.",
+    "Every record should split into 9 fields. A non-zero count means the separator you split on "
+    "appears inside somebody's commit message, author name or email. Commas, tabs, semicolons "
+    "and pipe characters all appear in real messages, and so does \\x1f: git stores that byte "
+    "verbatim and hands it back through %s. NUL is the byte git will not store, which is why "
+    "FIELD_SEP is \\x00 and the format string joins the nine placeholders with %x00.",
 )
 
 #%% md
@@ -488,8 +569,8 @@ check(
 wrong_field_count = sum(1 for h in heads if len(h) != len(FIELDS))
 ```
 
-Zero, on 497 records, on a repository whose messages contain 8 commas and one double quote in
-the subject lines alone. That is what the control characters buy.
+Zero, on 497 records, on a repository whose subject lines contain 8 commas and one double quote
+between them. That is what the one byte git refuses to store buys.
 
 </details>
 
@@ -512,12 +593,15 @@ def parse_and_total(text, separator):
         kept += 1
         for line in numstat.splitlines():
             bits = line.split("\t")
+            # A binary file prints "-" in both count columns. int("-") raises,
+            # so the row is skipped rather than counted as zero.
             if len(bits) == 3 and bits[0] != "-":
                 total += int(bits[0]) + int(bits[1])
     return kept, total
 
 if HAVE_CLONE:
-    trailing_fmt = FIELD_SEP.join(["%H", "%an", "%ae", "%aI", "%cn", "%ce", "%cI", "%s", "%P"]) + RECORD_SEP
+    # %x00 rather than a literal NUL: a NUL byte cannot travel through argv at all.
+    trailing_fmt = "%x00".join(["%H", "%an", "%ae", "%aI", "%cn", "%ce", "%cI", "%s", "%P"]) + "%x00%x00"
     trailing_text = git_log(f"--pretty=format:{trailing_fmt}", "--numstat")
     print("trailing separator:", parse_and_total(trailing_text, RECORD_SEP))
 else:
@@ -564,6 +648,10 @@ dash.
 #%% code
 if HAVE_CLONE:
     print(git_log("-1", "e4b6b7de5", "--numstat", "--pretty=format:%h %s"))
+else:
+    fields, numstat = record_for("e4b6b7de5")
+    print(fields["commit_sha"][:7], fields["subject"])
+    print(numstat)
 
 #%% md
 A parser that calls `int()` on those dashes raises `ValueError` and stops the run. The guard in
@@ -574,19 +662,30 @@ A parser that calls `int()` on those dashes raises `ValueError` and stops the ru
 and useless to parse per file. Expect it to agree with the numeric rows above and to ignore the
 two binary ones: 8 insertions and 11 deletions across 6 files.
 
+Note what "6 files changed" counts. The two binary files are in that total even though neither
+contributes a line to it, so the file count and the line counts are answering different
+questions on the same row.
+
 #%% code
 if HAVE_CLONE:
     print(git_log("-1", "e4b6b7de5", "--shortstat", "--pretty=format:%h %s"))
+else:
+    fields, numstat = record_for("e4b6b7de5")
+    rows = [line.split("\t") for line in numstat.splitlines() if line.strip()]
+    ins = sum(int(r[0]) for r in rows if r[0] != "-")
+    dele = sum(int(r[1]) for r in rows if r[1] != "-")
+    print(fields["commit_sha"][:7], fields["subject"])
+    print(f" {len(rows)} files changed, {ins} insertions(+), {dele} deletions(-)")
 
 #%% md
-## Merge commits report nothing
+## Splitting the history by parent count
 
-Now the result promised at the top. Parse the whole log, compute churn per commit, and split by
-whether the commit has more than one parent. A commit with two or more parents is a merge, and
-`%P` is where that information lives.
+Parse the whole log, compute churn per commit, and split by whether the commit has more than
+one parent. A commit with two or more parents is a merge, and `%P` is where that information
+lives.
 
-Predict the median churn of a merge commit before you run this. Merges in this repository bring
-in real branches with real changes.
+Predict the median churn of a merge commit before you run this, and predict its maximum too.
+Merges in this repository bring in real branches carrying real changes, some of them large.
 
 #%% code
 def churn_of(record):
@@ -609,14 +708,21 @@ Every one of the 150 merge commits has churn 0. Not a low median: a maximum of z
 The other 347 commits have a median of 17 and a maximum of 18,598.
 
 This is documented behaviour, not a bug. A merge commit's diff is a combined diff, which git
-defines as listing only files modified relative to all parents, and the default for merge
-commits is to show no diff at all [5]. A PyDriller maintainer describes the same behaviour in
-the same words: in a merge commit the files are not actually modified [6]. Recovering merge
-churn needs `-m` or `--first-parent`, which changes what you are measuring.
+defines as listing "only files which were modified from all parents", and `--diff-merges`
+defaults to `off` [5]. A maintainer of PyDriller reaches the same description from the other
+side, writing that in a merge commit "the files are not actually modified" and that what GitHub
+shows you is the diff between the two branches rather than anything the merge commit itself
+recorded [6]. Recovering merge churn needs `-m` or `--first-parent`, which changes what you are
+measuring.
 
 For a study counting how much code a person wrote, this is convenient rather than awkward. The
 merging developer did not write those lines, so attributing them would inflate the wrong
-person's total. The paper drops merges, and `scripts/extract_commits.py` drops them by default.
+person's total.
+
+`scripts/extract_commits.py` drops merges by default. The paper's own extraction script does
+not: it never passes `--no-merges`, `-m`, `--first-parent` or any other merge flag, so merge
+commits sit in its shipped commit counts and churn totals. Notebook 07 measures what that costs
+on the shipped table, where 22.7 percent of the rows are merges.
 
 The non-merge side is where the real distribution lives.
 
@@ -629,10 +735,29 @@ print(f"  {(non_merge.churn == 0).sum()} with churn of exactly zero")
 print(non_merge["churn"].describe().round(1).to_string())
 
 #%% md
-Six non-merge commits also report zero, and they get there three different ways. Two print no
-file rows at all. One touched six image files, so every row reads `-` in both count columns.
-Three touched files whose rows read `0` and `0`, which is what git prints for a file that had
-no lines in it to begin with.
+Six non-merge commits also report zero, and they do not get there the same way. Sort them by
+what their `--numstat` block actually contains.
+
+#%% code
+def zero_shape(record):
+    rows = [line.split("\t") for line in record.strip("\n").partition("\n")[2].splitlines()
+            if line.strip()]
+    if not rows:
+        return "no file rows at all"
+    if all(bits[0] == "-" for bits in rows):
+        return "every row binary"
+    return "every row reads 0 and 0"
+
+zero_rows = [r for r, z in zip(records, commits_df.churn) if z == 0]
+zero_non_merge = [r for r, m in zip(zero_rows, commits_df.loc[commits_df.churn == 0, "is_merge"])
+                  if not m]
+print(pd.Series([zero_shape(r) for r in zero_non_merge]).value_counts().to_string())
+
+#%% md
+Three, two, one. Three commits touched files whose rows read `0` and `0`, which is what git
+prints for a file that had no lines in it to begin with. Two print no file rows at all. One
+touched six image files, so every row reads `-` in both count columns and the binary guard
+skips all of them.
 
 Zero churn is therefore not a reliable signal of "this is a merge", which is why the pipeline
 tests `%P` rather than the churn column.
@@ -657,17 +782,13 @@ fig, ax = plt.subplots(figsize=(6, 4))
 ax.bar(labels, shares, color=[OSS, OSS4SG], width=0.55)
 label_bars(ax, fmt="{:.1f}%")
 ax.set_ylim(0, 110)
-fig
-
-#%% code
 finish(
     ax,
     title="Commits reporting zero churn under git log --numstat",
-    xlabel="Commit type (chaynHQ/little-window, all 497 commits on the main branch)",
+    xlabel="Commit type (chaynHQ/little-window, all 497 commits on master)",
     ylabel="Share reporting zero churn (%)",
 )
-savefig(fig, "../figures/06-zero-churn-by-commit-type.png")
-fig
+_ = savefig(fig, "../figures/06-zero-churn-by-commit-type.png")
 
 #%% md
 ## The whole thing in one call
