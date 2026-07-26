@@ -75,7 +75,7 @@ df_commits["deletions"] = df_commits["commit"].map(deletions).fillna(0).astype(i
 df_commits["churn"] = df_commits["insertions"] + df_commits["deletions"]
 ```
 
-This lands on the same column shape as the shipped sample, `data/sample/RQ2_commits_with_core.csv` (header: `commit,author,date,message,insertions,deletions,churn,project,category,contributor,commit_length,core_contributor`), which is what makes "verify by re-deriving a slice and comparing" (the notebook's stated end goal, per `GOAL.md`) possible.
+This lands on the same column shape as the shipped sample, `data/sample/RQ2_commits_with_core.csv` (header: `commit,author,date,message,insertions,deletions,churn,project,category,contributor,commit_length,core_contributor`), which is what makes "verify by re-deriving a slice and comparing" (the notebook's stated end goal) possible.
 
 ---
 

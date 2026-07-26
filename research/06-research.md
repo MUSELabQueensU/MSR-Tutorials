@@ -7,7 +7,7 @@ For `06-cloning-and-reading-history.ipynb`. This is the learner's first terminal
 Two sources, cross-checked against each other:
 
 1. Official Git documentation (`git-scm.com/docs/...`), fetched and grepped directly in this session — independently, once by me and once by a research agent, on overlapping pages. Every quote below that carries an HTTP status was checked with `curl` this session; both passes agree on every quote in common.
-2. The project's own reference pipeline on the T7 drive, `/Volumes/T7/Toturials/Replication pkg/RQ 2/experiment_commit_analysis.py`, read directly (not imitated — GOAL.md marks it reference-only). This is what the paper's own extraction script actually does, and it disagrees with the official docs' guidance in three separate places, which are flagged inline below rather than smoothed over. Also read: `/Volumes/T7/MSR-Tutorials/data/sample/RQ2_commits_with_core.csv` (the shipped 19,468-row sample) and the beginner error text, which I captured by actually running the commands in a scratch directory this session rather than quoting from memory.
+2. The project's own reference pipeline on the T7 drive, `/Volumes/T7/Toturials/Replication pkg/RQ 2/experiment_commit_analysis.py`, read directly, as reference only and not imitated. This is what the paper's own extraction script actually does, and it disagrees with the official docs' guidance in three separate places, which are flagged inline below rather than smoothed over. Also read: `/Volumes/T7/MSR-Tutorials/data/sample/RQ2_commits_with_core.csv` (the shipped 19,468-row sample) and the beginner error text, which I captured by actually running the commands in a scratch directory this session rather than quoting from memory.
 
 ---
 

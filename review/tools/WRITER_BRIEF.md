@@ -1,7 +1,7 @@
 # Writer brief — binding for every notebook draft
 
 Read this in full before writing a line. It is the style contract from
-`GOAL.md` section 6, plus the sizing rules from section 7, plus what this
+the series brief, plus its sizing rules, plus what this
 series has learned.
 
 ## Output format

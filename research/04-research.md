@@ -264,7 +264,7 @@ Full metric list per `research/paper-tables-verbatim.md` (the verbatim Table 3 t
 | 11 | Closed Issue Count | Same, `state=closed`. |
 | 12 | Average PR Resolution Time | Not an API field. Derived from `created_at`/`closed_at`/`merged_at` on each PR (see Pack 05 §4 for the exact ambiguity — the paper does not spell out the formula). |
 | 13 | Average Commit Message Length | Not an API field. Derived from the `message` string on every commit (from `GET /repos/{owner}/{repo}/commits` or, at scale, a local clone), averaged. |
-| 14 | Comment Line Count | Not from the GitHub API at all. Requires the locally cloned source tree and a line-counting pass over the code (paper.txt places this alongside "Total Lines of Code" etc. under RQ1's project-size metrics; the exact tool used for this specific RQ1 count is not named in `paper.txt` — only RQ3's tools, Qodana and Understand, are named, and RQ3 is out of scope for this tutorial series per `GOAL.md`). |
+| 14 | Comment Line Count | Not from the GitHub API at all. Requires the locally cloned source tree and a line-counting pass over the code (paper.txt places this alongside "Total Lines of Code" etc. under RQ1's project-size metrics; the exact tool used for this specific RQ1 count is not named in `paper.txt` — only RQ3's tools, Qodana and Understand, are named, and RQ3 is out of scope for this tutorial series). |
 | 15 | Comment Character Count | Same as #14: cloned source, not the API. |
 | 16 | Comment-to-Code Ratio | [derived] Computed from #14 and the non-comment line count; not an API field. |
 | 17 | Code-to-Comment Character Ratio | [derived] Computed from character counts (#15 and #21); not an API field. |

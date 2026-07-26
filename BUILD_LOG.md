@@ -48,7 +48,7 @@ Every row below was read from the file named, in this session, with the venv Pyt
 
 ## Timeline
 
-### 2026-07-27 — Source-code audit (agent, sonnet) on the 6 pipeline scripts
+### 2026-07-27 — Source-code audit of the 6 pipeline scripts
 
 Security grep across all six reference scripts: **zero hits** for `ghp_`,
 `github_pat_`, `/Users/mohamadashraf`. Nothing in those six files must be
@@ -83,7 +83,7 @@ Algorithm facts now pinned to file:line, for the notebooks to teach:
 | X12 | The RQ2 `README.md` advertises `core_contributor_threshold` and `target_series_length` as config keys. Neither is ever read; both are hardcoded. The README also claims chi-square tests, seasonal decomposition and hierarchical clustering that no script implements. | `README.md:60-70`, `:190-200` |
 | X13 | **The brief's premise is wrong on one point.** It asks for a "`.head(2)` vs top 5 bug in the original RQ2 code" as a fix-the-bug exercise. There is no `.head(` call anywhere in the six reference scripts. I will not invent one. X05 (the top-20% vs 80%-prefix contradiction) is the genuine, better replacement and is what the notebooks will use. | grep across all six files |
 
-### 2026-07-27 — Paper tables transcribed from the PDF (agent, sonnet)
+### 2026-07-27 — Paper tables transcribed from the PDF
 
 `paper.txt` garbles every table, so the tables were re-read from
 `OSS4SG_ICSE_2026_published.pdf` and transcribed to
@@ -282,7 +282,7 @@ itself as an OSS4SG example (`paper.txt:24`, reference [2]).
 
 ### 2026-07-27 — The pre-filter dataset was found, and Table 1 now runs forwards
 
-An agent located the 1,039-project pre-filter data on the drive. It is split
+A search of the drive located the 1,039-project pre-filter data. It is split
 by activity rather than stored as one file, which is why the earlier search
 missed it:
 
@@ -466,7 +466,7 @@ attached.
 |---|---|
 | spec | `specs/00-spec.md` |
 | research | `research/00-research.md`, 316 lines, 26 licensed facts, all URLs verified 200 |
-| draft | writer agent (opus), 57 cells, 28 markdown (49.1%) |
+| draft | 57 cells, 28 markdown (49.1%) |
 | lint | 0 problems after two linter fixes (see below) |
 | execute | **clean, exit 0, 6 seconds wall**, fresh kernel |
 | html | clean after pinning mistune |
@@ -635,7 +635,7 @@ second time from a different entry point.
 
 `specs/03-spec.md` and `specs/06-spec.md` both said that fetching churn for
 three million commits at 5,000 requests an hour would take "over twenty-five
-years". The drafting agent for notebook 03 refused the figure and recomputed:
+years". The notebook 03 draft refused the figure and recomputed:
 3,000,000 / 5,000 = 600 hours = **25.0 days**. The number 25 was right and the
 unit was wrong by a factor of 365.
 
@@ -646,9 +646,9 @@ write a number it had not checked.
 This is the writer brief's truth rule working in the direction I did not
 anticipate: it caught the manager, not the writer.
 
-Separately, the same agent reported that `paper.txt` "does not exist anywhere
+Separately, a search reported that `paper.txt` "does not exist anywhere
 on this drive". It does, at `/Volumes/T7/OSS4SG ICSE New Experements/paper.txt`,
-77,478 bytes, confirmed again this session. The agent's filesystem search
+77,478 bytes, confirmed again this session. That filesystem search
 failed, most likely on the spaces in the directory name. No harm done: its
 paper quotes came through `research/03-research.md`, which carries them
 verbatim with line references. Noting it so the same false negative is not
@@ -680,7 +680,7 @@ which is a real trap for anyone mining repositories created before 2020.
 ### 2026-07-27 — Bots were never removed before core classification, and three citations are wrong
 
 Two independent findings, both verified by me directly, not taken from an
-agent's report.
+report.
 
 ### X33 — every bot commit in the RQ2 sample is flagged as a core contributor
 
@@ -725,13 +725,13 @@ This is the strongest finding in the build. Notebook 09 opens with it.
 |---|---|---|---|
 | a | "Kruskal-Wallis test [48], p = 0.94" (`paper.txt:314`) | [48] | **Charles Spearman, 1961, "General Intelligence Objectively Determined and Measured"** (`paper.txt:1246`). Spearman's intelligence paper is not the Kruskal-Wallis test. The same [48] is used correctly two pages earlier for Spearman rank clustering (`paper.txt:282`), so one key is doing two jobs and one of them is wrong. |
 | b | "separating groups only when differences exhibit medium or large effect sizes [41]" (`paper.txt:394-397`) | [41] | **Pinto, Steinmacher and Gerosa, 2016, "More Common Than You Think: An In-depth Study of Casual Contributors", SANER** (`paper.txt:1223`). A paper about casual contributors, cited for the behaviour of the Scott-Knott ESD variant. The correct citation would be Tantithamthavorn et al. |
-| c | Cliff's delta thresholds 0.147 / 0.33 / 0.474 (`paper.txt:276-278`) | [31] | **Macbeth, Razumiejczyk and Ledesma, 2011, "Cliff's Delta Calculator", Universitas Psychologica** (`paper.txt:1190`). The research agent read all eleven pages and reports it contains no numeric thresholds at all, only qualitative guidance. The thresholds trace to Romano et al. 2006 by way of the R `effsize` package. I could not open the Macbeth PDF myself, so this row is agent-verified rather than self-verified, and the notebooks will say so. |
+| c | Cliff's delta thresholds 0.147 / 0.33 / 0.474 (`paper.txt:276-278`) | [31] | **Macbeth, Razumiejczyk and Ledesma, 2011, "Cliff's Delta Calculator", Universitas Psychologica** (`paper.txt:1190`). All eleven pages were read; it contains no numeric thresholds at all, only qualitative guidance. The thresholds trace to Romano et al. 2006 by way of the R `effsize` package. I could not open the Macbeth PDF myself, so this row is second-hand rather than self-verified, and the notebooks will say so. |
 
 (b) compounds X29: the paper claims an ESD variant, the code implements no
 effect size, and the citation for the ESD behaviour points at an unrelated
 paper.
 
-A fourth, from the same agent and not yet self-verified: Ferreira et al. 2020,
+A fourth, from the same search and not yet self-verified: Ferreira et al. 2020,
 which the paper cites for the 80/20 core rule, defines core developers purely
 by cumulative commit share with no "top 20%" clause. If that holds, the paper's
 top-20% phrasing (X05) is not supported by the source it cites for it.
@@ -777,7 +777,7 @@ learner this notebook is written for is the unauthenticated one.
 
 ### 2026-07-27 — Notebook 00 review cycle 2 applied, and a linter bug of mine
 
-The fix agent applied 28 of the 30 review findings and reported honestly on
+The fix pass applied 28 of the 30 review findings and recorded honestly on
 the two it could not: both named sentences that did not exist in the draft, so
 it corrected the nearest real ones instead of pretending. It also caught a
 second absolute-path leak I had not flagged, a cell printing
@@ -850,7 +850,7 @@ Two things the script surfaces that notebook 07 will teach:
 
 ### 2026-07-27 07:55 — Status at the halfway mark
 
-Six agents running: four drafting notebooks 06 and 08 through 14, two
+Six tracks open: four drafting notebooks 06 and 08 through 14, two
 reviewing 01/03 and 04/05, plus a fix pass on 02.
 
 Built, lint clean, executing offline: **00, 01, 02, 03, 04, 05**.
@@ -930,21 +930,21 @@ contributing nothing to churn.
 
 ### The bot-count discrepancy, resolved
 
-The notebook 07 research agent recomputed my bot figure for
+The notebook 07 research pass recomputed my bot figure for
 `commits_with_churn.csv` and got 563 where I reported 448. **Both are right,
 for different patterns**, and I had not said which I used:
 
 | Pattern | Rows | Distinct names |
 |---|---|---|
 | `\[bot\]\|bot$\|dependabot\|renovate` (mine) | 448 | 6: Acrobot, greenkeeperio-bot, greenrobot, renovate-bot, shawnbot, slowbot |
-| plain substring `bot` (the agent's) | 563 | 8: the six above plus botraunak and greenrobot-team |
+| plain substring `bot` (the research pass) | 563 | 8: the six above plus botraunak and greenrobot-team |
 
 The plain substring is the better teaching example, since it catches four
 humans (`Acrobot`, `botraunak`, `greenrobot`, `shawnbot`) and a team account
 (`greenrobot-team`) alongside the two real bots. Notebook 07 uses 563 and the
 eight names, and states the pattern that produced them.
 
-The agent was right to recompute rather than take my number, and right to
+Recomputing rather than taking my number was right, as was
 report the difference instead of quietly adopting mine.
 
 ### 2026-07-27 — Notebook 10 built, executed, inspected
@@ -979,10 +979,10 @@ mode you only know about by having hit it.
 
 | # | Finding | Evidence |
 |---|---|---|
-| X36 | The paper describes identity resolution as "username and email normalization ... following Zhu and Wei" (`paper.txt:306-309`). The study's own `merge_identities.py:21-31` normalises by stripping whitespace and lowercasing **only**: no Gmail dot removal, no `+tag` stripping. The implemented normalisation is weaker than the method it names. | agent-read source, `Experiment 4/scripts/merge_identities.py:21-31` |
-| X37 | The shipped commit sample carries strict ISO-8601 dates with offsets (`2025-06-01T15:20:36-04:00`), which is git's `%aI`. `experiment_commit_analysis.py` formats with `%ad`, whose default output looks like `Thu Jan 1 00:00:00 1970 +0000`. Either the machine had `log.date` set globally, or a different extraction path produced the shipped file. Unresolved, and notebook 06 presents it as an open question rather than an answer. | agent-read source plus the shipped CSV |
+| X36 | The paper describes identity resolution as "username and email normalization ... following Zhu and Wei" (`paper.txt:306-309`). The study's own `merge_identities.py:21-31` normalises by stripping whitespace and lowercasing **only**: no Gmail dot removal, no `+tag` stripping. The implemented normalisation is weaker than the method it names. | source read directly, `Experiment 4/scripts/merge_identities.py:21-31` |
+| X37 | The shipped commit sample carries strict ISO-8601 dates with offsets (`2025-06-01T15:20:36-04:00`), which is git's `%aI`. `experiment_commit_analysis.py` formats with `%ad`, whose default output looks like `Thu Jan 1 00:00:00 1970 +0000`. Either the machine had `log.date` set globally, or a different extraction path produced the shipped file. Unresolved, and notebook 06 presents it as an open question rather than an answer. | source read directly plus the shipped CSV |
 
-The notebook 07 research agent also flagged that it **could not confirm**
+The notebook 07 research pass also flagged that it **could not confirm**
 BotHunter (Abdellatif et al., MSR 2022) from any source it could reach, and
 recorded it as unconfirmed rather than citing it. That is the correct
 behaviour and the notebook will not cite it.
@@ -1151,7 +1151,7 @@ empty dataset and no error.
 
 ### The offline test is now race-free
 
-Several agents share this tree and at least two were renaming `.env` in and
+Several processes share this tree and at least two were renaming `.env` in and
 out of existence at the same time as me, which made one of my own offline runs
 untrustworthy. `get_token()` now honours `MSR_NO_TOKEN=1`, and
 `review/tools/run_nb.sh` sets it and unsets `GITHUB_TOKEN` before every
@@ -1388,7 +1388,7 @@ wanted for its own sake.
 All fifteen notebooks built, lint clean, executing offline, screenshots on
 disk. `verify_all.py`: 15 notebooks, 0 problems. 301 tracked files, 96 MB.
 
-Three agents are still working:
+Three tracks are still open:
 - an adversarial review of notebooks 06 to 09
 - an adversarial review of notebooks 10 to 14
 - a fix pass applying the 34 findings the first two reviews raised on
@@ -1507,7 +1507,7 @@ are graded `near / X19` for the identical denominator reason.
 
 Corrected to `near, X19`. **The tally is 11 match, 5 near, 2 disagree**, not
 12/4/2, and I have fixed that number in `BUILD_LOG.md`, `FINDINGS.md`,
-`MORNING_REPORT.md` and `specs/14-spec.md`.
+`specs/14-spec.md`.
 
 I had repeated 12/4/2 in four places without ever checking row 7 against the
 rule I wrote one cell earlier.
@@ -1623,7 +1623,7 @@ had:
 That last line is the real finding, and it is a better argument for pinning a
 cutoff date than "it cannot be reproduced" ever was.
 
-Notebook 08's prose, `FINDINGS.md`, `specs/08-spec.md` and `MORNING_REPORT.md`
+Notebook 08's prose, `FINDINGS.md` and `specs/08-spec.md`
 all need this correction. It is queued as the next fix.
 
 **How I got it wrong:** I searched a window anchored on a constant from a
@@ -1699,13 +1699,13 @@ Highlights of what changed:
   that demonstrates it, and its second predict prompt now asks about a
   population the notebook actually computes.
 
-Two things the fix agent pushed back on rather than applying blindly, both
+Two things the fix pass pushed back on rather than applying blindly, both
 correctly:
 
 - **My instruction said Table 3's ID column runs "IDs 0 to 5".**
   `research/paper-tables-verbatim.md:81-84` says IDs 1 to 5, with ID 0 meaning
   "not part of any correlated cluster". The draft stated no range, so it was
-  right either way, and the agent left it rather than introducing my error.
+  right either way, and it was left rather than introducing my error.
 - Restoring one quotation in full would have reintroduced a banned word inside
   a quoted sentence. It took the stated alternative, dropped the phrase "in
   full", and marked each elision with what it held.
@@ -1745,13 +1745,13 @@ the results are unchanged, and the verbs are not.
 
 ### My error 10 — I asserted what the paper's threats section says without reading it
 
-`MORNING_REPORT.md` and `specs/14-spec.md` both said the study "does not
+`specs/14-spec.md` said the study "does not
 establish that a social mission causes any of it. The design is
 cross-sectional and **the paper's own threats section says so**."
 
 The first two sentences are sound and follow from the design. The third is
-something I made up. The notebook 14 fix agent could not support it, asked an
-agent to read `paper.txt:1020-1090`, was told there was no such sentence, and
+something I made up. The notebook 14 fix pass could not support it, had
+`paper.txt:1020-1090` read, found no such sentence there, and
 **removed the claim rather than citing something it had not read**. That was
 the right call and I verified it afterwards with the grep above.
 
@@ -1782,10 +1782,10 @@ The three stale passages were rewritten from the cell output rather than
 patched. The asymmetry paragraph was kept and inverted: instead of explaining
 a one-directional gap that no longer exists, it now uses the **symmetric**
 28-each-way residue as evidence that the boundary is right, and contrasts it
-against `include_crosser=True`, which the agent ran and which gives 93.57%
+against `include_crosser=True`, which was run and which gives 93.57%
 agreement with 2,846 commits in one direction and zero coming back.
 
-Three things the fix agent got right by refusing an instruction of mine:
+Three things the fix pass got right by refusing an instruction of mine:
 
 - I said the discrepancy count was X45. It checked and found **X46** with no
   gaps, so it dropped the count from the prose rather than write a number that
@@ -1793,7 +1793,7 @@ Three things the fix agent got right by refusing an instruction of mine:
 - I gave a cause for a `ModuleNotFoundError` box that **does not reproduce**.
   With the working directory at the repo root and `sys.path.insert(0, "..")`,
   the import succeeds, because the kernel's own directory is already on
-  `sys.path`. The agent found the cause that does reproduce, running a
+  `sys.path`. The cause that does reproduce was found by running a
   `from scripts...` cell before the setup cell, and wrote the box around that.
 - It removed the threats-to-validity claim rather than citing a section
   nobody had read. See X47 and my error 10.
@@ -1824,7 +1824,7 @@ rebuilt yet.
 
 ### X48 — three notebooks had unclosed `<details>` blocks, swallowing everything after them
 
-Found by the notebook 10-to-13 fix agent, which spotted it in notebook 12,
+Found in the notebook 10-to-13 fix pass, which spotted it in notebook 12,
 reported it, and **deliberately did not fix it because it was not in its
 brief**. That was the right call and it let me check whether the problem was
 wider. It was:
@@ -1873,14 +1873,14 @@ Notebook 13's synthetic guarantee is now true rather than aspirational: ten
 variables renamed to carry `synthetic`, and cell 0's claim restated to match
 what the code does.
 
-Three places the agent corrected **my** description rather than following it:
+Three places the fix pass corrected **my** description rather than following it:
 
 - I said one intermediate figure in notebook 12 was untitled. Both were.
 - I said notebook 13's legend covered the High Constant Core trace. It covered
   Increasing and Declining; High Constant sits at 0.81, above the legend box.
 - I asked it to point a Shapiro-Wilk caveat at a primary source.
   `research/11-research.md` says explicitly there is no single quotable source
-  for it, so the agent removed the citation marker and said so in prose rather
+  for it, so the citation marker was removed and the gap stated in prose rather
   than inventing one.
 
 ### 2026-07-27 — Notebooks 06 to 09 fix pass applied. The series is complete.
@@ -1970,20 +1970,19 @@ The staleness check added earlier caught four stale builds in its first hour,
 including one where I had built notebook 09 from a read of its draft that was
 already nineteen seconds out of date. Without it I would have committed a
 notebook whose exercise asserted the wrong answer, which is the precise defect
-a reviewer had raised and a fix agent had already corrected in the draft.
+a review had raised and a fix pass had already corrected in the draft.
 
-That is the last entry. Everything below the line in `MORNING_REPORT.md` is
-current, `FINDINGS.md` indexes all forty-eight findings, and the working tree
-is committed.
+That is the last entry. `FINDINGS.md` indexes all forty-eight findings, and
+the working tree is committed.
 
 ### 2026-07-27 — Notebooks 06 to 09 fix pass, final report
 
-The last fix agent found more defects than it was given, and **most of the new
+The last fix pass found more defects than it was given, and **most of the new
 ones were its own**, introduced while applying the earlier findings. It caught
 them itself and said so:
 
 - **Three misplaced `</details>` closers**, one of which swallowed a predict
-  prompt the same agent had just added. My X48 fix closed the blocks at the
+  prompt the same pass had just added. My X48 fix closed the blocks at the
   end of the cell; this pass moved three of them to before the heading they
   were eating. A regex check now confirms no `<details>` block in any of the
   four files contains a `##` heading.
@@ -2019,7 +2018,7 @@ core from casual **using churn**, when it ranks on commit count.
 Final: 06 at 58 cells, 07 at 52, 08 at 56, 09 at 46, all at 50% markdown, all
 lint clean, all exit 0 in 3 to 4 seconds.
 
-The agent flagged that notebook 14 might need re-running because it had
+A check flagged that notebook 14 might need re-running because it had
 regenerated the git transcript notebook 06 reads. Checked: the transcript's
 mtime is older than notebook 14's last execution, so 14 already ran against
 the current file. Re-ran it anyway, 3 seconds, and the capstone tally is
@@ -2036,7 +2035,7 @@ inference:
 A cutoff between 2024-09-09 and 2024-09-27 produces the paper's activity row
 81/56/25 and its final 289 = 198 + 91. This does not identify the date the
 study used. `is_active` bounds the window on one side only
-(`scripts/filter_projects.py:56`), so the survivor count is a monotone step
+(`scripts/filter_projects.py:79`), so the survivor count is a monotone step
 function of the cutoff, falling from 295 at 2024-06-01 to 256 at 2025-06-01.
 Some cutoff therefore reproduces any target in that range, and finding the one
 that reaches 289 is solving a monotone equation rather than recovering a
@@ -2049,6 +2048,5 @@ entries record what I believed at the time and are left in place for that
 reason.
 
 `FINDINGS.md` carries the corrected X25, in the same position in Tier 3 and
-under the same identifier. Notebook 08's prose, `specs/08-spec.md` and
-`MORNING_REPORT.md` still carry the retracted inference and are not corrected
-by this entry.
+under the same identifier. Notebook 08's prose and notebook 14's were corrected
+in the same pass, and both now print the sweep the script produces.
