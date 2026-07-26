@@ -227,9 +227,12 @@ calculation hands his rank to another developer.
 
 ## What the series' own filter does
 
-`scripts/extract_commits.py` carries a five-pattern list and an explicit `KNOWN_HUMANS` set
-holding five names: `greenrobot`, `shawnbot`, `acrobot`, `slowbot` and `robot`. Run it over the
-same eleven names and expect precision to move to 1.00 while recall stays at 0.40.
+`scripts/extract_commits.py` carries a five-pattern list, and every pattern in it is anchored to
+the start or the end of the name: `\[bot\]$`, `^dependabot`, `^renovate(-bot)?$`, `^greenkeeper`
+and `^(travis|circleci|appveyor|semantic-release)`. A `KNOWN_HUMANS` set holding `greenrobot`,
+`shawnbot`, `acrobot`, `slowbot` and `robot` is consulted before the patterns are tried and
+returns a negative on any name it contains. Run `looks_like_a_bot` over the same eleven names
+and expect precision to move to 1.00 while recall stays at 0.40.
 
 #%% code
 from scripts.extract_commits import looks_like_a_bot
@@ -244,10 +247,23 @@ print(f"precision {shipped_precision:.2f}, recall {shipped_recall:.2f}")
 print("still missed:", [n for n in labelled if labelled[n] and not pattern[n]])
 
 #%% md
-Read that 1.00 as narrowly as it deserves. The false positives are gone because the series'
-authors wrote five human names into a set by hand, and four of those five are on the eleven-name
-list being scored. The rule was fitted to this test: a patch rather than a general rule, and it
-will not travel to the next corpus.
+Read that 1.00 as narrowly as it deserves. The false positives are gone because the shipped rule
+never tests for the letters `bot` at all. It tests for five vendor names and for a literal
+`[bot]` suffix, and none of those strings occurs in `greenrobot`, `greenrobot-team`, `botraunak`,
+`Acrobot`, `shawnbot` or `slowbot`, which are the six the substring rule flagged. The anchors are
+not what does the work here: stripping every `^` and `$` from all five patterns and rerunning
+this cell returns the same counts. Only `greenkeeperio-bot` and `renovate-bot` are flagged, one
+pattern each, and the remaining three patterns match nothing on this list.
+
+The `KNOWN_HUMANS` set contributes nothing to that result. Its five members match none of the
+five patterns, so the guard that consults it cannot change the return value for any input, on
+these eleven names or on any others: a name the patterns would have flagged is never a name the
+set contains. Anchoring performs the work that the whitelist appears to be performing, which is
+the general case for a lookup table bolted onto a rule that was tightened afterwards.
+
+The circularity sits in the patterns rather than in the set. `^greenkeeper` and
+`^renovate(-bot)?$` name the two accounts they are scored against here. The rule was fitted to
+this test, and it will not travel to the next corpus.
 
 Recall did not move. `weblate`, `deploy-code-org` and `puppetlabs-jenkins` are still in the
 table, because no rule keyed on the name can find an account whose name carries no signal. The
@@ -694,16 +710,17 @@ _ = savefig(fig, "../figures/07-bot-filter-precision-recall.png")
 Neither bar is a measurement of how either filter would behave on a new corpus, and the title
 states as much.
 
-The precision of 1.00 is circular. `KNOWN_HUMANS` and the hand labels on this page came out of
-the same reading of the same eleven names, so the rule was written with knowledge of the answers
-it is scored against. The recall of 0.40 is arbitrary in the other direction: it is the share of
-bots on a list that ends wherever its author stopped looking, and every bot found afterwards,
-`Snyk bot` in Exercise 3 below among them, pushes it down without any change to the filter.
+The precision of 1.00 is circular. The two patterns that fire, `^greenkeeper` and
+`^renovate(-bot)?$`, name the two accounts on this page they are scored against, so the rule was
+written with knowledge of the answers. The recall is arbitrary in the other direction: it is the
+share of bots on a list that ends wherever its author stopped looking, and every bot found
+afterwards, `Snyk bot` in Exercise 3 below among them, pushes it down without any change to the
+filter.
 
 The chart supports one comparison, between its two columns on identical input: both reach the
-same recall, and the right-hand column bought its precision with a hand-written list of names
-rather than with a rule. That is a description of two patches, not two methods. Do not quote
-either number outside this page.
+same recall, and the right-hand column bought its precision by naming five vendors instead of
+testing for three letters that occur inside ordinary handles. That is a description of two
+patches, not two methods. Do not quote either number outside this page.
 
 ## The whole pipeline in one call
 

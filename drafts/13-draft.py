@@ -75,16 +75,27 @@ project twenty points covering its full history, point 0 early and point 19 late
 project's own terms.
 
 #%% code
-def core_ratio_series(project_commits, n_windows=20):
-    """One curve per project, on the project's own timeline rather than the calendar."""
+def lifespan_windows(project_commits, n_windows=20):
+    """Assign each commit to one of n_windows equal spans of the project's own lifespan."""
     edges = pd.date_range(project_commits["commit_date"].min(),
                           project_commits["commit_date"].max(), periods=n_windows + 1)
-    window = pd.cut(project_commits["commit_date"], bins=edges, labels=False,
-                    include_lowest=True)
+    return pd.cut(project_commits["commit_date"], bins=edges, labels=False,
+                  include_lowest=True)
+
+
+def core_ratio_series(project_commits, n_windows=20):
+    """One curve per project, on the project's own timeline rather than the calendar."""
+    window = lifespan_windows(project_commits, n_windows)
     total = project_commits.groupby(window)["churn"].sum().reindex(range(n_windows))
     core = (project_commits[project_commits["is_core"]]
             .groupby(window)["churn"].sum().reindex(range(n_windows)).fillna(0))
     return (core / total).values
+
+
+def window_commit_counts(project_commits, n_windows=20):
+    """Commits per window, which separates an empty window from one of zero-churn commits."""
+    window = lifespan_windows(project_commits, n_windows)
+    return window.value_counts().reindex(range(n_windows)).fillna(0).astype(int).values
 
 #%% md
 Consider one project first. `square_okhttp` is the largest conventional project in the sample by
@@ -103,28 +114,54 @@ print(np.round(okhttp_curve, 2))
 The curve opens at 1.00, so every line that changed in the first window came from a core
 contributor, and closes at 0.02. The core share on this project collapses over its lifetime.
 
-A second hazard follows from the definition rather than from this project: a window containing no
-commits has zero total churn, and zero divided by zero is `NaN`.
+A second hazard follows from the definition rather than from this project. The ratio comes out
+`NaN` whenever the denominator carries no information, and two separate conditions produce that.
+A window in which no commit landed forms no group, so `.reindex` inserts `NaN` for its total and
+the division propagates the `NaN`. A window whose commits all touched zero lines does form a
+group, its total is 0.0, and the division is then zero by zero, which is `NaN` as well. The second
+condition is not exotic: a merge commit is recorded with `insertions` and `deletions` of 0, and
+10,383 of the 44,286 rows in this file have a churn of 0.
+
+The two conditions are indistinguishable in the ratio itself, so the cell below counts them
+separately from the per-window commit counts.
 
 Expect 21 curves of 20 points each, with 9 of the 420 cells missing.
 
 #%% code
 curves = {name: core_ratio_series(group) for name, group in commits.groupby("project")}
 series_table = pd.DataFrame(curves).T
+counts_table = pd.DataFrame({name: window_commit_counts(group)
+                             for name, group in commits.groupby("project")}).T
 categories = commits.groupby("project")["category"].first()
 
-print("series table:", series_table.shape, " missing cells:", int(series_table.isna().sum().sum()))
+missing = series_table.isna()
+print("series table:", series_table.shape, " missing cells:", int(missing.sum().sum()))
+print("  windows holding no commits at all: ", int((missing & (counts_table == 0)).sum().sum()))
+print("  windows whose commits all have churn 0:", int((missing & (counts_table > 0)).sum().sum()),
+      "holding", int(counts_table[missing & (counts_table > 0)].sum().sum()), "commits")
 filled = series_table.interpolate(axis=1, limit_direction="both")
 print("after interpolating across the gaps:", int(filled.isna().sum().sum()), "missing")
 
 #%% md
-Nine windows of 420, spread over four projects, contain no commits.
+Seven windows of 420, spread over four projects, contain no commits. The remaining two missing
+cells are windows 14 and 19 of `openoakland_openbudgetoakland`, which hold 10 and 7 commits
+respectively. Every one of those 17 is a merge commit by the same contributor, recorded with zero
+insertions and zero deletions, so the window has a total churn of 0.0 and the ratio is zero
+divided by zero. Those two periods were not silent; the work in them is invisible to a measure
+built on churn.
 
 Interpolation across a gap asserts that the core share during a silent window lay between the
 shares on either side, which is an inference about a period in which nothing was measured.
 Dropping the affected projects would cost four of twenty-one; filling with zero would assert that
 casual contributors wrote all of nothing. The interpolation is defensible and remains a decision
 that must be stated.
+
+The zero-churn pair takes a weaker treatment still. Window 19 is the last window of that project's
+lifespan, so it is carried forward from window 18 rather than interpolated between two
+measurements. The default interpolation direction already does that; `limit_direction="both"`
+alters only a gap at the start of a series, and no project here has one. Window 18 is itself 0.0,
+so both filled cells land at 0.0 and no plotted value moves; the construction carries the weakness
+whether or not this dataset exposes it.
 
 The cell below draws all 21 curves, coloured by ecosystem.
 
@@ -726,7 +763,9 @@ produces that total. Rounded from the counts, the early OSS4SG column sums to 10
 
 ### Exercise 2
 
-Recover the two late-stage High Constant Core percentages from the counts.
+Recover the two late-stage High Constant Core percentages from the counts. Each share is asserted
+on its own, so reading the two ecosystem columns the wrong way round fails the check rather than
+passing on a total that happens to match.
 
 #%% code
 late = distribution[(distribution["stage"] == "late") & (distribution["cluster"] == 2)]
@@ -737,11 +776,18 @@ oss4sg_share = 100 * late["OSS4SG"].sum() / late_all["OSS4SG"].sum()
 
 print(f"High Constant Core, late stage: OSS {oss_share:.1f}%   OSS4SG {oss4sg_share:.1f}%")
 close_to(
-    oss_share + oss4sg_share, 80.0, 0.05,
-    "The two shares should be 25.0 and 55.0, summing to 80.0. The denominators are the "
-    "column totals for the late stage only, 12 conventional projects and 20 social-good "
-    "ones, not the totals across all three stages, which are 96 and 166. If you got 3.1 "
-    "and 6.6 you divided by the all-stage totals.",
+    oss_share, 25.0, 0.05,
+    "The conventional share should be 25.0, from 3 of the 12 conventional projects in the "
+    "late stage. The denominator is the late-stage column total, not the total across all "
+    "three stages, which is 96 and gives 3.1. A value of 55.0 here means the two columns "
+    "were read the wrong way round.",
+)
+close_to(
+    oss4sg_share, 55.0, 0.05,
+    "The social-good share should be 55.0, from 11 of the 20 social-good projects in the "
+    "late stage. The denominator is the late-stage column total, not the total across all "
+    "three stages, which is 166 and gives 6.6. A value of 25.0 here means the two columns "
+    "were read the wrong way round.",
 )
 
 #%% md

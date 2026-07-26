@@ -989,6 +989,10 @@ behaviour and the notebook will not cite it.
 
 ### 2026-07-27 — X25 upgraded: the study's effective cutoff date recovered by search
 
+*Superseded in part. The entry stands as written; the inference it draws from
+a matching cutoff is retracted. See "X25 corrected again" at the end of this
+log, 2026-07-27.*
+
 The notebook 08 drafter went past what I asked and swept the cutoff date
 across a range, testing at each day whether the funnel's output matches the
 shipped `Filtered-*-Project-Info.csv` name sets exactly. **I re-ran the sweep
@@ -1570,6 +1574,10 @@ mission".
 
 ### 2026-07-27 — X25 CORRECTED. The funnel does reproduce the paper's dataset exactly.
 
+*Superseded in part. The entry stands as written; the inference it draws from
+a matching cutoff is retracted. See "X25 corrected again" at the end of this
+log, 2026-07-27.*
+
 The notebook 06-to-09 reviewer refuted my central claim about the filtering
 funnel and it was right. **I verified it myself before writing this.**
 
@@ -2017,3 +2025,30 @@ mtime is older than notebook 14's last execution, so 14 already ran against
 the current file. Re-ran it anyway, 3 seconds, and the capstone tally is
 unchanged at **11 match, 5 near, 2 disagree**.
 
+
+### 2026-07-27 — X25 corrected again: a matching cutoff does not identify the study's cutoff
+
+Two entries above claim that a cutoff in 2024-09-09 to 2024-09-27 recovers the
+date the study's filter ran. Both stand as written; the numbers in them are
+unchanged and were re-verified this session. What is retracted is the
+inference:
+
+A cutoff between 2024-09-09 and 2024-09-27 produces the paper's activity row
+81/56/25 and its final 289 = 198 + 91. This does not identify the date the
+study used. `is_active` bounds the window on one side only
+(`scripts/filter_projects.py:56`), so the survivor count is a monotone step
+function of the cutoff, falling from 295 at 2024-06-01 to 256 at 2025-06-01.
+Some cutoff therefore reproduces any target in that range, and finding the one
+that reaches 289 is solving a monotone equation rather than recovering a
+parameter. A two-sided window would not repair the inference either:
+`lastContribution` is a single field frozen at scrape time and carries no
+information about whether a project was active on an earlier date.
+
+So the search over 229 candidate dates was never a recovery. The two earlier
+entries record what I believed at the time and are left in place for that
+reason.
+
+`FINDINGS.md` carries the corrected X25, in the same position in Tier 3 and
+under the same identifier. Notebook 08's prose, `specs/08-spec.md` and
+`MORNING_REPORT.md` still carry the retracted inference and are not corrected
+by this entry.

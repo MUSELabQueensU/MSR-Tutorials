@@ -39,8 +39,12 @@ print("imports fine, figure style applied")
 
 `get()` in `tutorial/github_api.py` takes a path such as `/repos/chaynHQ/little-window`, looks
 for a matching file under `../data/cache/`, and returns the response stored there together with
-the string `cache` or `network` identifying its origin. Passing `token=None` keeps the notebook
-offline, and no credential appears in this file.
+the string `cache` or `network` identifying its origin. The cached file is what keeps the
+notebook offline: when one exists for the requested path and query parameters, `get()` reads it
+from disk and opens no connection. When none exists, `get()` issues a live request to
+`api.github.com`, and the `token=None` argument decides only whether that request carries an
+`Authorization` header. Every path this notebook requests is already on disk, so no credential
+appears in this file and no request leaves the machine.
 
 The cache holds twelve JSON responses and a `repos/` directory holding a full git clone of
 little-window that notebook 06 reads. Each JSON filename is the API path with the slashes

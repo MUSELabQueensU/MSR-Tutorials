@@ -685,7 +685,19 @@ for slug in slugs:
 #%% md
 Four `cache` rows and no network traffic. The collection happened once, the result sits on disk,
 and every rerun after that is free. The cost is staleness, the same gap measured against the CSV
-a few cells ago, and `get(..., refresh=True)` is how it is paid down.
+a few cells ago.
+
+`get(..., refresh=True)` pays that cost down only when a token is present. Two cache branches in
+`tutorial/github_api.py` run in order, at lines 103 to 107. The first returns the stored file
+whenever `refresh` is False, so the second, `if token is None and use_cache and cached.exists()`,
+is reachable only when `refresh` is True, and its sole effect is to cancel the refresh for an
+unauthenticated caller. That caller receives the copy already on disk, no request is issued, and
+nothing is printed. The single piece of evidence is the second element of the returned tuple,
+which still reads `cache`. The behaviour is deliberate rather than accidental: it keeps every
+notebook runnable without credentials, and `scripts/collect_github_data.py` applies the same rule
+to its `--refresh` flag. In the no-token mode that this notebook supports throughout, therefore,
+`refresh=True` does not close the staleness gap. Closing it requires a token, or
+`use_cache=False`, which bypasses both branches and forgoes the cache write.
 
 The cell below reads the budget again and compares it with the earlier reading.
 

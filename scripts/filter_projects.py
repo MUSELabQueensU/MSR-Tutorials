@@ -10,7 +10,10 @@ counts required to build Table 1.
 
 Thresholds come from `narrowDownRepos()` in the study's `repoScraping.py`:
 at least 10 contributors, 500 commits, 50 closed pull requests, a lifespan of
-365 days, and activity within the year before the cutoff.
+365 days, and a last contribution inside the year ending at the cutoff.
+
+The cutoff moves the activity window; it does not reconstruct the catalogue as
+it stood on an earlier date. See `is_active` for why.
 """
 
 import argparse
@@ -52,7 +55,26 @@ def load_catalogue(sample_dir=SAMPLE):
 
 
 def is_active(df, cutoff):
-    """True where the last contribution falls within the year before the cutoff."""
+    """True where the last contribution falls on or after one year before the cutoff.
+
+    The window is open at the top: only `last >= cutoff - 365 days` is tested.
+    That reproduces the study, which evaluated activity against the clock at
+    scrape time, when no contribution could postdate the test.
+
+    One consequence has to be stated, because this repository once drew a false
+    conclusion from it. With no upper bound the survivor count is a monotone
+    step function of the cutoff, falling from 295 at 2024-06-01 to 256 at
+    2025-06-01 on the shipped catalogue. Some cutoff therefore reaches most
+    totals in that range, and a cutoff that reproduces a published total
+    identifies nothing about the date the study used.
+
+    Closing the window at the top would remove the monotonicity, and would not
+    make the cutoff a way of reading the catalogue as it stood on an earlier
+    date. `lastContribution` is one value frozen when the catalogue was
+    scraped, not a commit history, so a project active in 2015 that went on
+    committing until 2024 carries the 2024 date alone. Retroactive activity
+    filtering is not recoverable from this column under either rule.
+    """
     last = pd.to_datetime(df["lastContribution"], format="mixed", utc=True)
     return last >= (pd.Timestamp(cutoff, tz="UTC") - pd.Timedelta(days=365))
 
@@ -66,6 +88,9 @@ def apply_filters(df, contributor_column="numAuthenticatedContributors",
 
     `order` changes which step is credited with a removal. It does not change
     the surviving set.
+
+    `use_shipped_active` replaces the inactive step with the Active/Inactive
+    split frozen in the shipped files. `cutoff` is not read on that path.
     """
     order = order or STEPS
     remaining = df.copy()
@@ -97,8 +122,15 @@ def apply_filters(df, contributor_column="numAuthenticatedContributors",
     return remaining, pd.DataFrame(rows)
 
 
-def summarise(survivors, removals, start_total):
-    """Print the funnel in the shape of the paper's Table 1."""
+def summarise(survivors, removals, start_total, cutoff=None,
+              use_shipped_active=False):
+    """Print the funnel in the shape of the paper's Table 1.
+
+    `cutoff` and `use_shipped_active` are recorded under the table so that the
+    counts carry the settings that produced them. At the default cutoff the two
+    modes disagree on one project in the shipped catalogue, so a funnel printed
+    without that line cannot be attributed to either mode.
+    """
     print(f"{'step':<14}{'total':>8}{'OSS4SG':>9}{'OSS':>7}")
     print(f"{'initial':<14}{start_total:>8}{'':>9}{'':>7}")
     for _, r in removals.iterrows():
@@ -106,28 +138,44 @@ def summarise(survivors, removals, start_total):
     n4 = int((survivors["category"] == "OSS4SG").sum())
     no = int((survivors["category"] == "OSS").sum())
     print(f"{'remaining':<14}{len(survivors):>8}{n4:>9}{no:>7}")
-    print(f"\npaper's Table 1 remaining: 289 (198 OSS4SG, 91 OSS)")
+    if use_shipped_active:
+        source = "shipped Active/Inactive split (cutoff not used)"
+    else:
+        source = f"activity window ending {cutoff}"
+    print(f"\ninactive step: {source}")
+    print("paper's Table 1 remaining: 289 (198 OSS4SG, 91 OSS)")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--contributor-column", default="numAuthenticatedContributors",
                    choices=["numAuthenticatedContributors", "numContributors"])
-    p.add_argument("--cutoff", default=DEFAULT_CUTOFF)
+    p.add_argument("--cutoff", default=None,
+                   help=f"end of the one-year activity window (default {DEFAULT_CUTOFF}); "
+                        "read only when --use-shipped-active is absent")
     p.add_argument("--use-shipped-active", action="store_true",
                    help="use the Active/Inactive split frozen in the shipped files "
-                        "instead of recomputing activity from the cutoff date")
+                        "instead of recomputing activity from the cutoff date; "
+                        "this discards --cutoff")
     p.add_argument("--out", default=str(REPO_ROOT / "data" / "derived" / "filtered_projects.csv"))
     args = p.parse_args()
+
+    if args.use_shipped_active and args.cutoff is not None:
+        print(f"warning: --cutoff {args.cutoff} is discarded, because "
+              "--use-shipped-active reads the Active/Inactive split frozen in "
+              "the shipped files and never evaluates the date. Pass one flag "
+              "or the other.")
+    cutoff = args.cutoff if args.cutoff is not None else DEFAULT_CUTOFF
 
     catalogue = load_catalogue()
     survivors, removals = apply_filters(
         catalogue,
         contributor_column=args.contributor_column,
-        cutoff=args.cutoff,
+        cutoff=cutoff,
         use_shipped_active=args.use_shipped_active,
     )
-    summarise(survivors, removals, len(catalogue))
+    summarise(survivors, removals, len(catalogue), cutoff=cutoff,
+              use_shipped_active=args.use_shipped_active)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

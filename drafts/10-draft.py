@@ -150,8 +150,11 @@ both ecosystems at once, contributing a dot to the OSS4SG side of every figure b
 another to the conventional OSS side.
 
 That row moves the conventional OSS Unstable share by 0.99 points, from 52 of 73 to 52 of
-72, so nothing on this page turns on it. Left in place through a paired test it would break
-independence, a defect visible only by counting rows before using them.
+72, which leaves the quadrant counts on this page intact. It does reach the statistics at
+the end of the notebook. A two-sample rank test assumes the two samples share no
+observation, and this one observation sits in both; the final section measures how far the
+effect size moves once it is removed. The defect is visible only by counting rows before
+using them.
 
 ### If you see this
 
@@ -577,7 +580,9 @@ scatter of 144 overlapping points does not, and `seaborn.kdeplot` draws one from
 coordinates [9].
 
 Two cells build the figure: the first draws and titles the panels, the second adds the
-median lines and the quadrant names.
+median lines and the quadrant names. Both axes are fixed to run from 0 to 0.62 so that the
+two panels share a scale. A fixed frame can exclude a project, so the first cell counts the
+rows falling outside it, names them, and writes the count into the panel title.
 
 #%% code
 fig3, axes3 = plt.subplots(1, 2, figsize=(11, 5), sharex=True, sharey=True)
@@ -585,13 +590,18 @@ limit = 0.62
 
 for ax, eco, colour in [(axes3[0], "OSS4SG", OSS4SG), (axes3[1], "OSS", OSS)]:
     sub = df[df["ecosystem"] == eco]
+    off = sub[(sub[LEAVE] > limit) | (sub[JOIN] > limit)]
     sns.kdeplot(x=sub[LEAVE], y=sub[JOIN], ax=ax, fill=True, levels=6,
                 color=colour, alpha=0.45, warn_singular=False)
     ax.scatter(sub[LEAVE], sub[JOIN], s=16, color=colour, edgecolor="white", linewidth=0.4)
     ax.set_xlim(0, limit)
     ax.set_ylim(0, limit)
-    finish(ax, title=f"{eco} ({len(sub)} projects)", xlabel="Average leave rate",
-           ylabel="Average join rate")
+    caption = f"{eco} ({len(sub)} projects)"
+    if len(off):
+        caption = f"{eco} ({len(sub)} projects, {len(off)} outside the frame)"
+    finish(ax, title=caption, xlabel="Average leave rate", ylabel="Average join rate")
+    for name, x, y in off[["Repo", LEAVE, JOIN]].itertuples(index=False):
+        print(f"{eco}: {name} at leave {x:.4f}, join {y:.4f} is outside the 0 to {limit} frame")
 
 #%% code
 corners = {"Stable": (0.02, 0.02), "Unattractive": (0.60, 0.02),
@@ -615,10 +625,19 @@ below both median lines, in the Stable corner, and conventional OSS above both, 
 Unstable corner. Almost nothing in either panel is off the diagonal, which restates the
 near-empty middle quadrants counted earlier.
 
-Both axes start at zero, which matters more here than on a bar chart. Cropping the axes to
-the data would place the median lines near the middle of the frame and make the two clouds
-appear far apart, when the distance between the two ecosystems is about 0.1 on a scale that
-runs to 0.6.
+Both axes start at zero, which matters more here than on a bar chart. Rescaling each axis to
+the range of its own data would place the median lines near the middle of the frame and make
+the two clouds appear far apart, when the distance between the two ecosystems is about 0.1.
+
+The frame stops at 0.62, and one project falls past it. `hibernate-orm`, a conventional OSS
+row with an average leave rate of 0.8818 and an average join rate of 0.8750, is clipped out
+of the right-hand panel, which is why that title reads 73 projects with 1 outside the frame.
+The density estimate is still fitted on all 73 rows, so the clipped project shapes the
+contours without appearing as a dot: it raises the conventional OSS standard deviation of
+the leave rate from 0.1264 to 0.1452 and of the join rate from 0.1200 to 0.1387, and
+`seaborn.kdeplot` sets its bandwidth from those. An axis limit removes a point from the
+scatter and leaves it in every statistic drawn underneath. Report the limit whenever data
+sits beyond it.
 
 #%% code
 order = ["Stable", "Attractive", "Unattractive", "Unstable"]
@@ -650,31 +669,46 @@ carries "strong statistical significance (p < 0.001) and a large effect size"
 Mann-Whitney U and Cliff's delta properly; here `scipy.stats.mannwhitneyu` [10] and the
 lab's own `cliffs_delta` are imported and run.
 
-Expect two p-values far below 0.001 and two deltas beyond the paper's large threshold of
-0.474 [5].
+The cell below runs the comparison on two frames. The first is the 217 rows as shipped. The
+second holds one row per repository per ecosystem and drops `scratch-blocks` from both,
+because a two-sample rank test assumes the two samples share no observation and that
+repository is filed under each. Expect four p-values far below 0.001 and four deltas beyond
+the paper's large threshold of 0.474 [5].
 
 #%% code
 from scipy.stats import mannwhitneyu
 from scripts.stats_tests import cliffs_delta, magnitude
 
-a = df[df.ecosystem == "OSS4SG"]
-b = df[df.ecosystem == "OSS"]
+disjoint = df[df["Repo"] != "scratch-blocks"].drop_duplicates(subset=["Repo", "SG"])
 
-for column in [JOIN, LEAVE]:
-    _, p = mannwhitneyu(a[column], b[column], alternative="two-sided")
-    d = cliffs_delta(a[column].values, b[column].values)
-    print(f"{column:<20} p = {p:.3g}   Cliff's delta = {d:+.4f} ({magnitude(d)})")
+for tag, frame in [("as shipped", df), ("one row per repository", disjoint)]:
+    a = frame[frame.ecosystem == "OSS4SG"]
+    b = frame[frame.ecosystem == "OSS"]
+    print(f"{tag}: {len(a)} OSS4SG rows against {len(b)} conventional OSS rows")
+    for column in [JOIN, LEAVE]:
+        _, p = mannwhitneyu(a[column], b[column], alternative="two-sided")
+        d = cliffs_delta(a[column].values, b[column].values)
+        print(f"  {column:<20} p = {p:.3g}   Cliff's delta = {d:+.4f} ({magnitude(d)})")
 
 #%% md
-Both rates differ with p below 1e-8 and both effect sizes are large, though the join rate
-clears the boundary by 0.0095: its delta is -0.4835 against a large threshold of 0.474,
-where the leave rate's -0.5081 clears by 0.0341. Report the margin when it is that thin;
-otherwise a reader cannot tell whether the magnitude label would survive a slightly
-different sample. The deltas are negative, which under this argument order places OSS4SG
-lower on both rates. A lower leave rate is the sticky half of the paper's claim. The lower
-join rate is the part the summary sentence omits: OSS4SG projects are not only losing fewer
-people, they are taking in fewer. The medians show the same thing, 0.159412 for OSS4SG
-against 0.267308 for conventional OSS.
+All four p-values sit below 1e-8 and all four effect sizes are large. The join rate is where
+the two frames separate. On the rows as shipped its delta is -0.4835, which clears the 0.474
+boundary by 0.0095; on the disjoint frame it is -0.4935, which clears by 0.0195. Deleting
+six repeated rows and both copies of one repository therefore moves the delta by 0.0100,
+more than the margin the shipped frame reports. The magnitude label survives, but a margin
+smaller than the shift its own duplicates produce is not a quantity to quote on its own. The
+leave rate has room either way, -0.5081 clearing by 0.0341 and -0.5126 by 0.0386.
+
+The disjoint frame is itself a choice, not a deduction. Five of the six repeated rows are
+byte-identical, so collapsing them changes nothing; the `platform` pair carries two
+different rate pairs, and `drop_duplicates` keeps the earlier one for no reason beyond its
+position in the file.
+
+The deltas are negative, which under this argument order places OSS4SG lower on both rates.
+A lower leave rate is the sticky half of the paper's claim. The lower join rate is the part
+the summary sentence omits: OSS4SG projects are not only losing fewer people, they are
+taking in fewer. The medians show the same thing, 0.159412 for OSS4SG against 0.267308 for
+conventional OSS.
 
 ## The scripted equivalent
 

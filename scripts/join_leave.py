@@ -8,6 +8,10 @@ retention ratio and the quadrant classification.
     python scripts/join_leave.py --thresholds per-category
     python scripts/join_leave.py --stage early
 
+The comparison against the paper's four published quadrant shares is printed
+only under `--stage all`, because those shares were computed over every project
+rather than within a life stage.
+
 Window constants from the study's `join_leave_from_contributors.py`:
 three-month windows, a contributor counted as left after five months of
 silence, cutoff 2024-10-31. Note the study applies the five months as
@@ -111,6 +115,12 @@ def summarise(classified):
     return pd.DataFrame(rows)
 
 
+# The paper's four headline quadrant shares. They were computed over every
+# project at once, which is the `all` stage here; the paper reports no
+# per-stage quadrant shares, so these constants are comparable to a run of
+# this script only when --stage all is in effect.
+PUBLISHED_STAGE = "all"
+
 PUBLISHED = {
     ("OSS4SG", "Stable"): 60.0,
     ("OSS", "Unstable"): 74.0,
@@ -135,12 +145,25 @@ def main():
     print(f"median join {df[JOIN].median():.6f}  median leave {df[LEAVE].median():.6f}\n")
     print(summary.to_string(index=False))
 
-    print("\nagainst the published figures:")
-    for (eco, key), published in PUBLISHED.items():
-        got = summary.loc[summary.ecosystem == eco, key]
-        if len(got):
-            got = float(got.iloc[0])
-            print(f"  {eco:7s} {key:<9s} you: {got:>5.1f}%   paper: {published:>5.1f}%   gap {abs(got-published):.1f} pt")
+    if args.stage == PUBLISHED_STAGE:
+        print("\nagainst the published figures:")
+        for (eco, key), published in PUBLISHED.items():
+            got = summary.loc[summary.ecosystem == eco, key]
+            if len(got):
+                got = float(got.iloc[0])
+                print(f"  {eco:7s} {key:<9s} you: {got:>5.1f}%   paper: {published:>5.1f}%   gap {abs(got-published):.1f} pt")
+    else:
+        print(
+            f"\nno comparison against the published figures at stage={args.stage}."
+            f"\n  The paper reports no per-stage quadrant shares, and its four published"
+            f"\n  shares come from a project set that is not in this repository, which"
+            f"\n  BUILD_LOG.md records as X19. This run covers {len(df)} projects in the"
+            f" {args.stage} window."
+            f"\n  A gap printed here would measure two different populations against each"
+            f"\n  other rather than a failure to reproduce."
+            f"\n  Rerun with --stage {PUBLISHED_STAGE} for the comparison this repository"
+            f" can make."
+        )
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

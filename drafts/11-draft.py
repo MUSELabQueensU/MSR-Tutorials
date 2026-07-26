@@ -600,8 +600,9 @@ else:
         "Your delta does not match the library's. If yours is the same magnitude with the "
         "opposite sign, you counted B beating A instead of A beating B: the first group "
         "named is the one whose wins go in the numerator, and OSS4SG is the first group "
-        "here, so a negative delta is correct. If yours is roughly half the right size you "
-        "divided by 193 + 90 instead of 193 * 90.",
+        "here, so a negative delta is correct. If yours is close to the right value but not "
+        "equal to it, one of the two comparisons is not strict: `>=` or `<=` folds the four "
+        "tied pairs into that count, and a tied pair is neither a win nor a loss.",
     )
 
 #%% md

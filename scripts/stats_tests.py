@@ -32,6 +32,25 @@ DEFAULT_METRICS = [
     "numMergedPullRequests", "numOpenIssues", "numClosedIssues",
 ]
 
+# Table 3 as the paper reports it, transcribed in
+# research/paper-tables-verbatim.md:42-56. `p` is the paper's rounded p-value,
+# `significant` is the green shading of that row, and `ratio` is the paper's
+# last column, (OSS4SG/OSS - 1). Held here so that a run on this repository's
+# subsample can be compared against the published result row by row.
+PAPER_TABLE3 = {
+    "numStars":              {"p": 0.00, "significant": True,  "ratio": -0.80},
+    "numSubscribers":        {"p": 0.00, "significant": True,  "ratio": -0.70},
+    "numForks":              {"p": 0.00, "significant": True,  "ratio": -0.76},
+    "numContributors":       {"p": 0.58, "significant": False, "ratio": -0.45},
+    "numCoreContributors":   {"p": 0.00, "significant": True,  "ratio": 1.80},
+    "numCommits":            {"p": 0.00, "significant": True,  "ratio": 0.90},
+    "numOpenPullRequests":   {"p": 0.15, "significant": False, "ratio": -0.20},
+    "numClosedPullRequests": {"p": 0.00, "significant": True,  "ratio": 2.80},
+    "numMergedPullRequests": {"p": 0.15, "significant": False, "ratio": 0.15},
+    "numOpenIssues":         {"p": 0.11, "significant": False, "ratio": 0.10},
+    "numClosedIssues":       {"p": 0.00, "significant": True,  "ratio": 2.00},
+}
+
 
 def bonferroni_alpha(n_comparisons=N_COMPARISONS, family_alpha=FAMILY_ALPHA):
     """The corrected threshold. The paper rounds 0.002174 to 0.0022."""
@@ -104,6 +123,32 @@ def run(metrics=None, sample_dir=SAMPLE):
     return pd.DataFrame([compare(oss4sg, oss, m) for m in metrics])
 
 
+def compare_to_paper(results):
+    """Row-by-row agreement between a `run` result and Table 3 of the paper.
+
+    Two things are compared per metric: whether this run and the paper reach the
+    same significance verdict, and whether the ratio (OSS4SG/OSS - 1) carries the
+    same sign. Metrics absent from `PAPER_TABLE3` are skipped.
+    """
+    rows = []
+    for r in results.itertuples():
+        paper = PAPER_TABLE3.get(r.metric)
+        if paper is None:
+            continue
+        rows.append({
+            "metric": r.metric,
+            "p": float(r.p),
+            "significant": bool(r.significant),
+            "ratio_minus_1": float(r.ratio_minus_1),
+            "paper_p": paper["p"],
+            "paper_significant": paper["significant"],
+            "paper_ratio": paper["ratio"],
+            "significance_agrees": bool(r.significant) == paper["significant"],
+            "sign_agrees": bool(np.sign(r.ratio_minus_1) == np.sign(paper["ratio"])),
+        })
+    return pd.DataFrame(rows)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--metrics", nargs="*", default=None)
@@ -123,9 +168,40 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     results.to_csv(out, index=False)
     print(f"\nwrote {out}")
-    print("\nThese are raw metrics. The paper normalises every metric by source-code")
-    print("character count before testing, so the direction and significance are")
-    print("comparable here but the ratio column is not.")
+
+    agreement = compare_to_paper(results)
+    if len(agreement):
+        n = len(agreement)
+        sign_ok = int(agreement["sign_agrees"].sum())
+        sig_ok = int(agreement["significance_agrees"].sum())
+        n_a, n_b = int(results["n_oss4sg"].max()), int(results["n_oss"].max())
+        print(f"\nThese are raw metrics, tested untransformed on at most {n_a} OSS4SG")
+        print(f"and {n_b} OSS projects. Against Table 3 of the paper, the sign of the")
+        print(f"ratio column agrees on {sign_ok} of {n} metrics and the significance")
+        print(f"verdict agrees on {sig_ok} of {n}.")
+        differences = []
+        for row in agreement[~agreement["significance_agrees"]].itertuples():
+            verdict = "significant here" if row.significant else "not significant here"
+            differences.append(f"  {row.metric}: p={row.p:.4f} ({verdict}), "
+                               f"paper p={row.paper_p:.2f}")
+        for row in agreement[~agreement["sign_agrees"]].itertuples():
+            differences.append(f"  {row.metric}: ratio={row.ratio_minus_1:+.4f}, "
+                               f"paper ratio={row.paper_ratio:+.2f}")
+        if differences:
+            print("The rows that differ:")
+            for line in differences:
+                print(line)
+        else:
+            print("Every compared row agrees with the published result.")
+        print("The shipped files hold 193 OSS4SG and 90 OSS projects against the")
+        print("paper's 198 and 91, so sample size does not account for a disagreement.")
+        print("The cause of each differing row is open, and BUILD_LOG.md records what")
+        print("is known about it.")
+        dup = agreement[agreement["metric"].isin(
+            ["numOpenPullRequests", "numMergedPullRequests"])]
+        if len(dup) == 2 and dup["p"].nunique() == 1:
+            print("numOpenPullRequests and numMergedPullRequests yield identical rows")
+            print("because both columns hold identical values in the sample files.")
 
 
 if __name__ == "__main__":

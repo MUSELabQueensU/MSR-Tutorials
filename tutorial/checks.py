@@ -20,8 +20,27 @@ def check(condition, message):
 
 
 def close_to(actual, expected, tol, message):
-    """Assert `actual` lies within tol of expected, reporting both on failure."""
-    if abs(actual - expected) > tol:
+    """Assert `actual` lies within tol of expected, reporting both on failure.
+
+    The tolerance test is written as a negated `<= tol` rather than as
+    `> tol`. The two forms differ on NaN: every ordered comparison involving
+    NaN evaluates to false, so `abs(nan - expected) > tol` is false and the
+    `> tol` form certifies a NaN as a pass. Inequality is the exception, and
+    line 36 relies on it: `nan != nan` is true. A NaN reaching this helper
+    means the exercise computed a mean, median, or ratio over a selection
+    that was empty or entirely missing, so it is reported as a failure and
+    given its own message. `compare_to_paper` below uses the `<= tol` form
+    for the same reason.
+    """
+    difference = abs(actual - expected)
+    if not difference <= tol:
+        if difference != difference:
+            raise AssertionError(
+                f"{message}\n  you produced {actual}, which is not a number; "
+                f"expected {expected} plus or minus {tol}\n"
+                "  a NaN result means the selection feeding this computation was "
+                "empty or entirely missing, so inspect the filter that built it"
+            )
         raise AssertionError(f"{message}\n  you produced {actual}, expected {expected} plus or minus {tol}")
     print(f"passed: {actual} matches {expected} within {tol}")
 

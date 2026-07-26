@@ -1,9 +1,9 @@
 """Clone repositories, read their history, and write one commit table.
 
-Script form of notebooks 06 and 07. Shallow-clones each repository, reads the
-log with a separator that survives commit messages containing newlines and
-commas, drops merge commits, flags bots, normalises contributor identities,
-and computes churn.
+Script form of notebooks 06 and 07. Clones each repository at full history
+unless --depth is given, reads the log with a NUL separator that survives
+commit messages containing newlines and commas, drops merge commits, flags
+bots, normalises contributor identities, and computes churn.
 
     python scripts/extract_commits.py chaynHQ/little-window
     python scripts/extract_commits.py --repo-list repos.txt --keep-merges
@@ -29,6 +29,13 @@ CLONE_DIR = REPO_ROOT / "data" / "cache" / "repos"
 FIELD_SEP = "\x00"
 RECORD_SEP = "\x00\x00"
 
+# RECORD_SEP is two copies of FIELD_SEP, so the two are ambiguous. A commit whose
+# author name, author email, committer name, committer email or subject is empty
+# leaves two adjacent NULs inside its own record, which is byte-identical to a
+# record boundary. Splitting the log on RECORD_SEP breaks such a commit into
+# fragments that carry the wrong field count and lose the commit. read_log below
+# splits on FIELD_SEP at a fixed stride instead, which no field value disturbs.
+
 FIELDS = ["commit_sha", "author_name", "author_email", "author_date",
           "committer_name", "committer_email", "committer_date",
           "subject", "parents"]
@@ -47,14 +54,25 @@ BOT_PATTERNS = [
     re.compile(r"^(travis|circleci|appveyor|semantic-release)", re.I),
 ]
 
-# Contributor names that match the bot patterns above but belong to people.
+# Contributor names that a bare substring test for "bot" classifies as bots and
+# that belong to people. None of the five matches any pattern above, with or
+# without the anchors: the patterns test for five vendor names and for a literal
+# "[bot]" suffix, and none of those strings occurs in any of these handles. The
+# guard below therefore cannot change a return value for any input. The set is
+# retained as the record of what an unanchored substring rule gets wrong.
 KNOWN_HUMANS = {"greenrobot", "shawnbot", "acrobot", "slowbot", "robot"}
 
 
 def looks_like_a_bot(name):
-    """Heuristic classification. It yields both false positives and false negatives."""
+    """Heuristic classification. It yields both false positives and false negatives.
+
+    The false positive this list actually produces is a person whose name begins
+    with a vendor name. `^(travis|...)` flags every contributor called Travis,
+    Travis Oliphant among them, and `KNOWN_HUMANS` does not cover the case.
+    """
     if not isinstance(name, str):
         return False
+    # Inert: no member of the set matches any pattern above.
     if name.lower() in KNOWN_HUMANS:
         return False
     return any(p.search(name) for p in BOT_PATTERNS)
@@ -77,18 +95,83 @@ def normalise_identity(name, email):
     return f"{(name or '').strip().lower()}|{email}"
 
 
+def git(path, *args):
+    """Run one git command inside `path` and return its stdout, stripped."""
+    return subprocess.run(["git", "-C", str(path), *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def cached_depth(target, marker):
+    """Depth of the clone at `target`, or None when it holds full history.
+
+    Git's own shallow flag is authoritative and is read first. A clone made with
+    `--depth N` against a repository holding fewer than N commits is not
+    shallow, and neither is one later completed by `git fetch --unshallow`, so
+    the depth marker `clone` writes can outlive the condition it records.
+    Trusting the marker ahead of git aborts a full-history run on a clone that
+    holds full history. The recorded depth applies only once git agrees the
+    clone is shallow; a clone made by hand carries no marker, and the commit
+    count reachable from HEAD stands in for one.
+    """
+    if git(target, "rev-parse", "--is-shallow-repository") != "true":
+        return None
+    if marker.exists():
+        recorded = marker.read_text(encoding="utf-8").strip()
+        if recorded != "full":
+            return int(recorded)
+    return int(git(target, "rev-list", "--count", "HEAD"))
+
+
 def clone(repo, clone_dir=CLONE_DIR, depth=None):
-    """Clone one repository, or reuse the copy already on disk."""
+    """Clone one repository, or reuse the copy already on disk.
+
+    A cached clone is reused only when it holds at least as much history as the
+    call requests. Reusing a shallow copy where full history was asked for
+    truncates the commit count and reports the grafted boundary commit's churn
+    as the size of the entire tree, and neither error is visible in the output.
+    """
     clone_dir.mkdir(parents=True, exist_ok=True)
     target = clone_dir / repo.replace("/", "__")
+    marker = clone_dir / f"{target.name}.depth"
     if target.exists():
+        if not (target / ".git").exists():
+            raise RuntimeError(
+                f"{target} exists and holds no git repository, which is what a "
+                f"clone terminated by a crash leaves behind. Remove the "
+                f"directory and run this script again.")
+        cached = cached_depth(target, marker)
+        if cached is not None and (depth is None or depth > cached):
+            wanted = "full history" if depth is None else f"depth {depth}"
+            raise RuntimeError(
+                f"{target} is a shallow clone of depth {cached} and this run "
+                f"asks for {wanted}. Remove the directory and run again to "
+                f"fetch the deeper history, or pass --depth {cached} to accept "
+                f"the history already on disk.")
         return target, "cached"
     cmd = ["git", "clone", "--quiet"]
     if depth:
         cmd += ["--depth", str(depth)]
     cmd += [f"https://github.com/{repo}.git", str(target)]
     subprocess.run(cmd, check=True, capture_output=True)
+    marker.write_text(str(depth) if depth else "full", encoding="utf-8")
     return target, "cloned"
+
+
+def shallow_boundary_shas(path):
+    """The commits git has grafted to no parent because the clone is shallow.
+
+    Git rewrites the parent list of every commit at the truncation boundary to
+    the empty string. `git log --numstat` then diffs that commit against the
+    empty tree and reports the whole tree as insertions, and `%P` reports no
+    parents even where the commit is a merge. Neither figure describes the
+    commit, so these rows are identified here and dropped in `extract`.
+    """
+    shallow_file = Path(git(path, "rev-parse", "--git-path", "shallow"))
+    if not shallow_file.is_absolute():
+        shallow_file = Path(path) / shallow_file
+    if not shallow_file.exists():
+        return set()
+    return {ln.strip() for ln in shallow_file.read_text().splitlines() if ln.strip()}
 
 
 def read_log(path):
@@ -98,15 +181,29 @@ def read_log(path):
         check=True, capture_output=True, text=True, errors="replace",
     ).stdout
 
+    columns = FIELDS + ["insertions", "deletions", "churn", "is_shallow_boundary"]
+    boundary = shallow_boundary_shas(path)
+
+    # Splitting on FIELD_SEP rather than RECORD_SEP. NUL cannot occur inside any
+    # field, so every NUL in the stream is one this format emitted and the token
+    # positions are fixed: two empty tokens open the output, then the nine fields
+    # of the first commit, then one empty token per subsequent record boundary.
+    # An empty field simply produces an empty token in its own position, where
+    # splitting on RECORD_SEP would have taken it for the start of a record and
+    # discarded the fragments it produced.
+    tokens = out.split(FIELD_SEP)
+    stride = len(FIELDS) + 1
     rows = []
-    for record in out.split(RECORD_SEP):
-        record = record.strip("\n")
-        if not record.strip():
-            continue
-        head, _, numstat = record.partition("\n")
-        parts = head.split(FIELD_SEP)
-        if len(parts) != len(FIELDS):
-            continue
+    for start in range(2, len(tokens), stride):
+        parts = tokens[start:start + len(FIELDS)]
+        if len(parts) != len(FIELDS) or tokens[start - 1] != "":
+            raise ValueError(
+                f"malformed git log output from {path} at token {start}: "
+                f"expected {len(FIELDS)} fields after a record separator, "
+                f"read {parts[:2]}")
+        # The final field, %P, carries the numstat block that follows it.
+        parents, _, numstat = parts[-1].partition("\n")
+        parts[-1] = parents
         row = dict(zip(FIELDS, parts))
         ins = dele = 0
         for line in numstat.splitlines():
@@ -115,8 +212,9 @@ def read_log(path):
                 ins += int(bits[0])
                 dele += int(bits[1])
         row["insertions"], row["deletions"], row["churn"] = ins, dele, ins + dele
+        row["is_shallow_boundary"] = row["commit_sha"] in boundary
         rows.append(row)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=columns)
 
 
 def enrich(df, repo):
@@ -139,6 +237,12 @@ def extract(repos, keep_merges=False, keep_bots=False, depth=None):
         df = enrich(read_log(path), repo)
         print(f"{repo:<34} {how:>7}  {len(df):>6} commits  "
               f"{df.is_merge.sum():>4} merges  {df.is_bot.sum():>4} bot commits")
+        n_boundary = int(df.is_shallow_boundary.sum())
+        if n_boundary:
+            df = df[~df.is_shallow_boundary]
+            print(f"{'':<34} {'':>7}  {n_boundary:>6} shallow boundary commits dropped: "
+                  f"git grafts them to no parent, so their parent list and their "
+                  f"churn describe the empty tree rather than the commit")
         if not keep_merges:
             df = df[~df.is_merge]
         if not keep_bots:
@@ -155,7 +259,10 @@ def main():
     p.add_argument("--keep-bots", action="store_true")
     p.add_argument("--depth", type=int, default=None,
                    help="shallow-clone depth. Omit for full history, which is what "
-                        "churn analysis needs")
+                        "churn analysis needs. A shallow run drops the grafted "
+                        "boundary commit, whose churn is unrecoverable, and a "
+                        "shallow clone already on disk is not reused for a run "
+                        "that asks for more history")
     p.add_argument("--out", default=str(REPO_ROOT / "data" / "derived" / "extracted_commits.csv"))
     args = p.parse_args()
 

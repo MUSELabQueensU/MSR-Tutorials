@@ -5,9 +5,11 @@ The thirteen preceding notebooks each examined one stage of this analysis in iso
 notebook runs every stage in sequence and places the result beside the published paper, one row
 per quantity, with a verdict on each.
 
-No analysis is reimplemented. Every stage calls the module in `scripts/` that an earlier notebook
-covered, so the cells below load, call and record. The output is a table of eighteen quantities,
-and the rows that disagree with the paper are the reason the table exists.
+Every stage calls the module in `scripts/` that an earlier notebook covered, so the cells below
+load, call and record. One cell departs from that rule and says so where it stands: the cutoff
+sweep applies the five criteria inline, because `apply_filters` runs one cutoff per call and the
+sweep needs nine. The output is a table of eighteen quantities, and the rows that disagree with
+the paper are the reason the table exists.
 
 #%% code
 import sys
@@ -39,8 +41,8 @@ original, so they are fixed here.
 documented reason is recorded in `BUILD_LOG.md` under an identifier such as X19. A near-match
 without a named cause is a disagreement that has not yet been investigated.
 
-**disagrees** means the numbers differ and no reason available here accounts for the gap. Two
-rows below carry this verdict. Neither is rounded, softened, or moved into the near column,
+**disagrees** means the numbers differ and no reason available here accounts for the gap. Three
+rows below carry this verdict. None is rounded, softened, or moved into the near column,
 because a reproduction that reports only matches has established nothing.
 
 State the number of exact matches expected among the eighteen quantities before running
@@ -127,21 +129,72 @@ print(f"\nremaining: {len(survivors)} ({s_sg} OSS4SG, {s_oss} OSS)")
 
 #%% code
 record("After filtering", f"{len(survivors)} ({s_sg}/{s_oss})", "289 (198/91)", "near", "X25")
-record("Table 1 contributor removals", contributor_removals, "517", "near", "X25")
+record("Table 1 contributor removals", contributor_removals, "517", "disagrees")
 print(f"{len(results)} rows recorded")
 
 #%% md
 ### Why 284 and not 289
 
 The study's activity test computes `datetime.now() - timedelta(days=365)` at the moment it runs,
-so the answer depends on the day the script was executed. The shipped `Active`/`Inactive` split
-was frozen in February 2025 and the paper's Table 1 came from an earlier run, so the two disagree
-by 5 projects on the activity step and by 5 on the total. `BUILD_LOG.md` records this as X25.
+so the answer depends on the day the script was executed, and a filter that reads the clock cannot
+be reproduced by anyone, including its authors. Pinning the cutoff to an explicit date, which
+`filter_projects.py` does with `--cutoff`, costs one argument and removes that problem. At the
+default cutoff of 2024-10-31 the activity step removes 86 projects where the paper's Table 1
+removes 81, which accounts for both gaps in the row above: 5 projects on the activity step and 5
+on the total. `BUILD_LOG.md` records the clock dependency as X25.
 
-A filter that reads the clock cannot be reproduced by anyone, including its authors. Pinning the
-cutoff to an explicit date, which `filter_projects.py` does with `--cutoff`, costs one argument
-and removes the problem.
+The next move is to search for the cutoff that reproduces the paper's numbers, and the cell below
+runs that search over nine dates spanning a year. It states the study's activity rule inline,
+`lastContribution >= cutoff - 365 days`, so that the sweep measures the filter the study
+published rather than any later reimplementation of it, and it keeps the step order of Table 1 by
+applying the lifespan criterion after the activity criterion. Predict one property of the output
+before running it: whether the survivor count is monotone in the cutoff, and what that implies
+about what such a search can establish.
 
+#%% code
+from scripts.filter_projects import MIN_CONTRIBUTORS, MIN_COMMITS
+from scripts.filter_projects import MIN_CLOSED_PRS, MIN_LIFESPAN_DAYS
+
+pre = catalogue[(catalogue.numAuthenticatedContributors >= MIN_CONTRIBUTORS)
+                & (catalogue.numCommits >= MIN_COMMITS)
+                & (catalogue.numClosedPullRequests >= MIN_CLOSED_PRS)]
+last = pd.to_datetime(pre["lastContribution"], format="mixed", utc=True)
+
+for cutoff in ("2024-06-01", "2024-08-01", "2024-09-01", "2024-09-09", "2024-09-27",
+               "2024-10-01", "2024-10-27", "2024-12-01", "2025-06-01"):
+    active = last >= pd.Timestamp(cutoff, tz="UTC") - pd.Timedelta(days=365)
+    gone, kept = pre[~active.values], pre[active.values]
+    kept = kept[kept.lifespan >= MIN_LIFESPAN_DAYS]
+    print(f"{cutoff}   activity row {len(gone)} / {int((gone.category == 'OSS4SG').sum())}"
+          f" / {int((gone.category == 'OSS').sum())}   remaining {len(kept)}"
+          f" ({int((kept.category == 'OSS4SG').sum())}/{int((kept.category == 'OSS').sum())})")
+
+#%% md
+### What the cutoff search does not establish
+
+A cutoff between 2024-09-09 and 2024-09-27 produces the paper's activity row 81 / 56 / 25 and its
+final 289 = 198 + 91. This does not identify the date the study used. The rule bounds the window
+on one side only, so the survivor count is a monotone step function of the cutoff, falling from
+295 at 2024-06-01 to 256 at 2025-06-01. Every total the sweep passes through is therefore
+reachable by some cutoff, and finding the one that reaches 289 is solving a monotone equation
+rather than recovering a parameter. A two-sided window would not repair the inference either: `lastContribution` is a
+single field frozen at scrape time and carries no information about whether a project was active
+on an earlier date.
+
+The `After filtering` row keeps `near` with X25 named against it, because the clock dependency is
+a documented reason for the two numbers to differ. The contributor row does not keep it. The
+contributor step is the first of the five and tests only `numAuthenticatedContributors >= 10`,
+which is why the cell above builds `pre` once, outside the loop, before any cutoff is chosen: the
+514 projects that step removes are the same 514 at every date in the sweep, and no cutoff
+argument can move the count. X25 cannot explain a number it cannot change. X24 explains why that
+number is 514 rather than the
+453 the plain `numContributors` column would give, which is a different question, and nothing in
+`BUILD_LOG.md` accounts for the residual 3 projects between 514 and 517; it attributes them to a
+catalogue difference rather than a filter difference and files them under no identifier. By the
+rule stated at the top of this notebook, a near-match without a named cause is a disagreement, so
+the row is recorded as one.
+
+#%% md
 ## Stage 3: core contributors
 
 The paper defines core contributors as the top 20 percent of a project's contributors who were
@@ -204,20 +257,25 @@ after five months of silence. Per-project averages of both rates ship in
 `data/sample/join_leave_*.csv`, one file per life stage.
 
 The retention ratio is `(J - L) / (J + L)`, bounded between -1 and +1, and zero when arrivals
-balance departures.
+balance departures. The formula has no value when both rates are zero, and the cell below counts
+the projects in that state rather than letting pandas absorb them.
 
 The paper reports early-stage retention as 8 percent for OSS4SG and 3 percent for conventional
-OSS without naming the statistic. Expect medians of 8.48 and 2.94.
+OSS without naming the statistic. Expect medians of 8.48 and 2.94, and expect the `count` column
+to read 144 for OSS4SG and 72 for conventional OSS.
 
 #%% code
 from scripts.join_leave import load, retention_ratio, classify, summarise
 
 early = load("early")
 early["retention_ratio"] = retention_ratio(early)
+undefined_early = early.retention_ratio.isna().groupby(early.ecosystem).sum().astype(int)
 
 med = early.groupby("ecosystem")["retention_ratio"].median() * 100
 print(early.groupby("ecosystem")["retention_ratio"].describe()[["count", "50%", "mean"]].round(4))
-print(f"\nOSS4SG median {med['OSS4SG']:.2f}%    OSS median {med['OSS']:.2f}%")
+print(f"\nundefined ratios: OSS4SG {undefined_early['OSS4SG']}, OSS {undefined_early['OSS']}, "
+      f"of {len(early)} projects in the file")
+print(f"OSS4SG median {med['OSS4SG']:.2f}%    OSS median {med['OSS']:.2f}%")
 
 #%% code
 record("Early OSS4SG retention, median", f"{med['OSS4SG']:.2f}%", "8%", "match")
@@ -226,6 +284,16 @@ print(f"{len(results)} rows recorded")
 
 #%% md
 8.48 percent and 2.94 percent round to the whole numbers the paper prints, 8 and 3.
+
+The `count` column reads 72 for conventional OSS against the 73 conventional OSS projects the
+file holds. `retention_ratio` divides by `Average Join Rate + Average Leave Rate`, and one
+early-stage project, HandBrake, records zero for both, so its ratio is 0 divided by 0 and pandas
+returns `NaN`. Every reduction applied above, `describe`, `median` and `mean`, skips it without
+saying so, which is why the count is printed alongside them. The same state occurs 11 times in
+the mid-stage file and 3 times in the late-stage file: 15 of the 435 project-stage rows across
+the three files carry no ratio. A project with no measured arrivals and no measured departures
+has arrivals and departures in balance, which is what a ratio of 0 encodes, so dropping the row
+is a choice rather than a necessity. Stage 7 measures what that choice costs.
 
 The statistic is the median rather than the mean, and the distinction is not cosmetic: the OSS
 means are 9.35 and 5.54, so a reader assuming the mean would find the OSS figure nearly twice
@@ -292,7 +360,8 @@ conventional 0.05 yields roughly one false positive by chance alone, so the thre
 by the number of comparisons. `run_tests` puts every metric through `scipy.stats.mannwhitneyu`,
 the rank-based test that assumes nothing about the shape of either distribution [6].
 
-Expect 0.05 / 23 = 0.002174, which the paper rounds to 0.0022.
+Expect 0.05 / 23 = 0.002174, which the paper rounds to 0.0022. Expect the sample sizes printed
+with the table to be 193 and 90, not the 194 and 90 Stage 2 produced.
 
 #%% code
 from scripts.stats_tests import bonferroni_alpha, run as run_tests, N_COMPARISONS, FAMILY_ALPHA
@@ -301,7 +370,10 @@ alpha = bonferroni_alpha()
 print(f"{FAMILY_ALPHA} / {N_COMPARISONS} = {alpha:.6f}")
 
 table3 = run_tests()
-print(table3[["metric", "median_oss4sg", "median_oss", "p", "significant", "effect"]]
+print(f"run_tests reads the shipped Filtered-* files: {int(table3.n_oss4sg.iloc[0])} OSS4SG and "
+      f"{int(table3.n_oss.iloc[0])} OSS, against Stage 2's {s_sg} and {s_oss}")
+print(table3[["metric", "n_oss4sg", "n_oss", "median_oss4sg", "median_oss",
+              "p", "significant", "effect"]]
       .to_string(index=False, float_format=lambda v: f"{v:.4f}"))
 
 #%% code
@@ -309,6 +381,23 @@ record("Bonferroni alpha", f"{alpha:.6f}", "0.0022", "match")
 print(f"{len(results)} rows recorded")
 
 #%% md
+### Where the Stage 6 sample comes from
+
+`run` takes no data argument. It reads `data/sample/Filtered-OSS4SG-Project-Info.csv` and
+`data/sample/Filtered-OSS-Project-Info.csv` directly, so the `survivors` frame Stage 2 computed
+is never consulted. The two project sets are not the same set. The conventional OSS side agrees
+at 90 projects, and the OSS4SG side differs by exactly one, `getodk/build`, which survives the
+filters at the 2024-10-31 cutoff and is absent from the shipped list. `BUILD_LOG.md` traces the
+shipped list to a cutoff in 2024-11-02 to 2024-11-28, so Stage 6 runs on the output of a
+different clock reading than Stage 2, which is the X25 problem arriving a second time.
+
+Recomputing all 11 metrics on the 194 survivors instead leaves every significance flag and every
+Cliff's delta label unchanged, and moves the medians slightly: the OSS4SG median star count is
+217 on the shipped list and 210 on the survivors. The Bonferroni alpha recorded below is the only
+Stage 6 quantity in the comparison table, and it depends on the number of comparisons rather than
+on the data, so no recorded row turns on which set was used. The sample sizes are printed anyway,
+because a table whose denominator is invisible cannot be checked.
+
 Core Contributor Count is the row that carries the paper's community argument: a median of 4
 core contributors in OSS4SG against 3 in conventional OSS, significant under the corrected
 threshold, with a small effect size by Cliff's delta, the ordinal statistic that counts how
@@ -328,7 +417,8 @@ the plain test. Notebook 12 covers the ESD variant, which adds a normality corre
 split and an effect-size merge after it [4].
 
 The six groups are the two ecosystems crossed with the three life stages. Expect four distinct
-ranks over six groups, in the pattern 4 / 3 / 2 / 2 / 1 / 1 from the highest retention down.
+ranks over six groups, in the pattern 4 / 3 / 2 / 2 / 1 / 1 from the highest retention down, over
+420 of the 435 project-stage rows in the three files.
 
 #%% code
 def scott_knott(frame, alpha=0.05):
@@ -357,9 +447,12 @@ print("scott_knott defined")
 
 #%% code
 rows = []
+undefined, total = 0, 0
 for stage in ("early", "mid", "late"):
     frame = load(stage)
     frame["retention_ratio"] = retention_ratio(frame)
+    undefined += int(frame.retention_ratio.isna().sum())
+    total += len(frame)
     for eco in ("oss4sg", "oss"):
         name = "OSS4SG" if eco == "oss4sg" else "OSS"
         for value in frame.loc[frame.ecosystem == name, "retention_ratio"].dropna():
@@ -369,8 +462,10 @@ six = pd.DataFrame(rows, columns=["group", "value"])
 ranks = scott_knott(six)
 ordered = six.groupby("group")["value"].mean().sort_values(ascending=False)
 
+print(f"{len(six)} of {total} project-stage rows ranked, {undefined} dropped as undefined")
 for group, mean in ordered.items():
-    print(f"  {group:<14} rank {ranks[group]}   mean {mean * 100:>7.3f}%")
+    n = int((six.group == group).sum())
+    print(f"  {group:<14} rank {ranks[group]}   mean {mean * 100:>7.3f}%   n {n}")
 
 #%% code
 pattern = "/".join(str(ranks[g]) for g in ordered.index)
@@ -388,6 +483,13 @@ Mid and late conventional OSS share a rank, and mid and late OSS4SG share the bo
 The last of these is the substantive one. OSS4SG projects rank highest of all six groups early
 and lowest of all six late. The retention advantage this paper reports is an early-stage
 advantage, and the ranking states this more precisely than the headline does.
+
+The 15 dropped rows are worth pricing before the ranking is trusted. Scoring an undefined ratio
+as 0, on the reading that a project with no arrivals and no departures has the two in balance,
+leaves the pattern at 4 / 3 / 2 / 2 / 1 / 1 and the ordering of the six groups unchanged. It
+moves the group means by up to 1.02 points, the largest shift being late conventional OSS from
+-11.509 percent over 31 projects to -10.494 percent over 34. The rank pattern recorded below
+therefore does not depend on the choice, and the group means printed above do.
 
 ## Stage 8: clustering core contributor behaviour
 
@@ -550,7 +652,7 @@ for verdict in ("match", "near", "disagrees"):
     print(f"{verdict:<10} {int(tally.get(verdict, 0)):>2} of {len(comparison_table)}")
 
 #%% md
-Eleven matches, five near-matches with X19 and X25 named against them, and two disagreements.
+Eleven matches, four near-matches with X19 and X25 named against them, and three disagreements.
 
 Compare that against the number stated at the top of the notebook.
 
@@ -649,9 +751,9 @@ core_80 = count_core(commits, 0.80)
 core_70 = count_core(commits, 0.70)
 ```
 
-183 core contributors at 0.80, 113 at 0.70, and the commit share falls from 75.43 percent to
-60.03 percent. The core loses 38.3 percent of its members while the share of the work it
-accounts for falls by 15.4 points. The asymmetry is the result to notice: the contributors
+183 core contributors at 0.80, 115 at 0.70, and the commit share falls from 75.43 percent to
+64.76 percent. The core loses 37.2 percent of its members while the share of the work it
+accounts for falls by 10.7 points. The asymmetry is the result to notice: the contributors
 dropped by the lower threshold were the ones doing least, so the count moves further than the
 work does. All of it follows from a ten point change in a threshold the paper states as a rule
 of thumb carried over from prior work.
@@ -665,9 +767,10 @@ analysis, in the paper or here, and that is a gap rather than a criticism of eit
 
 The last check applies to this notebook rather than to the paper.
 
-Both disagreeing rows must still read `disagrees` after everything above has run. Turning a
+All three disagreeing rows must still read `disagrees` after everything above has run. Turning a
 disagreement into a match by rounding, by re-scoping, or by quietly dropping the row is the
-failure mode this series exists to prevent.
+failure mode this series exists to prevent. Attaching a cause that cannot apply is the same
+failure wearing a citation.
 
 Put the number of rows with the `disagrees` verdict in `n_disagreements`.
 
@@ -677,11 +780,12 @@ n_disagreements = len(disagreeing)
 
 print(disagreeing[["quantity", "this series", "paper", "cause"]].to_string(index=False))
 check(
-    n_disagreements == 2,
-    "Two rows should disagree: the clustering silhouette (X20) and the annual core churn "
-    "pattern for conventional OSS (X21). If you got 0, a verdict was changed to make the table "
-    "look better, which is the one outcome this series treats as a failure. If you got more "
-    "than 2, a near-match lost its named cause and should be investigated rather than "
+    n_disagreements == 3,
+    "Three rows should disagree: the Table 1 contributor removals, which no identifier in "
+    "BUILD_LOG.md accounts for, the clustering silhouette (X20), and the annual core churn "
+    "pattern for conventional OSS (X21). If you got fewer, a verdict was changed to make the "
+    "table look better, which is the one outcome this series treats as a failure. If you got "
+    "more, a near-match lost its named cause and should be investigated rather than "
     "reclassified.",
 )
 
@@ -693,12 +797,13 @@ disagreeing = comparison_table[comparison_table.verdict == "disagrees"]
 n_disagreements = len(disagreeing)
 ```
 
-Two, and they are the two the notebook argued for in Stage 8. The assertion is worth keeping in
-place if the table is extended with further quantities, because it fails loudly the first time a
-row's verdict is edited rather than investigated.
+Three: the two the notebook argued for in Stage 8, and the Table 1 contributor row, which carried
+X25 until Stage 2 established that the contributor step ignores the cutoff X25 is about. The
+assertion is worth keeping in place if the table is extended with further quantities, because it
+fails loudly the first time a row's verdict is edited rather than investigated.
 
-Note what the check does not do. It does not verify that the two disagreements are the correct
-ones, only that two exist. A stronger version would name them.
+Note what the check does not do. It does not verify that the three disagreements are the correct
+ones, only that three exist. A stronger version would name them.
 
 </details>
 
@@ -730,9 +835,14 @@ Neither is fatal to the paper. The silhouette describes how tidy the clusters ar
 clusters contain, and the Table 4 percentages that carry the finding reproduce to the
 decimal. The churn claim is one half of one figure, and the OSS4SG half of it holds.
 
-Both belong in any account of what this reproduction found. `BUILD_LOG.md` carries every
-discrepancy this series found, each one with the file and line that produced it; the two above
-are the ones that changed a published sentence.
+The third disagreement is of a different kind. Table 1's contributor row reads 514 here against
+517 in the paper, and no identifier in `BUILD_LOG.md` accounts for the 3 projects between them.
+That row is small, and it is recorded as a disagreement rather than a near-match because the
+identifier it once carried, X25, describes a filter step that runs after it and cannot change it.
+
+All three belong in any account of what this reproduction found. `BUILD_LOG.md` carries every
+discrepancy this series found, each one with the file and line that produced it; the first two
+above are the ones that changed a published sentence.
 
 Being able to state which parts of a paper reproduced and which did not is worth more than being
 able to state that it reproduced.

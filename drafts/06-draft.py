@@ -115,22 +115,34 @@ the quota is never shared with anything else. The factor between 25 days and 25 
 and it separates the claim that the collection is impractical from the claim that it is
 impossible. Only the first holds.
 
-The catalogue ships as four CSV files and `numCommits` is one of its columns, so the real total
-is a sum rather than an estimate.
+The catalogue ships as four CSV files and `numCommits` is one of its columns, so the total is a
+sum rather than an estimate. The four files hold 1,039 rows between them but only 1,024 distinct
+repository names: fifteen repositories are listed twice, fourteen of them duplicated inside a
+single file and `scratchfoundation/scratch-blocks` once under OSS and once under OSS4SG. A sum
+over rows therefore counts those fifteen histories twice, so the cell below drops the repeated
+names before adding `numCommits` up.
 
 #%% code
 from scripts.filter_projects import load_catalogue
 
 catalogue = load_catalogue()
-total_commits = int(catalogue["numCommits"].sum())
+projects = catalogue.drop_duplicates("name")
+row_commits = int(catalogue["numCommits"].sum())
+total_commits = int(projects["numCommits"].sum())
 polling_hours = total_commits / requests_per_hour
 
-print(f"{len(catalogue):,} projects in the catalogue")
-print(f"{total_commits:,} commits between them")
+print(f"{len(catalogue):,} catalogue rows, {len(projects):,} distinct repositories")
+print(f"{total_commits:,} commits between those repositories")
+print(f"{row_commits:,} if the duplicated rows are summed as well")
 print(f"{polling_hours:,.1f} hours = {polling_hours / 24:,.1f} days of polling")
 
 #%% md
-The catalogue holds 3,545,046 commits, which is 709.0 hours or 29.5 days of polling.
+The 1,024 distinct repositories hold 3,471,417 commits, which is 694.3 hours or 28.9 days of
+polling. Summing over all 1,039 rows gives 3,545,046 commits and 709.0 hours instead, an
+overstatement of 2.1 percent. Three of the duplicated pairs disagree with each other on
+`numCommits`, `medic/cht-core` at 11,891 against 11,892, `openstates/openstates-scrapers` at
+20,810 against 20,807, and `osm-search/Nominatim` at 4,862 against 4,864, so the two copies of
+those rows were scraped at different times.
 
 A clone yields every commit's churn offline, computed locally, against no quota. The paper
 answered the cost question in the clone's favour.
@@ -432,8 +444,9 @@ that takes the third field as the subject records `Redux`; one that takes the la
 quietly wrong and nothing in the run reports it.
 
 Line-based parsing fails harder, for a reason unrelated to message content. `--numstat` prints
-one extra line per file changed, after the header line, so counting lines counts files rather
-than commits.
+one line per file changed after the header line, and git closes each block of file counts with a
+blank line before the next record begins. Counting lines therefore counts headers, file rows and
+blank separators together, which is neither a commit count nor a file count.
 
 #%% code
 print(f"lines in the log text: {len(log_text.splitlines()):,}")
@@ -455,10 +468,12 @@ commit_count = len([r for r in log_text.split(RECORD_SEP) if r.strip()])
 
 check(
     commit_count == 497,
-    "little-window has 497 commits on master. If you got 1,988 you split on newlines, and the "
-    "extra 1,491 lines are the per-file counts --numstat prints after each header. If you got "
-    "498 you kept an empty leading piece: the format string starts with the record separator, "
-    "so the split produces one empty string before the first real commit.",
+    "little-window has 497 commits on master. If you got 1,988 you split on newlines: those "
+    "1,988 lines are 497 headers, 1,147 per-file counts printed by --numstat, and 344 blank "
+    "lines, one closing each of the 345 records that carry a numstat block except the last, "
+    "which ends the file. If you got 498 you kept an empty leading piece: the format string "
+    "starts with the record separator, so the split produces one empty string before the first "
+    "real commit.",
 )
 
 #%% md

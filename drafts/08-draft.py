@@ -11,9 +11,9 @@ criterion is defined against the current date, so the study's implementation ret
 when run today. The order of the five filters changes every per-step count and leaves the final set
 unchanged.
 
-Table 1's numbers return exactly, to the project, once the clock is replaced by the correct
-constant. No artefact in the download records that constant, and the three it contains imply three
-different values.
+Replacing the clock with a constant makes the funnel deterministic but does not recover the constant
+the study used. Two artefacts in the download constrain that constant to narrow windows, and the two
+windows are disjoint. Table 1's totals constrain it not at all.
 
 #%% code
 import sys
@@ -218,9 +218,10 @@ check(
     f"The two candidate columns disagree by 61 projects on the first criterion alone: "
     f"numAuthenticatedContributors removes 514, numContributors removes 453, and you got "
     f"{removed_auth} and {removed_plain}. If both numbers came out equal you filtered the "
-    f"same column twice. If either is 0 the comparison ran against a string column, which "
-    f"pandas compares lexicographically without raising. Table 1's label, '< 10 "
-    f"Contributors', does not say which of the two it means.",
+    f"same column twice. If either is 0 the comparison ran against a different numeric "
+    f"column; a string-typed column cannot produce it, because pandas raises TypeError when "
+    f"a str column is compared with an int threshold and the cell would not reach this "
+    f"check. Table 1's label, '< 10 Contributors', does not say which of the two it means.",
 )
 
 #%% md
@@ -290,8 +291,9 @@ The most recent contribution anywhere in the 1,039 projects is dated 2024-10-26,
 function of the current date, and the two have separated through the ordinary passage of time.
 
 "Active in the last year" is a property of a project and a calendar date, not of a project alone.
-The paper reports the first while the code used the second. The date is recoverable, but only by
-search, and only because the catalogue contains enough boundary cases to determine it.
+The paper reports the first while the code used the second. A date recorded nowhere can still be
+constrained by search, but only against an artefact that records a decision for every project, and
+only because the catalogue holds projects close to the boundary.
 
 The repair is to make the date an argument.
 
@@ -349,9 +351,10 @@ trivially for most functions; a test naming the dependency on the clock fails lo
 ## Finding the day the split was frozen
 
 The four shipped files encode an Active and Inactive decision made on a day the paper does not
-state. Because `is_active` takes a date, that day can be recovered by search: try every cutoff and
-retain those reproducing the shipped split on all 1,039 rows. Expect a short window rather than a
-single date.
+state. Because `is_active` takes a date, that day can be constrained by search: try every cutoff and
+retain those reproducing the shipped label on all 1,039 rows. Agreement on 1,039 individual
+decisions is a far stronger constraint than agreement on a total. Expect a short window rather than
+a single date.
 
 #%% code
 matches = []
@@ -491,9 +494,9 @@ sets, per ecosystem, and should be quoted that way or not at all.
 The Active/Inactive split requires 2024-10-27 to 2024-10-30. Two artefacts inside one download,
 written by one script, disagree about what "the last year" meant.
 
-The search above ran forward from June because an earlier version of this notebook searched forward
-from late October, found nothing, and concluded that no cutoff recovers Table 1. That conclusion was
-wrong, because the search window was too narrow. Widen it.
+Both searches above began in June rather than at the Active/Inactive window, because the cutoffs
+that produce Table 1's published totals lie earlier than either window found so far. Search the same
+range again, this time for agreement with the three numbers Table 1 prints on its final row.
 
 #%% code
 table1_dates = []
@@ -511,21 +514,44 @@ print(f"\n{len(s)} remaining ({(s.category == 'OSS4SG').sum()} OSS4SG, "
       f"{(s.category == 'OSS').sum()} OSS), published 289 (198, 91)")
 
 #%% md
-Nineteen days, 2024-09-09 to 2024-09-27, and any one of them reproduces Table 1's activity row cell
-for cell: 81 removed, 56 OSS4SG and 25 conventional OSS, against a published 81, 56 and 25. The
-final row lands on 289 = 198 + 91, the published 289 = 198 + 91. The first three removal rows still
-differ by 3, 2 and 1 projects, a difference in the catalogue rather than in the filter.
+A cutoff between 2024-09-09 and 2024-09-27 produces the paper's activity row 81/56/25 and its final
+289 = 198 + 91. This does not identify the date the study used. `is_active` bounds the window on one
+side only (`scripts/filter_projects.py:79`), so the survivor count is a monotone step function of
+the cutoff, falling from 295 at 2024-06-01 to 256 at 2025-06-01. Every total the sweep passes
+through is therefore reachable by some cutoff, and finding the one that reaches 289 is solving a
+monotone equation rather than recovering a parameter. A two-sided window would not repair the
+inference either:
+`lastContribution` is a single field frozen at scrape time and carries no information about whether
+a project was active on an earlier date.
 
-The filter is reproducible once `datetime.now()` is replaced by the correct constant. The defect is
-that nothing records what that constant was, and the package is internally inconsistent about it:
-the Active/Inactive split requires 2024-10-27 to 2024-10-30, the Filtered lists require 2024-11-02
-to 2024-11-28, and Table 1 requires 2024-09-09 to 2024-09-27. Three artefacts in one download, three
-effective dates, eleven weeks apart.
+The first three removal rows still differ from Table 1 by 3, 2 and 1 projects at every cutoff in the
+range, a difference in the catalogue rather than in the filter.
 
-Recovering any of the three required a search over hundreds of candidate dates. One line in a
-methods section stating the day the scraper ran would have replaced that search, and the absence of
-that line is the finding. Do not adopt whichever of the three dates flatters a replication's own
-numbers, and do not tune anything else in the filter to make a published figure appear.
+#%% code
+sweep = pd.DataFrame(
+    [{"cutoff": day, "survivors": len(funnel(catalogue, cutoff=day)[0])}
+     for day in ["2024-06-01", "2024-08-01", "2024-09-01", "2024-09-09", "2024-09-27",
+                 "2024-10-01", "2024-10-27", "2024-12-01", "2025-06-01"]]
+).set_index("cutoff")
+
+print(sweep.to_string())
+print(f"\nnon-increasing over the whole range: {bool(sweep['survivors'].is_monotonic_decreasing)}")
+
+#%% md
+The count never rises as the cutoff moves forward, because moving the cutoff forward moves the
+boundary forward and can only reclassify a project from active to inactive. Every integer between
+256 and 295 that the sweep passes through is therefore attainable by some cutoff, and 289 is one of
+them. Matching it costs a search and buys no evidence.
+
+The two artefacts that do constrain the date constrain it because each records a decision for every
+project rather than a total: the Active/Inactive split requires 2024-10-27 to 2024-10-30, and the
+Filtered lists require 2024-11-02 to 2024-11-28. Those two windows are disjoint, so one download
+carries two effective dates, three to thirty-two days apart. Nothing in the download records either.
+
+Constraining either window required a search over hundreds of candidate dates. One line in a methods
+section stating the day the scraper ran would have replaced that search, and the absence of that
+line is the finding. Do not adopt whichever window flatters a replication's own numbers, and do not
+tune anything else in the filter to make a published figure appear.
 
 ### If you see this
 
@@ -696,8 +722,11 @@ check(
 )
 
 #%% md
-Write the survivors to disk, so that notebook 09 and notebook 14 can start from a file rather than
-from this notebook's kernel.
+Write the survivors to disk. Nothing else in this repository reads the file. Notebook 09 loads
+`../data/sample/commits_with_churn.csv` and `../data/sample/RQ2_commits_with_core.csv`, and notebook
+14 rebuilds the surviving set in process by calling `apply_filters` on a freshly loaded catalogue,
+so editing the cutoff here changes no number in either. The export exists to make one run's project
+set inspectable and diffable against another run's, which is the only claim it supports.
 
 #%% code
 survivors_auth.to_csv("../data/derived/08-filtered-projects.csv", index=False)
@@ -717,16 +746,16 @@ the files, which is the defensible option when the run date cannot be recovered.
 
 ## Where this goes
 
-The result is 284 projects under a stated cutoff, together with the date range that recovers the
-paper's 289. The distance between the two numbers is calendar and nothing else: 2024-10-30 against a
-window running 2024-09-09 to 2024-09-27, which is 33 to 51 days earlier.
+The result is 284 projects under a stated cutoff. The paper's 289 is reached at a cutoff between
+2024-09-09 and 2024-09-27, 33 to 51 days earlier, but the survivor count is monotone in the cutoff,
+so that agreement fixes nothing about the run date.
 
 The defect names a class of criterion that cannot be read from outside: any rule phrased relative to
 the present moment. "Recently updated", "in the past six months" and "currently maintained" carry it
-too. Such a rule remains recoverable, and this notebook recovered three instances of it, but only by
-search and only because the catalogue holds enough projects near each boundary. The repair is to
-write the date down; the cost of omitting it is a reader sweeping more than two hundred candidate
-dates per artefact to establish what a sentence meant.
+too. Such a rule is constrained only against an artefact holding a per-project decision, and this
+notebook constrained two instances of it by search, because the catalogue holds enough projects near
+each boundary. The repair is to write the date down; the cost of omitting it is a reader sweeping
+more than two hundred candidate dates per artefact to establish what a sentence meant.
 
 Notebook 09 takes the surviving projects' commits and asks a harder version of the same question.
 The paper defines core contributors in one sentence that contains two different rules, and the rules
@@ -734,8 +763,9 @@ disagree on every project in the sample.
 
 Carry one number forward. The paper's activity criterion removed 81 projects. At a 2024-10-30 cutoff
 this funnel removes 86, at 2024-11-02 the shipped Filtered lists imply 87, and at 2024-09-09 it
-removes 81, 56 and 25, matching the published row cell for cell. One dataset, one filter, three
-answers, separated only by the day the script ran.
+removes 81, 56 and 25, matching the published row cell for cell. The removal count rises with the
+cutoff without interruption, so the third of those figures is arithmetic rather than evidence: one
+dataset, one filter, and a published total that any sufficiently early cutoff will meet.
 
 ## References
 
