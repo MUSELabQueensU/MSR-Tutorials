@@ -150,9 +150,10 @@ whose username begins with those letters. `greenkeeperio-bot` and `renovate-bot`
 automation, both dependency updaters.
 
 `Acrobot` and `slowbot` cannot be settled from this file: two commits and three commits
-respectively, and a username is not evidence. The exercise below labels them human because
-`scripts/extract_commits.py` lists both in its `KNOWN_HUMANS` set, a hand-written list rather than
-anything measured here, and the precision score the exercise computes inherits that borrowing.
+respectively, and a username is not evidence. The exercise below labels them human on the reading
+above, not on anything measured here. `scripts/extract_commits.py` also lists both in its
+`KNOWN_HUMANS` set, though that set changes no result: none of its five members matches any of the
+patterns it guards, so the precision score the exercise computes would stand without it.
 
 The cost of a misclassification is not spread evenly across projects.
 

@@ -608,8 +608,10 @@ ValueError: embedded null byte
 raised from inside `subprocess.run`. The record separator this series uses is two NUL bytes, and
 a NUL cannot travel through an argument: the operating system ends every argument at the first
 one, so Python refuses before the command is launched. Write `%x00` in the format string and let
-git emit the byte. `RECORD_SEP` is the right thing to split the output on and the wrong thing to
-put into the command that produces it.
+git emit the byte. `RECORD_SEP` names a boundary in the output and cannot be put into the command
+that produces it. `scripts/extract_commits.py` splits the result on `FIELD_SEP` at a fixed stride
+rather than on `RECORD_SEP`, because a commit with an empty field puts two adjacent NULs inside
+its own record and a split on the pair would take them for a boundary.
 
 ### If you see this
 
