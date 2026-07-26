@@ -66,7 +66,8 @@ def check_notebook(path):
 
 
 def main():
-    # The drive sprays AppleDouble ._ sidecars that glob picks up and json cannot read.
+    # The exFAT volume carries AppleDouble ._ sidecars, which glob matches and
+    # json cannot parse.
     paths = sorted(p for p in NOTEBOOKS.glob("*.ipynb") if not p.name.startswith(("._", "_t", "_test")))
     if not paths:
         print("no notebooks found")
@@ -83,9 +84,7 @@ def main():
 
     print(f"\n{len(paths)} notebooks, {total_fails} problem(s)")
 
-    # A notebook older than the draft it was built from is a stale build. Two
-    # reviews in this project were run against stale notebooks before anyone
-    # noticed, so this is checked rather than remembered.
+    # A notebook older than the draft it was built from is a stale build.
     drafts = REPO_ROOT / "drafts"
     stale = []
     for p in paths:

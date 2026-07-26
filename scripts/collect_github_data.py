@@ -1,18 +1,17 @@
 """Collect repository metadata, commits, pull requests and issues for a list of repositories.
 
-This is the one-click version of Module B. Give it `owner/name` strings and it
-writes one JSON file per response under `data/cache/`, using the same filenames
-`tutorial/github_api.py` reads, then hands back a summary table.
+Script form of Module B. Given `owner/name` strings, it writes one JSON file
+per response under `data/cache/`, using the same filenames
+`tutorial/github_api.py` reads, and returns a summary table.
 
     python scripts/collect_github_data.py chaynHQ/little-window philc/vimium
     python scripts/collect_github_data.py --pages 3 --refresh oppia/oppia
 
 With a token it fetches, waits half a second between calls, pauses when
-`x-ratelimit-remaining` runs low, and sends the stored ETag so an unchanged
-response comes back as a 304 that costs nothing against the hourly quota.
-Without a token it reads what is already cached, says so once, and skips
-anything it does not have. Collecting from cache is the normal way to run this
-during the lessons.
+`x-ratelimit-remaining` runs low, and sends the stored ETag so that an
+unchanged response returns 304 and costs nothing against the hourly quota.
+Without a token it reads what is already cached, reports that once, and skips
+anything absent. Collection from cache is the normal mode during the lessons.
 """
 
 import argparse
@@ -43,7 +42,7 @@ PARTS = ("repository", "commits", "pulls", "issues")
 
 
 def load_etags():
-    """Read the URL-to-ETag map, or an empty one the first time this runs."""
+    """Read the URL-to-ETag map, returning an empty map when none exists."""
     if not ETAG_FILE.exists():
         return {}
     try:
@@ -61,9 +60,9 @@ def save_etags(etags):
 def respect_rate_limit(response, floor=RATE_LIMIT_FLOOR, max_wait=MAX_WAIT_SECONDS):
     """Sleep if this response says the quota is nearly gone. Returns seconds slept.
 
-    Two signals matter. `retry-after` appears when a secondary limit has already
-    been hit and GitHub is telling you exactly how long to stop for.
-    `x-ratelimit-remaining` is the primary hourly budget, and waiting for its
+    Two headers govern the decision. `retry-after` is present once a secondary
+    limit has been reached and states the required pause exactly.
+    `x-ratelimit-remaining` reports the primary hourly budget; waiting for its
     reset before it reaches zero is cheaper than being cut off mid-collection.
     """
     retry_after = response.headers.get("retry-after")
@@ -89,8 +88,8 @@ def fetch(path, token=None, params=None, refresh=False, pace=PACE_SECONDS):
 
     `source` is "cache" when the file on disk answered, "not-modified" when the
     server confirmed the cached copy is still current, "network" when a fresh
-    body arrived, and "missing" when there is nothing cached and no token to go
-    and get it with. A payload of None always comes back with "missing".
+    body arrived, and "missing" when nothing is cached and no token is available
+    to fetch it. A payload of None is always returned with "missing".
     """
     url = path if path.startswith("http") else f"{API_ROOT}{path}"
     cached = cache_path(url, params)
@@ -130,7 +129,7 @@ def fetch(path, token=None, params=None, refresh=False, pace=PACE_SECONDS):
 
 
 def _merge_sources(sources):
-    """One word for where a multi-page listing came from."""
+    """Single source label for a multi-page listing."""
     unique = set(sources)
     if not unique:
         return "missing"
@@ -151,12 +150,12 @@ def _count(payload):
 def collect_repository(repo, token=None, refresh=False, pages=1, pace=PACE_SECONDS):
     """Collect all four parts for one repository.
 
-    Returns {part: (payload, source)}. The listing parts come back as flat lists
-    with the pages already concatenated, so `len()` is the record count.
+    Returns {part: (payload, source)}. The listing parts are returned as flat
+    lists with the pages already concatenated, so `len()` is the record count.
 
-    A token of None means "go and look for one", the same as in `collect`. A
-    cached response still wins over a fetch unless refresh is True, so this is
-    safe to call offline whether or not a token turns up.
+    A token of None triggers token discovery, as in `collect`. A cached response
+    takes precedence over a fetch unless refresh is True, so this is safe to
+    call offline whether or not a token is found.
     """
     if token is None:
         token = get_token()

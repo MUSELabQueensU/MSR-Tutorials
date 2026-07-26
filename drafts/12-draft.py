@@ -1,24 +1,19 @@
 #%% md
 # 12. Scott-Knott, and what the letters ESD are doing there
 
-Six groups: conventional OSS and OSS4SG, each cut into early, mid and late life stages. The
-paper reports one ranking over all six rather than fifteen pairwise verdicts, and it names
-the procedure that produced the ranking at `paper.txt:391` [1].
+Six groups enter the comparison: conventional OSS and OSS4SG, each cut into early, mid and
+late life stages. The paper reports one ranking over all six rather than fifteen pairwise
+verdicts, and it names the procedure that produced the ranking at `paper.txt:391` [1].
 
-This page runs that procedure. It runs the lab's own implementation, unmodified, lifted
-straight out of the 96-line file that ships in `data/sample/`, and puts its six
-group-to-cluster assignments beside the ones the paper prints. After notebook 10, where the
-paper's stated method reproduced none of its own numbers, that comparison is worth making
-carefully rather than assuming either answer in advance.
+This notebook runs that procedure. It executes the lab's own implementation, unmodified,
+lifted out of the 96-line file that ships in `data/sample/`, and places its six
+group-to-cluster assignments beside the ones the paper prints. Notebook 10 found that the
+paper's stated method reproduced none of its own numbers, so neither answer is assumed here
+in advance.
 
 The name is a separate question from the ranking. The paper calls the test Scott-Knott-ESD
-and says it separates groups only on medium or large effect sizes. You will search the
-implementation for an effect size, and what you find decides whether the paper named the
-right test.
-
-Four ideas: why fifteen tests is the wrong tool, recursive splitting on an ordering, a rank
-as a claim about groups of groups, and the difference between a significance gate and an
-effect-size gate.
+and states that it separates groups only on medium or large effect sizes. Whether the
+implementation computes an effect size at all decides whether that name is correct.
 
 #%% code
 import sys
@@ -42,17 +37,17 @@ print("ready")
 #%% md
 ## Predict before you count
 
-Six groups. Two questions, both answerable with arithmetic you already have.
+Two questions about the six groups, both answerable with arithmetic.
 
-First: how many distinct pairwise comparisons are there? Predict the number before you run
-anything.
+First: how many distinct pairwise comparisons are there? Predict the number before running
+the cell below.
 
-Second, and this is the one that matters. Suppose none of the six groups actually differ,
-so every pairwise test you run is testing a true null hypothesis. If you run all of those
-tests at alpha 0.05 and treat any one of them coming back significant as a finding, what is
-the chance you report at least one difference that is not there? Write down a percentage.
+Second: suppose none of the six groups differ, so every pairwise test is testing a true null
+hypothesis. Running all of those tests at alpha 0.05 and treating any single significant
+result as a finding, what is the probability of reporting at least one difference that is not
+there? State a percentage.
 
-The intuitive answer is 5%, and it is not close.
+The intuitive answer is 5%, and it is far from correct.
 
 #%% code
 n_pairs = comb(6, 2)
@@ -64,32 +59,31 @@ print(f"expected count of false positives: {n_pairs * 0.05}")
 print(f"Bonferroni-corrected threshold: 0.05 / {n_pairs} = {0.05 / n_pairs:.5f}")
 
 #%% md
-53.7%, not 5%. Run fifteen independent tests at alpha 0.05 under a true global null and it
-is more likely than not that one of them fires.
+53.7%, not 5%. Fifteen independent tests at alpha 0.05 under a true global null give better
+than even odds that one of them fires.
 
-That figure assumes the fifteen tests are independent, which they are not, since all
-fifteen draw on the same six samples. Treat it as the textbook illustration of family-wise
-error inflation rather than an exact number for this data. The direction is not in doubt
-either way, and the correction is brutal: to hold the family-wise rate at 0.05 with
-Bonferroni you would test each pair at 0.00333, which throws away most of your power to
-detect anything real.
+The fifteen tests are not independent, since all of them draw on the same six samples, so
+the figure illustrates family-wise error inflation rather than giving an exact rate for this
+data. The correction is severe either way: holding the family-wise rate at 0.05 with
+Bonferroni means testing each pair at 0.00333, which discards most of the power to detect a
+real difference.
 
-The alternative is to stop asking fifteen questions. Demšar's review of comparison methods
-across multiple datasets makes the general case: produce one ranking from a single joint
-procedure instead of running many independent pairwise tests and hoping the resulting
-pattern of significant and non-significant is internally consistent [5]. It frequently is
-not. Pairwise testing produces non-transitive results all the time, where A cannot be told
-from B, B cannot be told from C, and A differs from C.
+Demšar's review of comparison methods across multiple datasets makes the case for the
+alternative: produce one ranking from a single joint procedure rather than running many
+pairwise tests and hoping the resulting pattern of significant and non-significant results
+is internally consistent [5]. It frequently is not. Pairwise testing produces non-transitive
+outcomes, in which A cannot be distinguished from B, B cannot be distinguished from C, and A
+differs from C.
 
 Scott-Knott is that joint procedure, inside the analysis-of-variance framework [2].
 
 ## The six groups
 
-Three files, one per life stage, each holding per-project average join and leave rates.
-The retention ratio is the signed formula notebook 10 settled on, `(J - L) / (J + L)`, and
-`scott_knott.py` line 19 computes it into a column it names `JoinRatio` before plotting it
-under the label `Retention Ratio`. Two names for one quantity in a 96-line file. This
-notebook keeps the paper's name and notes the code's.
+Three files, one per life stage, each holding per-project average join and leave rates. The
+retention ratio is the signed formula notebook 10 settled on, `(J - L) / (J + L)`.
+`scott_knott.py` line 19 computes it into a column it names `JoinRatio` and plots it under
+the label `Retention Ratio`: two names for one quantity in a 96-line file. This notebook uses
+the paper's name and records the code's.
 
 Expect 217 rows for early, 145 for mid, 73 for late.
 
@@ -106,30 +100,30 @@ for stage in ["early", "mid", "late"]:
     groups[f"{stage}_oss"] = stage_df.loc[stage_df.SG == 0, "JoinRatio"].dropna().values
 
 #%% md
-Note the `.dropna()` on the last two lines. It is there because `scott_knott.py` line 25
-has one, and it is not decoration.
+The `.dropna()` on the last two lines is present because `scott_knott.py` line 25 has one,
+and its removal changes the result.
 
 A project with an average join rate of 0.0 and an average leave rate of 0.0 divides zero by
-zero, and pandas returns `NaN`. Notebook 10 met one such project in the all-stages file.
-Split the same projects by life stage and there are more, because a project can be silent
-through its middle years and busy at either end.
+zero, and pandas returns `NaN`. Notebook 10 encountered one such project in the all-stages
+file. Splitting the same projects by life stage produces more, because a project can be
+silent through its middle years and active at either end.
 
-### If your F statistics all come back nan
+### If the F statistics come back nan
 
 ```
 F_onewayResult(statistic=np.float64(nan), pvalue=np.float64(nan))
 ```
 
-You dropped the `.dropna()`. There is no exception and no traceback: `scipy.stats.f_oneway`
-propagates a single `NaN` through the whole calculation and hands back `nan` for both the
-statistic and the p-value, and every comparison against `nan` then evaluates false. The
-recursion will run to completion and return a ranking built from nothing. Check for it with
-`np.isnan(values).any()` on each group before you test anything.
+The `.dropna()` is missing. There is no exception and no traceback: `scipy.stats.f_oneway`
+propagates a single `NaN` through the calculation and returns `nan` for both the statistic
+and the p-value, and every comparison against `nan` then evaluates false. The recursion runs
+to completion and returns a ranking built from nothing. Test for it with
+`np.isnan(values).any()` on each group before running any comparison.
 
-The next cell puts the row count from the file beside the count that survives into the
-analysis. `raw` was filled from the three files as they were read, rather than typed out
-here, because a notebook arguing that you should check code against the sentence describing
-it has no business hand-copying its own numbers.
+The next cell places the row count from the file beside the count that survives into the
+analysis. `raw` was filled from the three files as they were read rather than typed out
+here, because a notebook that argues for checking code against its description cannot
+hand-copy its own numbers.
 
 #%% code
 for stage, (n_sg, n_oss) in raw.items():
@@ -142,12 +136,13 @@ Fifteen projects out of 435 stage-rows never reach the test: one in early, eleve
 three in late. The mid stage loses 5 of its 90 OSS4SG rows and 6 of its 55 OSS rows, which
 is 7.6% of that stage.
 
-Those are not damaged rows. They are projects whose contributor set neither grew nor shrank
-across the whole middle of their life, which is a finding about mid-life stability rather
-than a defect. The retention ratio has no value to report for them, so they leave, and
-every number below is computed over what is left. Say so when you report the ranking.
+Those rows are not damaged. They record projects whose contributor set neither grew nor
+shrank across the whole middle of their life, which is a finding about mid-life stability
+rather than a defect. The retention ratio has no value to report for them, so they are
+dropped, and every number below is computed over what remains. Report that exclusion
+alongside the ranking.
 
-Now the six groups themselves, ordered by mean, which is the order Scott-Knott works in.
+The six groups follow, ordered by mean, which is the order Scott-Knott works in.
 
 #%% code
 summary = pd.DataFrame(
@@ -160,13 +155,13 @@ print(summary.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
 #%% md
 Early-stage OSS4SG sits at the top on both statistics and late-stage OSS4SG at the bottom.
 The ordering by mean and the ordering by median are not identical: late OSS4SG has the
-lowest mean at -21.40% but mid OSS4SG has the lower median at -13.33%. That matters, because
-the algorithm sorts by mean and the paper quotes a different statistic.
+lowest mean at -21.40% but mid OSS4SG has the lower median at -13.33%. That distinction
+matters, because the algorithm sorts by mean and the paper quotes a different statistic.
 
-Which brings up the sentence at `paper.txt:559`. The PDF's two columns interleave when the
-text is extracted, so the line arrives as `ratios of 8% compared to tional OSS, significant
-3% in conven-`, which unscrambles to a claim that early-stage OSS4SG projects show retention
-ratios of 8% against 3% in conventional OSS. Two numbers, no statistic named.
+The sentence at `paper.txt:559` is the case in point. The PDF's two columns interleave when
+the text is extracted, so the line arrives as `ratios of 8% compared to tional OSS,
+significant 3% in conven-`, which unscrambles to a claim that early-stage OSS4SG projects
+show retention ratios of 8% against 3% in conventional OSS. Two numbers, no statistic named.
 
 #%% code
 for label, key in [("early OSS4SG", "early_oss4sg"), ("early OSS", "early_oss")]:
@@ -176,18 +171,17 @@ for label, key in [("early OSS4SG", "early_oss4sg"), ("early OSS", "early_oss")]
 print("\npaper prints 8% and 3%")
 
 #%% md
-The medians are 8.48% and 2.94%. Round those and you get 8% and 3%, which is what the paper
-prints.
+The medians are 8.48% and 2.94%. Rounded, they give the 8% and 3% the paper prints.
 
-The means are 9.35% and 5.54%. Round those and you get 9% and 6%.
+The means are 9.35% and 5.54%. Rounded, they give 9% and 6%.
 
-So the published pair are medians. The gap the sentence is describing is 8 against 3, a ratio of
-2.9 on the unrounded medians; had the paper quoted the statistic its own clustering
-algorithm actually sorts on, the same sentence would have read 9% against 6%, a ratio of 1.7
-on the unrounded means. Both are true numbers about the same data and they support
-noticeably different claims.
+The published pair are therefore medians. The gap the sentence describes is 8 against 3, a
+ratio of 2.9 on the unrounded medians; had the paper quoted the statistic its own clustering
+algorithm sorts on, the same sentence would have read 9% against 6%, a ratio of 1.7 on the
+unrounded means. Both are true numbers about the same data, and they support noticeably
+different claims.
 
-Name the statistic. Two characters of extra prose, and the reader stops guessing.
+Name the statistic.
 
 ### Exercise 1
 
@@ -220,20 +214,20 @@ average up while the median ignores them.
 
 ## The algorithm
 
-Four steps, and none of them is complicated.
+Four steps.
 
 1. Compute each group's mean and sort the six group labels by it.
-2. For every place you could cut that ordered list into a left part and a right part, pool
+2. For every place the ordered list can be cut into a left part and a right part, pool
    the raw project values on each side and run a one-way ANOVA F-test. Keep the cut with the
    largest F.
 3. If that cut's p-value is below 0.05, recurse into both halves. Otherwise stop and return
    the block whole.
 4. Number the surviving blocks in order.
 
-Step 2 is where the saving lives. Scott and Knott show, citing a 1958 result of Fisher's,
-that it is enough to look at the contiguous cuts of the mean-ordered list rather than at
-every way of dividing six groups into two non-empty sets [2]. That is not an implementation
-shortcut, it is a theorem in the original paper.
+Step 2 is where the saving lies. Scott and Knott show, citing a 1958 result of Fisher's, that
+it is sufficient to examine the contiguous cuts of the mean-ordered list rather than every
+way of dividing six groups into two non-empty sets [2]. That is a theorem in the original
+paper rather than an implementation shortcut.
 
 The next cell counts both, then runs every contiguous cut on the real data. Expect 31
 two-part splits against 5 contiguous ones.
@@ -250,19 +244,19 @@ for i in range(1, len(order)):
     print(f"cut after {i}: {str(order[:i]):<62} F = {F:>8.4f}  p = {p:.3g}")
 
 #%% md
-All five cuts come back with p below 1e-5, which is what a strongly ordered set of groups
-looks like: wherever you cut it, the two halves differ. The algorithm does not care how many
+All five cuts return p below 1e-5, which is the signature of a strongly ordered set of
+groups: the two halves differ wherever the list is cut. The algorithm does not weigh how many
 cuts are significant. It takes the largest F, and that is the cut after position 4, at
 F = 81.0330 against 78.5041 for the cut after position 3.
 
-Those two are close, 3.2% apart. The winning cut separates the four mid and late groups from
-the two early ones at p = 7.9e-18, and the runner-up would have put mid OSS on the other
-side. Nothing in the algorithm reports that the decision was near, which is worth knowing
-about any greedy procedure: it commits to a maximum and never revisits it.
+Those two are 3.2% apart. The winning cut separates the four mid and late groups from the two
+early ones at p = 7.9e-18, and the runner-up would have placed mid OSS on the other side.
+Nothing in the algorithm reports that the decision was near, which is a general property of
+greedy procedures: they commit to a maximum and never revisit it.
 
 ### Exercise 2
 
-Find the index of the cut that maximises F and put it in `best_cut`. Only the five
+Find the index of the cut that maximises F and assign it to `best_cut`. Only the five
 contiguous cuts of the mean-ordered list are candidates, so the answer is an integer from 1
 to 5.
 
@@ -337,14 +331,14 @@ print(labels)
 #%% md
 ## Predict before you read the ranking
 
-The paper says early-stage OSS4SG ranks highest, in cluster 4 (`paper.txt:556`).
+The paper places early-stage OSS4SG highest, in cluster 4 (`paper.txt:556`).
 
-Predict the rest. Do mid and late separate from each other at all, within an ecosystem?
-Does mid OSS end up beside mid OSS4SG, or beside late OSS? Write down your six cluster
-numbers before the next cell prints them, and note which pairs you expect to share a rank.
+Predict the other five. State whether mid and late separate from each other within an
+ecosystem, and whether mid OSS lands beside mid OSS4SG or beside late OSS. Record six cluster
+numbers before the next cell prints them, together with the pairs expected to share a rank.
 
-The published assignments are in the table the next cell builds, so you are predicting
-against something checkable.
+The published assignments are in the table the next cell builds, so the prediction is
+checked against something fixed.
 
 #%% code
 published = {"early_oss4sg": 4, "early_oss": 3, "mid_oss": 2, "late_oss": 2,
@@ -359,28 +353,25 @@ print(ranking[["group", "n", "mean %", "cluster", "paper", "agrees"]]
 #%% md
 Six rows, six `True`. Every group lands in the cluster the paper assigns it.
 
-Early OSS4SG alone in cluster 4, early OSS alone in cluster 3, the two mid and late
-conventional OSS groups sharing cluster 2, the two mid and late OSS4SG groups sharing
-cluster 1. That is what `paper.txt:556-568` describes, including the sentence about mid and
-late showing "similar patterns emerging across clusters 1 and 2".
+Early OSS4SG is alone in cluster 4, early OSS alone in cluster 3, the mid and late
+conventional OSS groups share cluster 2, and the mid and late OSS4SG groups share cluster 1.
+That is what `paper.txt:556-568` describes, including the sentence about mid and late showing
+"similar patterns emerging across clusters 1 and 2".
 
-This is the cleanest reproduction in the series and it took one `exec` and one function
-call. The implementation ships, the data ships, and the answer comes back identical. Nothing
-had to be tuned or excused to produce the ranking. Whether the paper's prose describes the
-same procedure the code runs is a separate question, and the second half of this notebook
-takes it up.
-
-Hold onto how boring that was. It is the baseline the harder cases are measured against.
+This is the cleanest reproduction in the series, and it required one `exec` and one function
+call. The implementation ships, the data ships, and the answer returns identical, with
+nothing tuned or excused. It is the baseline against which the harder cases are measured.
+Whether the paper's prose describes the same procedure the code runs is a separate question,
+taken up below.
 
 ## Watching the recursion
 
-The lab's function returns cluster numbers and nothing else. To see which cut happened at
-which depth, and at what p-value, the recursion has to be instrumented.
+The lab's function returns cluster numbers and nothing else. Recovering which cut happened at
+which depth, and at what p-value, requires instrumenting the recursion.
 
-The version below is the same algorithm with two additions: it records every split
-decision, and it takes an optional effect-size gate that defaults to zero, which is exactly
-the lab's behaviour. That gate is doing nothing yet. It is there for the second half of this
-notebook.
+The version below is the same algorithm with two additions: it records every split decision,
+and it accepts an optional effect-size gate that defaults to zero, which reproduces the lab's
+behaviour. The gate has no effect yet and is used in the second half of this notebook.
 
 #%% code
 def scott_knott(values, alpha=0.05, gate=0.0, effect=None, trace=None, order=None, depth=0):
@@ -421,29 +412,28 @@ for left, right, F, p, _, keep, depth in trace:
 #%% md
 Five decisions, three of them splits.
 
-The first cut is the one you already saw, p = 7.9e-18, separating early from later. Inside
-the later half, the two OSS4SG groups split from the two OSS groups at p = 0.0235. Inside
-the early half, OSS4SG splits from OSS at p = 0.0349. The two remaining pairs are tested and
-stay together: mid and late OSS4SG at p = 0.563, mid and late OSS at p = 0.336.
+The first cut is the one seen above, p = 7.9e-18, separating early from later. Within the
+later half, the two OSS4SG groups split from the two OSS groups at p = 0.0235. Within the
+early half, OSS4SG splits from OSS at p = 0.0349. The two remaining pairs are tested and stay
+together: mid and late OSS4SG at p = 0.563, mid and late OSS at p = 0.336.
 
-Look at those last two p-values, because they carry the paper's mid-and-late claim. Neither
-is anywhere near 0.05. The recursion does not stop there because it ran out of groups; it
-stops because the test said the halves are not distinguishable.
+Those last two p-values carry the paper's mid-and-late claim, and neither is near 0.05. The
+recursion stops there because the test found the halves indistinguishable, not for want of
+groups.
 
-That is the correct reading of a shared rank, and the wrong reading is close enough to be
-worth naming. A shared rank does not say mid and late are the same. It says no difference
-was detected at this sample size, with 85 and 39 projects, at alpha 0.05. Those are
-different sentences, and only the second one is supported.
+A shared rank does not state that mid and late are the same. It states that no difference was
+detected at this sample size, with 85 and 39 projects, at alpha 0.05. Those are different
+sentences, and only the second is supported.
 
 ## Figure: the paper's Figure 2, rebuilt
 
-Box plots of all six groups in mean order. `Axes.boxplot` draws a box from the quartiles
-with whiskers at 1.5 times the interquartile range [9]. Two cells again: the first draws,
-the second labels.
+A box plot per group, in mean order. `Axes.boxplot` draws a box from the quartiles with
+whiskers at 1.5 times the interquartile range [9]. Two cells again: the first draws, the
+second labels.
 
 Colour keeps the meaning it has carried for eleven notebooks, green for OSS4SG and indigo
-for conventional OSS. Cluster rank rides on the outline instead, thickest for cluster 4 and
-thinnest for cluster 1, so the ranking never overwrites the ecosystem.
+for conventional OSS. Cluster rank is encoded on the outline, thickest for cluster 4 and
+thinnest for cluster 1, so that the ranking does not overwrite the ecosystem.
 
 #%% code
 eco_colour = {g: (OSS4SG if g.endswith("_oss4sg") else OSS) for g in groups}
@@ -476,25 +466,23 @@ The dashed line at zero is where joins balance leaves, and it is the reason note
 insisted on the signed formula. Four of the six boxes sit mostly below it.
 
 Cluster 4 and cluster 3 are the two early groups, both with medians above zero. Clusters 2
-and 1 are all four later groups, all with medians below. The boxes overlap heavily between
-clusters 1 and 2 and between clusters 3 and 4, which is worth staring at: the test separated
-them on means over groups of 31 to 144 projects, not on visible separation of
-distributions. A ranking is not a claim that you
-could tell two projects apart by looking at them.
+and 1 are the four later groups, all with medians below. The boxes overlap heavily between
+clusters 1 and 2 and between clusters 3 and 4: the test separated them on means over groups
+of 31 to 144 projects, not on visible separation of distributions. A ranking is not a claim
+that two projects can be told apart by inspection.
 
-The y-axis runs the full theoretical range, -1 to +1, so the boxes look small. That is
-honest. The widest interquartile box on the page is mid OSS4SG at 0.316 wide, and every one
-of the six boxes fits inside the band from -0.34 to +0.13. A metric that can express
-anything from total replacement to total retention is doing its work inside about a quarter
-of its range.
+The y-axis runs the full theoretical range, -1 to +1, so the boxes appear small. The widest
+interquartile box is mid OSS4SG at 0.316, and all six fit inside the band from -0.34 to
++0.13. A metric that can express anything from total replacement to total retention operates
+within about a quarter of its range.
 
 The circles at exactly -1 and +1 are real projects, 17 of them across the six groups, where
 every measured window was all leaves or all joins. Fourteen of the seventeen sit at -1.
 
 ## Figure: the split tree
 
-The trace printed the recursion as text. Drawn as a tree it shows the shape of the thing:
-which block broke at which depth, and which two blocks were tested and left whole.
+The trace printed the recursion as text. Drawn as a tree, it shows which block broke at
+which depth and which two blocks were tested and left whole.
 
 #%% code
 pos = {g: i for i, g in enumerate(ordered)}
@@ -537,21 +525,21 @@ fig2
 #%% md
 Three rows of splitting and one row of results. The two p-values printed in grey inside
 their own blocks, 0.563 and 0.336, are the tests that came back negative, and those blocks
-went to the cluster row whole.
+passed to the cluster row whole.
 
-The tree is shallow and lopsided. One enormous split at the top, two modest ones below it,
-and the whole six-group structure resolves in two levels of recursion.
+The tree is shallow and lopsided: one large split at the top, two modest ones below it, and
+the whole six-group structure resolves in two levels of recursion.
 
 ## Is this Scott-Knott ESD
 
-`paper.txt:394-397` says:
+`paper.txt:394-397` states:
 
 > The Scott-Knott-ESD test incorporates both statistical significance and effect size,
 > separating groups only when differences exhibit medium or large effect sizes
 
-That is a claim about what code ran. Check it against the code. Six words would have to
-appear somewhere in a file that computes an effect size: some form of Cliff, delta, effect,
-Cohen, ESD, or magnitude.
+That is a claim about what code ran, and it can be checked against the code. A file that
+computes an effect size would contain some form of Cliff, delta, effect, Cohen, ESD, or
+magnitude.
 
 At a terminal the query is
 
@@ -559,8 +547,8 @@ At a terminal the query is
 grep -n -i -E "cliff|delta|effect|cohen|esd|magnitude" data/sample/_scott_knott_reference.py
 ```
 
-and the cell below runs the same search in Python so the result is a number you can assert
-on. Predict the count before you run it.
+and the cell below runs the same search in Python so that the result is a number available
+for an assertion. Predict the count before running it.
 
 #%% code
 lower = reference.lower()
@@ -576,13 +564,12 @@ Zero. Not one occurrence of any of the six terms across all 96 lines, and no log
 either.
 
 The file computes an F statistic and a p-value and splits when the p-value is below 0.05.
-There is no effect size anywhere in it to incorporate. What ran is Scott-Knott, the 1974
-method [2], and the sentence in the paper names a different test.
+There is no effect size in it to incorporate. What ran is Scott-Knott, the 1974 method [2],
+and the sentence in the paper names a different test.
 
 ### Exercise 3
 
-Assert the finding. The absence is the result here, so the assertion is that the count is
-zero.
+Assert the finding. The absence is the result, so the assertion is that the count is zero.
 
 #%% code
 effect_size_mentions = sum(hits.values())
@@ -609,13 +596,12 @@ can check in ten seconds. Quote the query, the file, the line count, and the res
 
 ## What ESD actually adds
 
-The research pack for this notebook read Herbold's peer-reviewed comment in *IEEE
-Transactions on Software Engineering* in full [4], and it is the most precise source
-available on what the ESD variant changes mechanically. Herbold's introduction names the
-2017 paper of Tantithamthavorn et al. as the one that proposed the extension [3]; the
-current CRAN package cites a different paper by the same authors as its reference [8],
-which is a tangle this notebook flags rather than resolves. Two things change, quoted from
-Herbold's Section 3:
+Herbold's peer-reviewed comment in *IEEE Transactions on Software Engineering* is the most
+precise source available on what the ESD variant changes mechanically [4]. Herbold's
+introduction names the 2017 paper of Tantithamthavorn et al. as the one that proposed the
+extension [3]; the current CRAN package cites a different paper by the same authors as its
+reference [8], a discrepancy this notebook flags rather than resolves. Two things change,
+quoted from Herbold's Section 3:
 
 > 1) Normality correction: prior to the application of the Scott-Knott test,
 > Tantithamthavorn et al. propose a log-transformation of the data, such that x' = log(x+1).
@@ -623,17 +609,17 @@ Herbold's Section 3:
 > used to merge clusters where the effect size is negligible, i.e., d < 0.2.
 
 Read that threshold against the paper's paraphrase. ESD merges when Cohen's d is below 0.2,
-so it keeps groups apart whenever the effect is small, medium or large. The paper says it
-separates "only when differences exhibit medium or large effect sizes", which is a stricter
-rule: it would also merge everything in the small band. The paraphrase overstates how
+so it keeps groups apart whenever the effect is small, medium or large. The paper states
+that it separates "only when differences exhibit medium or large effect sizes", a stricter
+rule that would also merge everything in the small band. The paraphrase overstates how
 conservative the test is [4].
 
-The log transform has its own history: Herbold argued it can break the ANOVA assumptions it
-was meant to repair, and the original authors removed it in package version 1.2.2 in May
-2017 [4]. So "ESD log-transforms" is version-dependent and needs a release attached.
+Herbold argued that the log transform can break the ANOVA assumptions it was meant to
+repair, and the original authors removed it in package version 1.2.2 in May 2017 [4]. The
+claim that ESD log-transforms is therefore version-dependent and requires a release number.
 
-None of that appears in the file you searched a moment ago. What it means for this
-analysis is the next two cells.
+None of this appears in the file searched above. The next two cells establish what that
+means for this analysis.
 
 #%% code
 from scripts.stats_tests import cliffs_delta, magnitude
@@ -645,19 +631,18 @@ for left, right, F, p, _, keep, depth in trace:
           f"{'+'.join(left)} | {'+'.join(right)}")
 
 #%% md
-Now look at the split that carries the paper's headline comparison, early OSS against early
-OSS4SG. Its p-value is 0.0349, comfortably significant, and its Cliff's delta is 0.2773.
+The split that carries the paper's headline comparison is early OSS against early OSS4SG.
+Its p-value is 0.0349, comfortably significant, and its Cliff's delta is 0.2773.
 
 By the thresholds the paper itself states at `paper.txt:277-278`, negligible below 0.147 and
 small below 0.33, that is a small effect [7]. The paper describes the same comparison at
-`paper.txt:559-561` as showing a "medium-to-large effect size". It does not, on this data,
-under the paper's own thresholds.
+`paper.txt:559-561` as showing a "medium-to-large effect size". On this data, under the
+paper's own thresholds, it does not.
 
 The top split is large, delta 0.5893. The two splits that produced the paper's four-cluster
 structure below the top are 0.2773 and 0.1592, both small.
 
-Add the gate and see what changes. This is the exercise the notebook is built around, and
-the honest expectation is that nothing happens.
+The next cell adds the gate. The stated expectation is that the ranking does not change.
 
 #%% code
 gated_trace = []
@@ -668,24 +653,25 @@ print("ranking unchanged:", gated == labels)
 print(pd.Series(gated).reindex(ordered[::-1]).to_string())
 
 #%% md
-Unchanged. All six groups keep the cluster the ungated run gave them, which is the cluster
+Unchanged. All six groups keep the cluster the ungated run assigned, which is the cluster
 the paper publishes.
 
-That is a result and not a null one. It says the four-cluster structure in this data does
-not depend on the choice between a significance gate and a significance-plus-negligibility
-gate. Every split that passed the p-test also cleared the negligible threshold, so adding
-the effect-size check changes nothing here even though it is a genuinely different rule.
+That is a result rather than a null one. The four-cluster structure in this data does not
+depend on the choice between a significance gate and a significance-plus-negligibility gate.
+Every split that passed the p-test also cleared the negligible threshold, so the effect-size
+check changes nothing here even though it is a genuinely different rule.
 
-Say how narrowly, though. The split between the OSS4SG block and the OSS block below the top
-has a delta of 0.1592 against a threshold of 0.147, which clears it by 0.012. A slightly
-stricter negligibility cutoff would have merged clusters 1 and 2 and left three ranks.
+The margin is narrow and should be reported as such. The split between the OSS4SG block and
+the OSS block below the top has a delta of 0.1592 against a threshold of 0.147, clearing it
+by 0.012. A slightly stricter negligibility cutoff would have merged clusters 1 and 2 and
+left three ranks.
 
-Report it that way. "We added Cliff's delta to the split criterion and the ranking was
-identical" is a sentence that strengthens a paper. "We used Scott-Knott ESD" when the code
-computed no effect size is a sentence that does not survive someone opening the file.
+"We added Cliff's delta to the split criterion and the ranking was identical" is a sentence
+that strengthens a paper. "We used Scott-Knott ESD", where the code computed no effect size,
+is a sentence that does not survive a reader opening the file.
 
-Now raise the gate to 0.33, which is what the paper's own words describe: separate only on
-medium or large.
+The next cell raises the gate to 0.33, the rule the paper's own words describe: separate
+only on medium or large effects.
 
 #%% code
 strict = scott_knott(groups, gate=0.33, effect=cliffs_delta)
@@ -695,7 +681,7 @@ print(pd.Series(strict_labels).reindex(ordered[::-1]).to_string())
 print("\nclusters:", len(strict), "instead of", len(blocks))
 
 #%% md
-Two clusters instead of four. Early OSS and early OSS4SG collapse into one, and all four mid
+Two clusters instead of four. Early OSS and early OSS4SG collapse into one, and the four mid
 and late groups collapse into the other.
 
 Under the rule the paper's own sentence describes, the finding at `paper.txt:556-558` does
@@ -703,28 +689,26 @@ not exist: early-stage OSS4SG is no longer "significantly outperforming" early-s
 conventional OSS, because a delta of 0.2773 does not clear a medium threshold. The published
 ranking requires the rule the code implements, not the rule the prose describes.
 
-That took three runs of one function to establish. The ranking reproduces exactly. The name
-does not.
+Three runs of one function establish that. The ranking reproduces exactly. The name does
+not.
 
 ## What a shared rank licenses
 
-One last thing before the references, because it is the sentence people get wrong.
-
-Mid and late OSS4SG share cluster 1. That licenses you to say no statistically
+Mid and late OSS4SG share cluster 1. That licenses the statement that no statistically
 distinguishable difference in mean retention ratio was detected between them, at 85 and 39
-projects, at alpha 0.05. It does not license you to say they are the same, to put a bound on
-how large a real difference could be hiding inside the shared rank, or to say anything at
-all about their medians, variances or distribution shapes, none of which were tested.
+projects, at alpha 0.05. It does not license the statement that they are the same, nor a
+bound on how large a real difference could be hiding inside the shared rank, nor any claim
+about their medians, variances or distribution shapes, none of which were tested.
 
-There is one more caveat the paper does not raise and this notebook will. `f_oneway` assumes
-independent samples, normally distributed populations, and equal population standard
-deviations across groups [6]. The retention ratio is bounded at plus and minus one, so it
-cannot be exactly normal, and a bounded ratio has less room to vary near its limits than
-near its centre, so equal variances is unlikely too. No test of any of the three assumptions
-appears in the 96 lines you searched, and the paper offers no evidence they were checked.
+One further caveat is absent from the paper. `f_oneway` assumes independent samples,
+normally distributed populations, and equal population standard deviations across groups
+[6]. The retention ratio is bounded at plus and minus one, so it cannot be exactly normal,
+and a bounded ratio has less room to vary near its limits than near its centre, so equal
+variances is unlikely as well. No test of the three assumptions appears in the 96 lines
+searched above, and the paper offers no evidence they were checked.
 
-The ranking still reproduces. Both of those things are true at once, and a methods section
-that says so is better than one that says either alone.
+The ranking still reproduces. Both statements are true at once, and a methods section that
+records both is better than one that records either alone.
 
 #%% md
 ## References

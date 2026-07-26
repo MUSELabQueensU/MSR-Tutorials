@@ -1,8 +1,8 @@
-"""Talking to the GitHub REST API, with a cache so the lessons run offline.
+"""GitHub REST API access, with a disk cache so the lessons run offline.
 
-Two things matter here. First, your token never appears in a notebook: it is
-read from a .env file that git ignores. Second, every response the lessons
-need is cached on disk, so the notebooks still run with the network unplugged.
+A token never appears in a notebook: it is read from a .env file that git
+ignores. Every response the lessons require is cached on disk, so the
+notebooks run without network access.
 """
 
 import json
@@ -38,15 +38,14 @@ def _read_dotenv(path):
 def get_token(prompt=False):
     """Find a GitHub token, in this order: .env, environment, prompt, None.
 
-    Returning None is a normal outcome, not a failure. The notebooks fall back
-    to cached responses when there is no token.
+    None is a valid return value: the notebooks fall back to cached responses
+    when no token is present.
 
-    Set prompt=True to be asked interactively as a last resort. The default is
-    False so that an automated run never hangs waiting for input.
+    Set prompt=True to request the token interactively as a last resort. The
+    default is False so that an automated run does not block on input.
     """
-    # Set MSR_NO_TOKEN=1 to force the offline path without moving your .env
-    # out of the way. The build uses it to prove every notebook runs with no
-    # credentials at all.
+    # MSR_NO_TOKEN=1 forces the offline path without relocating .env. The build
+    # sets it to confirm that every notebook runs without credentials.
     if os.environ.get("MSR_NO_TOKEN"):
         return None
 
@@ -71,8 +70,8 @@ def get_token(prompt=False):
 def headers(token=None):
     """Build the request headers GitHub expects.
 
-    The Accept header pins the response format. GitHub changes defaults over
-    time and pinning keeps these notebooks reproducible.
+    The Accept header pins the response format. GitHub changes its defaults
+    over time, and pinning keeps these notebooks reproducible.
     """
     h = {"Accept": "application/vnd.github+json", "User-Agent": USER_AGENT,
          "X-GitHub-Api-Version": "2022-11-28"}
@@ -95,8 +94,8 @@ def get(path, token=None, params=None, use_cache=True, refresh=False):
     """GET one GitHub endpoint, reading from and writing to the disk cache.
 
     `path` may be a full URL or a path such as "/repos/octocat/Hello-World".
-    Returns (data, source) where source is "cache" or "network", so a notebook
-    can tell the learner which one it used.
+    Returns (data, source) where source is "cache" or "network", so that a
+    notebook can report which one answered.
     """
     url = path if path.startswith("http") else f"{API_ROOT}{path}"
     cached = cache_path(url, params)
@@ -127,8 +126,8 @@ def rate_limit(token=None):
 def paginate(path, token=None, params=None, max_pages=3, per_page=100, pause=0.5):
     """Walk pages of a list endpoint and return the concatenated items.
 
-    max_pages is deliberately low. These are lessons, not a data collection
-    run, and an accidental thousand-page walk burns the hourly quota.
+    The default max_pages is low: an unintended walk over a long listing
+    exhausts the hourly quota.
     """
     params = dict(params or {})
     params["per_page"] = per_page
@@ -147,7 +146,7 @@ def paginate(path, token=None, params=None, max_pages=3, per_page=100, pause=0.5
 
 
 def offline_banner(token):
-    """One calm line telling the learner which mode the notebook is in."""
+    """Print one line stating which mode the notebook is running in."""
     if token:
         print("Token found. Live requests are enabled, responses are cached as you go.")
     else:

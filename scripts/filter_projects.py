@@ -1,8 +1,8 @@
 """Apply the paper's five inclusion criteria to a project catalogue.
 
-This is the one-click version of notebook 08. It takes the 1,039-project
-catalogue and returns the projects that survive all five filters, plus the
-per-step removal counts you need to build Table 1.
+Script form of notebook 08. It takes the 1,039-project catalogue and returns
+the projects that survive all five filters, together with the per-step removal
+counts required to build Table 1.
 
     python scripts/filter_projects.py
     python scripts/filter_projects.py --contributor-column numContributors
@@ -26,9 +26,9 @@ MIN_COMMITS = 500
 MIN_CLOSED_PRS = 50
 MIN_LIFESPAN_DAYS = 365
 
-# The study's own code reads the clock here. Passing an explicit date instead
-# is the whole point of the exercise in notebook 08: a filter that calls
-# datetime.now() gives a different answer every day it runs.
+# The study's own code reads the system clock at this point. A filter that
+# calls datetime.now() returns a different answer on every day it runs, so the
+# cutoff is fixed explicitly here and overridable from the command line.
 DEFAULT_CUTOFF = "2024-10-31"
 
 STEPS = ["contributors", "commits", "closed_prs", "inactive", "lifespan"]
@@ -37,7 +37,8 @@ STEPS = ["contributors", "commits", "closed_prs", "inactive", "lifespan"]
 def load_catalogue(sample_dir=SAMPLE):
     """Load all 1,039 projects, tagging each with its ecosystem.
 
-    The catalogue ships split by activity, so four files become one table.
+    The catalogue is distributed as four files, split by ecosystem and by
+    activity, which are concatenated here into one table.
     """
     frames = []
     for category in ("OSS4SG", "OSS"):
@@ -51,7 +52,7 @@ def load_catalogue(sample_dir=SAMPLE):
 
 
 def is_active(df, cutoff):
-    """Has the project seen a contribution in the year before the cutoff?"""
+    """True where the last contribution falls within the year before the cutoff."""
     last = pd.to_datetime(df["lastContribution"], format="mixed", utc=True)
     return last >= (pd.Timestamp(cutoff, tz="UTC") - pd.Timedelta(days=365))
 
@@ -63,8 +64,8 @@ def apply_filters(df, contributor_column="numAuthenticatedContributors",
     Returns (survivors, removals) where removals is a DataFrame with one row
     per step and one column per ecosystem.
 
-    `order` changes which step gets the credit for a removal. It does not
-    change the surviving set.
+    `order` changes which step is credited with a removal. It does not change
+    the surviving set.
     """
     order = order or STEPS
     remaining = df.copy()

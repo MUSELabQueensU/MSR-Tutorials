@@ -23,8 +23,8 @@ def shoot(html_path, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("*.png"):
-        # The drive sprays AppleDouble ._ files that vanish between glob and
-        # unlink, so a missing file here is normal rather than an error.
+        # AppleDouble ._ files on the exFAT volume can disappear between glob
+        # and unlink, so a missing file here is expected rather than an error.
         old.unlink(missing_ok=True)
 
     with sync_playwright() as p:

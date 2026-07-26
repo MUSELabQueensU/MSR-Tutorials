@@ -1,18 +1,13 @@
 #%% md
 # 09. People cleaning and core contributors
 
-One of the four projects in `RQ2_commits_with_core.csv` has a contributor with 1,065 commits.
-It is the second most prolific account in that repository, ahead of every human but one, and
-the study's own `core_contributor` column marks every one of those commits as the work of a
-core contributor.
+One account in `RQ2_commits_with_core.csv` holds 1,065 commits, second in its project and ahead
+of every human contributor but one. The account is `dependabot[bot]`, and the study's
+`core_contributor` column marks every one of those commits as core contributor work.
 
-The account is `dependabot[bot]`.
-
-Every single Dependabot commit in that file carries `core_contributor = True`. Nothing removed
-bots before the 80 percent cut ran. This
-notebook establishes that first, because it changes how you read every number that comes after
-it, and then takes up the definition the cut implements, which turns out to be two definitions
-the paper's own sentence treats as one.
+Every Dependabot commit in that file carries `core_contributor = True`; no bot removal preceded
+the 80 percent cut. This notebook establishes that, then takes up the definition the cut
+implements, which resolves into two definitions the paper's own sentence treats as one.
 
 #%% code
 import sys
@@ -33,12 +28,12 @@ apply_style()
 #%% md
 ## The two files
 
-`commits_with_churn.csv` is the wider one: 21 projects, real insertion and deletion counts per
-commit, and the study's `is_core` flag. Its `contributor` column holds bare GitHub usernames.
+`commits_with_churn.csv` is the wider of the two: 21 projects, real insertion and deletion counts
+per commit, and the study's `is_core` flag, with bare GitHub usernames in its `contributor`
+column.
 
-`RQ2_commits_with_core.csv` is narrower and more revealing: 4 projects, and a `contributor`
-column in Git's own `Name <email>` form, which is what makes the identity work later in this
-notebook possible.
+`RQ2_commits_with_core.csv` covers 4 projects and stores `contributor` in Git's own
+`Name <email>` form, which is what makes the identity work later in this notebook possible.
 
 Expect 44,286 rows from the first and 19,467 from the second.
 
@@ -56,12 +51,11 @@ print(rq2.groupby("project").agg(commits=("commit", "size"), core=("core_contrib
       .assign(pct=lambda d: (100 * d.core / d.commits).round(1)).to_string())
 
 #%% md
-Between 32 and 88 percent of each project's commits are attributed to core contributors. Hold
-that range in mind; it is the thing the rest of the notebook takes apart.
+Between 32 and 88 percent of each project's commits are attributed to core contributors.
 
-Predict how many of those 19,467 commits were made by a machine rather than a person, and
-predict how many distinct machine accounts they come from. Write both down before the next cell
-runs. Nothing above this line gives you either number.
+Predict two quantities before running the cell below: how many of the 19,467 commits were made by
+a machine rather than a person, and how many distinct machine accounts they come from. Nothing
+above supplies either figure.
 
 #%% code
 is_dependabot = rq2.contributor.str.contains("dependabot", case=False, na=False)
@@ -78,43 +72,36 @@ print()
 print(bots.groupby("project").size().to_string())
 
 #%% md
-Two accounts, 1,244 commits, 6.39 percent of the file, concentrated in two of the four
-projects. The split across two names is a history artefact rather than two different agents:
-`dependabot-preview[bot]` commits run from 2020-05-28 to 2020-10-31 in this file and stop
+Two accounts produced 1,244 commits, 6.39 percent of the file, concentrated in two of the four
+projects. The split across two names is an artefact of the tool's history rather than two different
+agents: `dependabot-preview[bot]` commits run from 2020-05-28 to 2020-10-31 in this file and stop
 there, while `dependabot[bot]` starts on 2020-06-06 and continues to 2025-06-02.
-
-Now the part that matters. Check what the study's own core flag says about those commits.
 
 #%% code
 print(rq2.loc[is_dependabot, "core_contributor"].value_counts().to_string())
 
 #%% md
-Every one. Not most, not a majority: all 1,244 Dependabot commits are labelled as core
-contributor work.
+All 1,244 Dependabot commits are labelled as core contributor work.
 
-That is not a bug in the flag. It is the flag doing exactly what it was told. A rule that
-ranks contributors by commit count and takes the top of the list until 80 percent of commits
-are covered will pick up any account that commits often, and an automated dependency updater
-commits more reliably than any human on the project. The flag is correct given its input. The
-input was never cleaned.
+A rule that ranks contributors by commit count and takes them from the top until 80 percent of
+commits are covered selects any account that commits often, and an automated dependency updater
+commits more reliably than any human on the project. The flag is correct given its input. The input
+was never cleaned.
 
 #%% code
 openrefine = rq2[rq2.project == "OpenRefine"]
 print(openrefine.contributor.value_counts().head(6).to_string())
 
 #%% md
-`dependabot[bot]` sits second in OpenRefine with 1,065 commits, between Antonin Delpeuch's
-1,846 and Tom Morris's 979. Any measure of "how concentrated is this project's work" computed
-on this table is measuring a machine as though it were a maintainer.
+`dependabot[bot]` sits second in OpenRefine with 1,065 commits, between Antonin Delpeuch's 1,846
+and Tom Morris's 979. Any measure of work concentration computed on this table measures a machine
+as though it were a maintainer.
 
-Removing the bots does not merely delete rows. It changes who is core.
-
-One rule, one default, stated here and used unchanged for the rest of the notebook. Contributors
-are taken from the top until their commits reach 80 percent of the project total, and the
-contributor whose commits carry the running total across the line is left out. That is the
-reading the study's own code implements, which a later section scores against the shipped flag;
-`include_crosser=True` switches to the other reading and nothing below passes it except where
-the text says so.
+One rule holds for the rest of the notebook. Contributors are taken from the top until their
+commits reach 80 percent of the project total, and the contributor whose commits carry the running
+total across the line is left out. That is the reading the study's own code implements, scored
+against the shipped flag in a later section. `include_crosser=True` selects the other reading and
+is not passed below except where the text says so.
 
 #%% code
 def core_by_prefix(counts, threshold=0.80, include_crosser=False):
@@ -136,17 +123,16 @@ print(f"bots removed: {len(core_by_prefix(human.contributor.value_counts())):>3}
       f"of {human.contributor.nunique()} contributors, {len(human):,} commits")
 
 #%% md
-Fifteen core contributors become eighteen once the bots go, and the shape of that change is
-worse than the size suggests. Both Dependabot accounts were inside the original 15, so the
-project had 13 core humans and 2 core machines. Removing the machines does not leave 13. It
-leaves 18, because five humans who were outside the cut move inside it once the 80 percent they
-have to cover is 80 percent of a smaller and entirely human total.
+Fifteen core contributors become eighteen once the bots are removed. Both Dependabot accounts were
+inside the original 15, so the project had 13 core humans and 2 core machines; removing the
+machines leaves 18 rather than 13, because five humans previously outside the cut move inside it
+once the 80 percent to be covered is 80 percent of a smaller and entirely human total. Bot removal
+does not merely delete rows; it changes which contributors are core.
 
 ## Writing a bot filter, and getting it wrong in both directions
 
-The obvious filter is a substring match on "bot". Run it against the 1,635 contributor names
-in the churn file, which uses bare usernames rather than the `Name <email>` form, and read
-every name it catches before deciding whether it works.
+The obvious filter is a substring match on "bot". Run it against the 1,635 contributor names in
+the churn file and inspect every name it catches.
 
 #%% code
 naive = churn.contributor.str.contains("bot", case=False, na=False)
@@ -156,22 +142,19 @@ print(caught.to_string())
 print(f"\n{naive.sum()} commits matched, {100 * naive.mean():.2f}% of the file")
 
 #%% md
-Eight names, and at most two of them are automation.
+The rule catches eight names, of which at most two are automation.
 
-`greenrobot` is the developer behind the EventBus library and `greenrobot-team` is that
-project's organisation account. `shawnbot` is a human GitHub handle. `botraunak` is a person
-called Raunak whose username begins with the letters.
+`greenrobot` is the developer behind the EventBus library and `greenrobot-team` is that project's
+organisation account. `shawnbot` is a human GitHub handle. `botraunak` is a person called Raunak
+whose username begins with those letters. `greenkeeperio-bot` and `renovate-bot` are genuine
+automation, both dependency updaters.
 
-`Acrobot` and `slowbot` are the awkward pair. Nothing in this file settles them: two commits and
-three commits respectively, and a username is not evidence. The exercise below labels them human
-anyway, because `scripts/extract_commits.py` lists both in its `KNOWN_HUMANS` set, and that is
-worth naming for what it is. The label is borrowed from a hand-written list in another file, not
-derived from anything measured here, and the precision score the exercise computes inherits that
-borrowing.
+`Acrobot` and `slowbot` cannot be settled from this file: two commits and three commits
+respectively, and a username is not evidence. The exercise below labels them human because
+`scripts/extract_commits.py` lists both in its `KNOWN_HUMANS` set, a hand-written list rather than
+anything measured here, and the precision score the exercise computes inherits that borrowing.
 
-Two are genuine automation: `greenkeeperio-bot` and `renovate-bot`, both dependency updaters.
-
-The cost of getting this wrong is not spread evenly.
+The cost of a misclassification is not spread evenly across projects.
 
 #%% code
 eventbus = churn[churn.project == "greenrobot_EventBus"]
@@ -180,19 +163,19 @@ print(f"greenrobot_EventBus: {len(eventbus)} commits, {lost} matched by the naiv
       f"({100 * lost / len(eventbus):.1f}%)")
 
 #%% md
-A substring match on "bot" deletes 89.8 percent of that project's history and leaves a
-repository apparently maintained by 18 people who between them wrote 55 commits. Every
-downstream metric for that project would be wrong, and nothing in the pipeline would raise.
+A substring match on "bot" deletes 89.8 percent of that project's history and leaves a repository
+apparently maintained by 18 people who between them wrote 55 commits. Every downstream metric for
+that project would be wrong, and no stage of the pipeline would raise.
 
-A better rule anchors the match. Bot accounts on GitHub are conventionally named with a
-trailing marker: the platform's own app accounts carry a literal `[bot]` suffix, and
-self-hosted bots usually end in `-bot` or `_bot`. Matching the end of the string rather than
-anywhere in it separates `renovate-bot` from `shawnbot`.
+A better rule anchors the match. Bot accounts on GitHub are conventionally named with a trailing
+marker: the platform's own app accounts carry a literal `[bot]` suffix, and self-hosted bots
+usually end in `-bot` or `_bot`. Matching the end of the string rather than any position in it
+separates `renovate-bot` from `shawnbot`.
 
 ### Exercise 1
 
-Write the anchored rule and assert it in both directions at once: every known bot caught,
-every known human spared.
+Write the anchored rule and assert it in both directions: every known bot caught, every known
+human spared.
 
 #%% code
 BOTS = ["greenkeeperio-bot", "renovate-bot"]
@@ -224,28 +207,27 @@ def looks_like_bot(name):
     return n.endswith("[bot]") or n.endswith("-bot") or n.endswith("_bot")
 ```
 
-Applied to the churn file this catches 44 commits from two accounts and touches none of the
-other 44,242. The rule is still a heuristic. It will miss a bot named `travis` and it will
-catch a human who chose the handle `spider-bot`, and no string rule fixes that; the published
-alternatives use commit-message patterns and account metadata, and they are heuristics too.
-What the anchored rule buys is that its failures are rare and inspectable, and the naive
-rule's failures are neither.
+Applied to the churn file, this catches 44 commits from two accounts and touches none of the other
+44,242. The rule remains a heuristic: it will miss a bot named `travis` and it will catch a human
+who chose the handle `spider-bot`. The published alternatives use commit-message patterns and
+account metadata and are heuristics as well. The anchored rule's failures are rare and inspectable;
+the naive rule's are neither.
 
 </details>
 
 ## One human, several contributors
 
-The second cleaning problem runs the other way. A bot filter removes accounts that are not
-people; identity resolution merges accounts that are the same person.
+A bot filter removes accounts that are not people; identity resolution merges accounts that are
+the same person.
 
-The paper compares three methods for it: exact email matching, username and email
-normalisation following Zhu and Wei [2], and a machine-learning similarity model following
-Amreen et al. [3]. It reports that all three perform comparably (Kruskal-Wallis, p = 0.94)
-with duplicate reduction of 9 to 11 percent, and adopts the normalisation method because it is
-deterministic and interpretable [1].
+The paper compares three methods for it: exact email matching, username and email normalisation
+following Zhu and Wei [2], and a machine-learning similarity model following Amreen et al. [3]. It
+reports that all three perform comparably (Kruskal-Wallis, p = 0.94) with duplicate reduction of 9
+to 11 percent, and adopts the normalisation method because it is deterministic and interpretable
+[1].
 
-The `RQ2` file carries the raw `Name <email>` strings, so the first two methods can be run
-here directly.
+The `RQ2` file carries the raw `Name <email>` strings, so the first two methods can be run here
+directly.
 
 #%% code
 rq2["email"] = rq2.contributor.str.extract(r"<([^>]*)>")[0].fillna("").str.strip().str.lower()
@@ -262,13 +244,12 @@ print(f"\ntop of that list: {by_email.index[0]}, {by_email.iloc[0]} names")
 print(sorted(rq2.loc[rq2["email"] == by_email.index[0], "display"].unique()))
 
 #%% md
-Eleven display names on one address, across 913 commits, all in
-`the-book-of-secret-knowledge`. Some of these are the maintainer's own handle written
-differently (`trimstray`, `@trimstray`); others are contributors whose patches the maintainer
-applied under their own email. Treated as eleven contributors, this repository looks
-collaborative. Treated as one, it looks like a solo project.
-
-Both readings come from the same file. The difference is one grouping key.
+Eleven display names share one address across 913 commits, all in
+`the-book-of-secret-knowledge`. Some are the maintainer's own handle written differently
+(`trimstray`, `@trimstray`); others are contributors whose patches the maintainer applied under
+that address. Treated as eleven contributors, the repository appears collaborative; treated as
+one, it appears to be a solo project. Both readings come from the same file and differ by one
+grouping key.
 
 #%% code
 def normalise_email(address):
@@ -284,16 +265,14 @@ for label, column in [("exact email", "email"), ("normalised email", "norm_email
           f"{100 * (1 - rq2[column].nunique() / raw):.2f}% reduction")
 
 #%% md
-3.08 percent and 3.19 percent, against the 9 to 11 percent the paper reports [1].
+The two reductions are 3.08 percent and 3.19 percent, against the 9 to 11 percent the paper
+reports [1].
 
-Do not adjust the normaliser until it reaches 9 percent. The paper's figure covers 289
-projects and this file covers four, and there is no reason a four-project sample should land
-on the same rate. What the comparison establishes is the order of magnitude and the direction,
-both of which agree: a few percent of apparent contributors are duplicates, and the correction
-is real but small.
-
-Small in headcount does not mean small in effect, because duplicates are not distributed
-evenly across the ranking.
+The normaliser should not be tuned until it reaches 9 percent. The paper's figure covers 289
+projects and this file covers four, and there is no reason a four-project sample should land on
+the same rate. The order of magnitude and the direction agree: a few percent of apparent
+contributors are duplicates, and the correction is real but small. It is not small in effect,
+because duplicates are not distributed evenly across the ranking.
 
 #%% code
 book = rq2[rq2.project == "the-book-of-secret-knowledge"]
@@ -303,71 +282,55 @@ print(f"core by prefix, merged on email: {len(core_by_prefix(book['email'].value
       f"of {book['email'].nunique()} identities")
 
 #%% md
-Three core contributors before merging, none after.
+The project has three core contributors before merging and none after.
 
-Zero is not a bug and it is the clearest possible statement of what the rule does. The merge
-moved eleven names into a single account holding 913 of the project's 1,069 commits, which is
-85.4 percent on its own. That account crosses the 80 percent line by itself, and the reading
-this notebook uses leaves the crosser out, so the set closes empty. Switch to the other reading
-and the answer is one person. Which of those two numbers is right is the subject of a section
-below, and it is worth noticing that a project can have three core contributors, one, or none,
-without a single commit changing.
+The merge moved eleven names into a single account holding 913 of the project's 1,069 commits, 85.4 percent on its own, so that
+account crosses the 80 percent line alone; the reading used here leaves the crosser out and the set
+closes empty, while the other reading returns one person. A project can have three core
+contributors, one, or none, without a single commit changing.
 
-Bot removal and identity resolution are usually filed under data cleaning, as though they were
-housekeeping performed before the analysis begins. On this file each of them changes the
-headline result on its own.
+Bot removal and identity resolution are ordinarily filed under data cleaning, performed before the
+analysis begins. On this file each of them changes the headline result on its own.
 
 ## What p = 0.94 licenses
 
-The paper compares its three identity-resolution methods with a Kruskal-Wallis test and reports
-p = 0.94 [1]. The section above already said which method it adopted and why, so the interesting
-question is not which way the p-value argues but whether it argues at all.
+The paper compares its three identity-resolution methods with a Kruskal-Wallis test, which works
+from the ranks of the pooled data rather than the values [4], and reports p = 0.94 [1].
 
-A Kruskal-Wallis test asks whether several independent samples look like they came from
-populations with the same central tendency, working from the ranks of the pooled data rather
-than the values [4]. A p of 0.94 means the observed spread between the three methods is the
-kind of spread you would see 94 times in 100 if they behaved identically.
+That licenses a decision, not a conclusion. The study found no evidence that the methods differ and
+selected the one that is deterministic and inspectable, which is sound. It does not license the
+claim that the three methods are equivalent. Altman and Bland put the distinction in a single
+sentence: "All that has been shown is an absence of evidence of a difference" [5]. A test with few
+projects and a noisy outcome measure returns a high p-value whether the methods agree or not, and
+0.94 alone cannot separate those two cases.
 
-What that licenses is a decision, not a conclusion. The study found no evidence that the
-methods differ, so it picked the one that is deterministic and inspectable, and that is sound
-reasoning. What it does not license is the claim that the three methods are equivalent.
-Altman and Bland put the distinction in a single sentence: "All that has been shown is an
-absence of evidence of a difference" [5]. A test with few projects and a noisy outcome measure
-will return a high p-value whether the methods agree or not, and 0.94 by itself cannot tell
-those two situations apart.
-
-One more thing to check rather than assume. The paper attaches its own reference 48 to the
-Kruskal-Wallis result, and entry 48 in its bibliography is Charles Spearman's 1961 paper on
-general intelligence, which the paper uses correctly elsewhere for Spearman correlation. The
-key was reused for two different methods, so the test itself has no correct citation anywhere
-in the paper. Checking a citation against the list it points to is ordinary practice, and this
-is what it is for.
+The paper attaches its own reference 48 to the Kruskal-Wallis result, and entry 48 in its
+bibliography is Charles Spearman's 1961 paper on general intelligence, which the paper uses
+correctly elsewhere for Spearman correlation. The key was reused for two different methods, so the
+test itself has no correct citation anywhere in the paper.
 
 ## The definition with two definitions in it
 
-Here is the sentence the whole core analysis rests on, verbatim from `paper.txt:616-618`:
+The sentence the core analysis rests on, verbatim from `paper.txt:616-618`:
 
 > "Following the 80/20 rule commonly used in prior work [13], we classified the top 20% of a
 > project's contributors who were responsible for 80% of its total commits as core
 > contributors."
 
-The `[13]` inside that quotation is the paper's own reference number, not one of this notebook's.
-It points to Ferreira, Silva and Valente [6].
+The `[13]` inside that quotation is the paper's own reference number, not one of this notebook's;
+it points to Ferreira, Silva and Valente [6].
 
-Read it as an instruction and it names two rules. Rank contributors by commit count, then
-either take the top fifth of the people, or keep adding people until their commits reach 80
-percent of the project's total. These coincide only when the contribution curve passes exactly
-through the point where one fifth of contributors hold four fifths of commits. Nothing makes
-real projects do that.
+Read as an instruction, the sentence names two rules. Rank contributors by commit count, then
+either take the top fifth of the people, or keep adding people until their commits reach 80 percent
+of the project's total. These coincide only when the contribution curve passes through the point
+where one fifth of contributors hold four fifths of commits, and nothing constrains real projects
+to that shape.
 
-The research pack for this notebook read Ferreira et al. 2020 [6], the work the paper cites in
-that sentence for the 80/20 rule, and reports that its own operational definition is purely
-cumulative commit share
-with no top-20-percent clause anywhere: rank by commits, select the set producing 80 percent of
-the total, then discard anyone individually below 5 percent [6]. The headcount half of the
-paper's sentence has no support in the source it cites.
-
-Implement both and let the data settle it.
+The research pack for this notebook read Ferreira et al. 2020 [6], the work cited in that sentence
+for the 80/20 rule, and reports an operational definition of purely cumulative commit share with no
+top-20-percent clause: rank by commits, select the set producing 80 percent of the total, then
+discard anyone individually below 5 percent [6]. The headcount half of the paper's sentence has no
+support in the source it cites.
 
 #%% code
 def core_by_headcount(counts, fraction=0.20):
@@ -384,18 +347,18 @@ for project in ["square_okhttp", "Bahmni_bahmni-core"]:
           f"(covers {share.iloc[n_head - 1]:.1%})")
 
 #%% md
-The two rules disagree, and they disagree in both directions.
+The two rules disagree, and in both directions.
 
-`square_okhttp` is steep. Three contributors cover 70.9 percent of its 5,007 commits and the
-fourth would carry the total to 85.1, past the line, so the prefix rule stops at three. The
-headcount rule takes 51 people, who between them cover 95.6 percent. Here "top 20 percent" is
-seventeen times more generous than "80 percent of commits".
+`square_okhttp` is steep. Three contributors cover 70.9 percent of its 5,007 commits and the fourth
+would carry the total to 85.1, past the line, so the prefix rule stops at three. The headcount rule
+takes 51 people, who between them cover 95.6 percent. Here the top 20 percent rule is seventeen
+times more generous than the 80 percent of commits rule.
 
-`Bahmni_bahmni-core` is flat. The prefix rule needs 30 people to reach 79.7 percent; the
-headcount rule stops at 23, who cover only 70.5 percent. Here it is stricter.
+`Bahmni_bahmni-core` is flat. The prefix rule needs 30 people to reach 79.7 percent; the headcount
+rule stops at 23, who cover only 70.5 percent. Here it is the stricter of the two.
 
-There is no consistent direction to correct for, because the direction depends on the shape of
-each project's curve. Run both across all 21 projects.
+No consistent direction is available to correct for, because the direction depends on the shape of
+each project's curve.
 
 #%% code
 from scripts.core_contributors import compare_rules
@@ -406,17 +369,17 @@ print(f"\nthe two rules pick different numbers of core contributors in "
       f"{(comparison.difference != 0).sum()} of {len(comparison)} projects")
 
 #%% md
-Twenty one of twenty one. The two halves of a single sentence never once name the same number of
-people. The `difference` column is the prefix count minus the headcount count, and it runs from
--48 on `square_okhttp`, where the headcount rule names 48 people the prefix rule does not, to +7
-on `Bahmni_bahmni-core`, where the prefix rule names 7 the headcount rule does not. Eighteen of
-the 21 rows are negative, so the prefix rule is usually the stricter of the two, and the three
-exceptions are the projects flat enough for it to reach past a fifth of the headcount.
+The two rules disagree in all 21 projects, so the two halves of a single sentence never once name
+the same number of people. The `difference` column is the prefix count minus the headcount count,
+and it runs from -48 on `square_okhttp`, where the headcount rule names 48 people the prefix rule
+does not, to +7 on `Bahmni_bahmni-core`, where the prefix rule names 7 the headcount rule does not.
+Eighteen of the 21 rows are negative, so the prefix rule is usually the stricter of the two, and
+the three exceptions are the projects flat enough for it to reach past a fifth of the headcount.
 
 ### Exercise 2
 
-`spinningup` is the smallest project in the `RQ2` file, 99 commits from 28 contributors.
-Compute its core set under both rules and assert both sizes.
+`spinningup` is the smallest project in the `RQ2` file, 99 commits from 28 contributors. Compute
+its core set under both rules and assert both sizes.
 
 #%% code
 spin = rq2.loc[rq2.project == "spinningup", "contributor"].value_counts()
@@ -442,23 +405,19 @@ n_prefix = len(core_by_prefix(spin))
 n_head = len(core_by_headcount(spin))
 ```
 
-Nine people out of 28 is 32 percent of the headcount, not 20, so on this project the prefix rule
-is the more generous of the two. That is the minority case. Across the 21 projects in the churn
-file the prefix rule needs a median of 10.0 percent of the headcount and clears 20 percent in
-only 3 of them, which is why 18 of the 21 rows of the comparison table above have a negative
-difference. The direction is a property of each project's curve, and nothing in the paper's
-sentence tells you which way any given project will fall.
+Nine people out of 28 is 32 percent of the headcount rather than 20, so on this project the prefix
+rule is the more generous of the two, which is the minority case. Across the 21 projects in the
+churn file the prefix rule needs a median of 10.0 percent of the headcount and clears 20 percent in
+only 3 of them, which is why 18 of the 21 rows of the comparison table carry a negative difference.
 
 </details>
 
 ## Where the boundary goes
 
-The prefix rule leaves one question open that neither the paper nor Ferreira et al. answer in
-prose: the contributor whose commits carry the running total across the 80 percent line, is
-that person in or out?
-
-Both answers are defensible and they differ by exactly one person per project. The study's
-code answers it, in three lines from the notebook that produced the shipped flag:
+Neither the paper nor Ferreira et al. answer one question in prose: whether the contributor whose
+commits carry the running total across the 80 percent line is in or out. The two answers differ by
+exactly one person per project, and the study's code answers it, in three lines from the notebook
+that produced the shipped flag:
 
 ```python
 sub["cumsum"] = sub["commit_count"].cumsum()
@@ -466,18 +425,14 @@ threshold = 0.8 * total_commits
 sub["is_core"] = sub["cumsum"] <= threshold
 ```
 
-The cumulative sum is computed after adding each contributor and compared against the
-threshold, so the person who crosses the line is excluded and the core set covers slightly
-less than 80 percent. Write the test the other way round, before adding, and the crosser is
-included and the set covers slightly more.
+The cumulative sum is computed after adding each contributor and compared against the threshold, so
+the crossing contributor is excluded and the core set covers slightly less than 80 percent. Written
+the other way round, before adding, the crosser is included and the set covers slightly more.
 
 The churn file ships the study's own `is_core` column, so both readings can be scored against it
-directly.
-
-Predict two numbers before running the two cells below. The comparison is over 44,286 commits,
-and each reading will agree with the shipped column on some percentage of them. Write down what
-you expect the better of the two to reach, and how far behind the other one lands. A one
-character change to a comparison operator is the entire difference between them.
+directly. State two expected figures before running the two cells below: the percentage of the
+44,286 commits on which the better reading agrees with the shipped column, and how far behind the
+other one lands.
 
 #%% code
 def flag_core(commits, include_crosser):
@@ -489,8 +444,8 @@ def flag_core(commits, include_crosser):
     return out
 
 #%% md
-Now the prediction settles. The same function twice, with the boundary read each of the two
-ways, scored against the column the study shipped.
+The same function is applied twice, with the boundary read each of the two ways, and scored against
+the column the study shipped.
 
 #%% code
 for label, include in [("exclude the crosser (cumsum <= t)", False),
@@ -500,11 +455,11 @@ for label, include in [("exclude the crosser (cumsum <= t)", False),
           f"{100 * (recomputed == churn.is_core).mean():.2f}% of commits")
 
 #%% md
-99.87 percent against 93.57 percent. One comparison operator, six percentage points, 2,846
-commits reclassified.
+The two readings agree with the shipped column on 99.87 and 93.57 percent of commits, a difference
+of six percentage points and 2,846 reclassified commits produced by one comparison operator.
 
-The reading that excludes the crosser is the study's, and it is close enough to exact that the
-0.13 percent left over is worth chasing rather than shrugging at. Find out where it lives.
+The reading that excludes the crosser is the study's, and the remaining 0.13 percent is worth
+locating rather than dismissing.
 
 #%% code
 recomputed = flag_core(churn, include_crosser=False)
@@ -518,38 +473,33 @@ print(f"commit counts either side of that project's cut: "
       f"{[int(v) for v in boundary.values[28:33]]}")
 
 #%% md
-Nineteen of 21 projects reproduce exactly, and the two that do not disagree on 56 commits
-between them.
+Nineteen of 21 projects reproduce exactly, and the two that do not disagree on 56 commits between
+them.
 
 The cause is a tie. `Bahmni_bahmni-core` has three contributors on 23 commits each sitting across
-the boundary, and the cut has room for exactly one of them, so the rule does not determine which.
-The answer falls to whatever order the sort happened to produce, and `value_counts()` gives no
-ordering guarantee among equal counts. `jenkinsci_bitbucket-branch-source-plugin` has the same
-problem with three contributors on 5 commits each, and again only one fits.
+the boundary, and the cut has room for exactly one of them, so the rule does not determine which;
+the outcome falls to whatever order the sort produced, and `value_counts()` gives no ordering
+guarantee among equal counts. `jenkinsci_bitbucket-branch-source-plugin` has the same problem with
+three contributors on 5 commits each.
 
-This is not a difference between the two boundary readings. It is a place where the definition
-itself runs out: whichever tied contributor the sort happens to put first is core, and the other
-two are not, on identical evidence.
+This is not a difference between the two boundary readings but a point where the definition itself
+runs out: whichever tied contributor the sort places first is core, and the other two are not, on
+identical evidence.
 
-`scripts/core_contributors.py` in this repository agrees with all of that, and it is worth
-checking rather than assuming. Its `core_by_commit_share` takes `include_crosser=False` as its
-default, its `flag()` calls it without overriding that, and its docstring quotes the same two
-agreement figures the cell above computed. So the script, the notebook and the shipped column
-are three descriptions of one rule. The one-click section near the end of this notebook prints
-all three totals beside each other, together with what the other boundary reading would have
-produced, so the size of the choice is on the page rather than in a sentence.
+`scripts/core_contributors.py` in this repository agrees. Its `core_by_commit_share` takes
+`include_crosser=False` as its default, its `flag()` calls it without overriding that, and its
+docstring quotes the same two agreement figures the cell above computed. The script, the notebook
+and the shipped column are three descriptions of one rule.
 
 ## The Lorenz curve
 
-The Lorenz curve is the picture that makes both rules visible at once [7]. In its usual form it
-plots the cumulative percentage of a total received against the cumulative number of recipients,
-starting with the poorest [8], which gives the familiar curve sagging below the diagonal. The
-panels below reverse the ordering, ranking contributors from most to least productive, because
-that is the order both core-contributor rules read. The curve therefore bulges above the
-diagonal instead of below it, and the concentration is the same quantity seen from the other
-end. The 80-percent-of-commits
-rule is then a horizontal line at y = 0.80, and the top-20-percent rule is a vertical line at
-x = 0.20. They meet the curve at the same point only if the curve passes through (0.20, 0.80).
+The Lorenz curve makes both rules visible at once [7]. In its usual form it plots the cumulative
+percentage of a total received against the cumulative number of recipients, starting with the
+poorest [8]. The panels below rank contributors from most to least productive instead, because that
+is the order both core-contributor rules read, so the curve bulges above the diagonal rather than
+sagging below it and shows the same concentration from the other end. The 80-percent-of-commits
+rule is then a horizontal line at y = 0.80, and the top-20-percent rule a vertical line at
+x = 0.20; they meet the curve at the same point only if it passes through (0.20, 0.80).
 
 #%% code
 fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.6), sharey=True)
@@ -578,25 +528,23 @@ fig.tight_layout()
 _ = savefig(fig, "../figures/09-lorenz-core-cut.png")
 
 #%% md
-Five things are drawn on each panel and the legend names all five, which matters here because
-three of the lines are vertical and two of them would otherwise be indistinguishable.
+The legend names all five elements drawn on each panel, which matters because three of the lines
+are vertical.
 
-The dotted diagonal is the curve a project would have if every contributor made the same number
-of commits. The distance between it and the real curve is the concentration the 80 percent rule
-is trying to cut. The dashed grey horizontal is the 80 percent of commits the prefix rule aims
-at. The green vertical is where that rule actually stops and the indigo vertical is where the
-headcount rule stops.
+The dotted diagonal is the curve a project would have if every contributor made the same number of
+commits, and its distance from the real curve is the concentration the 80 percent rule cuts. The
+dashed grey horizontal is the 80 percent of commits the prefix rule aims at. The green vertical is
+where that rule stops and the indigo vertical is where the headcount rule stops.
 
-On `square_okhttp` the green line sits at x = 0.012, three people out of 252, so close to the
-axis that the count is annotated beside it rather than left to the eye. The indigo line sits at
-0.20. On `Bahmni_bahmni-core` the order is reversed and the green line is to the right. Two
-panels, one sentence from the paper, opposite answers, which is what "the two halves of that
-sentence are not interchangeable" looks like when it is drawn.
+On `square_okhttp` the green line sits at x = 0.012, three people out of 252, close enough to the
+axis that the count is annotated beside it; the indigo line sits at 0.20. On `Bahmni_bahmni-core`
+the order is reversed and the green line lies to the right. The two panels give opposite answers
+to the same sentence from the paper.
 
 ### Exercise 3
 
-Assert the agreement between the recomputed flag and the shipped column, and record the
-residual rather than rounding it away.
+Assert the agreement between the recomputed flag and the shipped column, and record the residual
+rather than rounding it away.
 
 #%% code
 agreement = 100 * (recomputed == churn.is_core).mean()
@@ -617,16 +565,16 @@ close_to(
 agreement = 100 * (flag_core(churn, include_crosser=False) == churn.is_core).mean()
 ```
 
-The 0.13 percent that remains is the tie problem, not a coding error, and it is the right
-thing to report. A replication that lands on 99.87 percent and says so is more useful than one
+The 0.13 percent that remains is the tie problem rather than a coding error, and it is the right
+quantity to report. A replication that lands on 99.87 percent and says so is more useful than one
 that reaches 100 percent by adding a tie-break the original never had.
 
 </details>
 
 ## The one-click version
 
-`scripts/core_contributors.py` runs both rules over a commit table and reports how far apart
-they land. Expect its flag column to agree with the shipped one to the commit, and expect the
+`scripts/core_contributors.py` runs both rules over a commit table and reports how far apart they
+land. Expect its flag column to agree with the shipped one to the commit, and expect the
 crosser-included column to be the odd one out by a few thousand rows.
 
 #%% code
@@ -646,11 +594,10 @@ print(f"shipped {int(churn.is_core.sum()):,} | study rule {int(recomputed.sum())
 #%% md
 Three of those four totals are identical and the fourth is not. The shipped column, the rule
 recomputed in this notebook and the script's own `flag()` all land on 33,405 commits; the
-crosser-included reading lands on 36,251. That is 2,846 extra rows, 6.4 percent of the file,
-which is the same disagreement the 99.87 against 93.57 comparison measured from the other end.
-The two figures are not the same arithmetic and should not be quoted as though they were: 6.30
-is the drop in agreement with the shipped column, 6.4 is the share of the file the wider rule
-adds. Either way, one comparison operator moves it.
+crosser-included reading lands on 36,251. That is 2,846 extra rows, 6.4 percent of the file, the
+same disagreement the 99.87 against 93.57 comparison measures from the other end. The two figures
+are not the same arithmetic: 6.30 is the drop in agreement with the shipped column, and 6.4 is the
+share of the file the wider rule adds.
 
 From a terminal:
 
@@ -660,7 +607,7 @@ python scripts/core_contributors.py --rule top20
 python scripts/core_contributors.py --threshold 0.7
 ```
 
-`--threshold 0.7` is there because 0.80 is a convention, not a measurement. Nothing in any
+`--threshold 0.7` is available because 0.80 is a convention, not a measurement. Nothing in any
 project's data marks 80 percent as the place where core work stops and casual work starts.
 
 ### If you see this
@@ -669,33 +616,31 @@ project's data marks 80 percent as the place where core work stops and casual wo
 KeyError: 'is_core'
 ```
 
-you passed the `RQ2` table to something expecting the churn table's schema. The trap is that
-`contributor` exists in both files, so the column that would have caught the mistake early does
-not, and the failure arrives at whichever line first asks for the core flag. Churn calls it
-`is_core`; `RQ2` calls it `core_contributor`. `RQ2` also stores `Name <email>` where churn
-stores a bare username, so a bot rule tuned on one behaves differently on the other and does not
-raise anything at all while doing it.
+the `RQ2` table was passed to code expecting the churn table's schema. `contributor` exists in both
+files, so the column that would have caught the mistake early does not, and the failure arrives at
+whichever line first asks for the core flag. Churn calls it `is_core`; `RQ2` calls it
+`core_contributor`, and stores `Name <email>` where churn stores a bare username, so a bot rule
+tuned on one behaves differently on the other and raises nothing while doing so.
 
 ## One word, chosen carefully
 
-The paper measures join rates, leave rates, and the ratio between them. The word for that is
-retention. It is not turnover, which is a different construct with a different definition, and
-writing it would claim a measurement the study did not make.
+The paper measures join rates, leave rates, and the ratio between them. The term for that is
+retention, not turnover, which is a different construct with a different definition and would
+claim a measurement the study did not make.
 
-The same discipline applies to everything in this notebook. "Core contributor" is not a property
-of a person that the data reveals. It is the output of a rule, and this notebook has now
-produced three different answers for the same 21 projects, 33,405 core commits under the study's
-boundary, 36,251 under the other one, and a different set again under the headcount clause.
-When you report a core contributor count, report the rule beside it.
+Core contributor is likewise not a property of a person that the data reveals. It is the output of
+a rule, and this notebook has produced three different answers for the same 21 projects: 33,405
+core commits under the study's boundary, 36,251 under the other one, and a different set again
+under the headcount clause. Report the rule beside any core contributor count.
 
 ## Where this goes
 
-Two cleaning steps and one definition, and each of the three moved the headline number on its
-own. The bots were never removed, the duplicate identities were never merged, and the
-definition in the prose is not the definition in the code.
+Two cleaning steps and one definition each moved the headline number on its own. The bots were
+never removed, the duplicate identities were never merged, and the definition in the prose is not
+the definition in the code.
 
 None of that makes the paper's findings wrong. It makes them conditional, and the condition is
-recoverable, which is the difference between a study you can build on and one you cannot.
+recoverable, which is the difference between a study that can be built on and one that cannot.
 
 Notebook 10 takes these flags into the time series the paper builds from them.
 

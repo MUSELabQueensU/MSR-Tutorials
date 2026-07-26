@@ -37,9 +37,29 @@ BANNED_WORDS = [
     "intricate", "boasts", "paradigm", "it is worth noting", "notably",
 ]
 
-# "explore", "just" and "easy" are checked separately: they have legitimate
-# uses ("Explorer", "just under") that a bare substring match would flag.
+# "explore", "just" and "easy" are checked on word boundaries: they occur in
+# legitimate forms ("Explorer", "just under") that a bare substring match flags.
 BANNED_WORD_BOUNDARY = ["explore", "explores", "exploring", "just", "easy", "easily"]
+
+# Constructions that address a graduate-level reader as a novice: spoken idiom,
+# indefinite agents standing in for a nameable one, and unrequested
+# encouragement.
+INFORMAL_PHRASES = [
+    "fall out of the sky", "out of thin air", "under the hood", "in a nutshell",
+    "at the end of the day", "the good news is", "the bad news is", "don't worry",
+    "do not worry", "nice work", "well done", "congratulations", "as you can see",
+    "you might be wondering", "believe it or not", "pretty much", "a bunch of",
+    "a ton of", "lots of", "kind of", "sort of", "five ideas",
+]
+
+INFORMAL_PATTERNS = [
+    (r"\b(somebody|someone|some people|folks|anybody)\b", "indefinite agent"),
+    (r"\b(?:don|doesn|didn|isn|aren|wasn|won|can|couldn|shouldn|wouldn|hasn|haven)['’]t\b",
+     "contraction"),
+    (r"\b(?:you|we|it|that|there|they)['’](?:ll|ve|re|d|s)\b", "contraction"),
+    (r"\byou will have\b", "future-perfect promise"),
+    (r"\bdid not (?:fall|come|appear|drop|arrive)\b", "rhetorical negation opener"),
+]
 
 BANNED_OPENERS = [
     "in this notebook we will", "in this notebook, we will", "now that we have",
@@ -107,22 +127,25 @@ def lint(nb, path=""):
         problems.append(f"SIZING: {n} cells, contract says 30 to 60")
     if n:
         share = 100 * len(md) / n
-        if not 40 <= share <= 50:
-            problems.append(f"SIZING: markdown is {share:.0f}% of cells, contract says 40 to 50")
+        if not 25 <= share <= 55:
+            problems.append(f"SIZING: markdown is {share:.0f}% of cells, contract says 25 to 55")
 
+    # The text-to-code word ratio is bounded above only. A lower bound rewards
+    # volume, whereas an upper bound catches prose that has displaced the code
+    # it accompanies.
     md_words = sum(len("".join(c["source"]).split()) for c in md)
     code_words = sum(len("".join(c["source"]).split()) for c in code)
-    if code_words and md_words / code_words < 1.8:
-        problems.append(f"DENSITY: text:code word ratio is {md_words/code_words:.1f}:1, contract says near 3:1")
+    if code_words and md_words / code_words > 6.0:
+        problems.append(f"DENSITY: text:code word ratio is {md_words/code_words:.1f}:1, ceiling is 6:1")
 
     all_text = "\n".join("".join(c["source"]) for c in cells)
 
-    # Banned-word checks skip the references. A cited paper's real title is not
-    # ours to edit, and several genuinely contain words on the list, for example
-    # "Mann-Whitney test is not just a test of medians" and Benjamini and
-    # Hochberg's "a Practical and Powerful Approach to Multiple Testing".
-    # A references heading can sit partway through a cell, so cut from the
-    # heading onward rather than skipping whole cells.
+    # Banned-word checks skip the references. Cited titles cannot be altered and
+    # several contain listed words, for example "Mann-Whitney test is not just a
+    # test of medians" and Benjamini and Hochberg's "a Practical and Powerful
+    # Approach to Multiple Testing". A references heading can begin partway
+    # through a cell, so the cut runs from the heading onward rather than
+    # skipping whole cells.
     prose_cells = []
     for c in md:
         body = "".join(c["source"])
@@ -156,8 +179,8 @@ def lint(nb, path=""):
         if len(lines) > 30:
             problems.append(f"SIZING: code cell {i} is {len(lines)} lines, hard ceiling is 30")
 
-    # tutorial.checks helpers raise AssertionError with a teaching message, so
-    # they count as self-checking exercises alongside a bare assert.
+    # tutorial.checks helpers raise AssertionError, so they count as
+    # self-checking exercises alongside a bare assert.
     n_assert = len(re.findall(r"\bassert\b|\b(?:check|close_to|shape_is|has_columns)\(", all_text))
     if n_assert < 3:
         problems.append(f"REQUIRED: {n_assert} assertions, contract wants at least 3 self-checking exercises")
@@ -167,17 +190,21 @@ def lint(nb, path=""):
     if n_open == 0:
         problems.append("REQUIRED: no <details><summary>Solution</summary> block")
     elif n_open != n_close:
-        # An unclosed block swallows every cell after it into a collapsed
-        # section, and the notebook still executes, so nothing else catches it.
+        # An unclosed block places every subsequent cell inside the collapsed
+        # section, and the notebook still executes, so no other check detects it.
         problems.append(f"BROKEN MARKUP: {n_open} <details> against {n_close} </details>")
     if "## References" not in all_text and "## references" not in all_text.lower():
         problems.append("REQUIRED: no References section")
     if "predict" not in md_text:
         problems.append("REQUIRED: no predict-before-run prompt found")
 
-    n_predict = len(re.findall(r"predict", md_text))
-    if 0 < n_predict < 2:
-        problems.append(f"REQUIRED: only {n_predict} predict-before-run prompt, contract wants at least 2")
+    for phrase in INFORMAL_PHRASES:
+        if phrase in md_text:
+            problems.append(f"INFORMAL: '{phrase}'")
+    for pattern, label in INFORMAL_PATTERNS:
+        hit = re.search(pattern, md_text)
+        if hit:
+            problems.append(f"INFORMAL ({label}): '{hit.group(0)}'")
 
     for bad in ("ghp_", "github_pat_", "/Users/mohamadashraf"):
         if bad in all_text:

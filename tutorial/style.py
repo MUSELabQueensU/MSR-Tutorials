@@ -1,7 +1,7 @@
 """Shared plotting style for the MSR tutorial series.
 
-Import this at the top of every notebook so all figures look like they came
-from the same paper:
+Import at the top of every notebook so that all figures share one visual
+style:
 
     from tutorial.style import OSS4SG, OSS, apply_style
     apply_style()
@@ -78,7 +78,7 @@ def apply_style():
 
 
 def group_color(name):
-    """Colour for a group label, tolerant of the casing used across the CSVs."""
+    """Colour for a group label, accepting any casing used across the CSVs."""
     return GROUP_COLORS.get(str(name), MUTED)
 
 
@@ -88,19 +88,16 @@ def group_label(name):
 
 
 def label_bars(ax, fmt="{:.0f}", padding=3):
-    """Write the value on top of every bar.
-
-    Small bars are unreadable without this, and the paper's figures label them.
-    """
+    """Write the value on top of every bar, as the paper's figures do."""
     for container in ax.containers:
         ax.bar_label(container, fmt=lambda v: fmt.format(v), padding=padding, fontsize=9)
 
 
 def finish(ax, title=None, xlabel=None, ylabel=None, legend=False):
-    """Apply the titling rules the series uses everywhere.
+    """Apply the titling convention used throughout the series.
 
-    Every figure gets a title and both axis labels. Titles live on the axes,
-    never inside the plot area.
+    Every figure carries a title and both axis labels. Titles are set on the
+    axes, never inside the plot area.
     """
     if title:
         ax.set_title(title, loc="left", pad=12)
@@ -114,7 +111,7 @@ def finish(ax, title=None, xlabel=None, ylabel=None, legend=False):
 
 
 def savefig(fig, path):
-    """Save a figure and report where it went, so the learner can find it."""
+    """Save a figure and print the path it was written to."""
     from pathlib import Path
 
     path = Path(path)

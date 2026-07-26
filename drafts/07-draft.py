@@ -1,17 +1,15 @@
 #%% md
 # 07. From log to table
 
-A parsed log is not a dataset. It is a pile of rows that still contains automated accounts, the
-same person under three names, and a churn column that counts things nobody wrote.
+In `data/sample/RQ2_commits_with_core.csv`, a table shipped by the study's own pipeline, 1,244
+of 19,467 commits come from `dependabot[bot]` or `dependabot-preview[bot]`, and every one of
+those 1,244 rows is flagged `core_contributor=True`. A dependency updater sits inside the
+paper's core contributor population, and no step upstream of that column removed it.
 
-This notebook fixes all three, and it starts with the number that shows why the fixing matters.
-In `data/sample/RQ2_commits_with_core.csv`, a shipped table from the study's own pipeline, 1,244
-of 19,467 commits come from `dependabot[bot]` or `dependabot-preview[bot]`. Every one of those
-1,244 rows is flagged `core_contributor=True`. A dependency updater is sitting inside the
-paper's core contributor population, and no step upstream of that column took it out.
-
-By the end you will have built the filter that would have caught it, measured how often that
-filter is wrong in each direction, and found a bot the series' own script still misses.
+A parsed log is not a dataset. It still holds automated accounts, the same person under three
+names, and a churn column that counts changes no contributor wrote. This notebook builds the
+filter that would have caught dependabot, measures how often that filter errs in each
+direction, and identifies a bot the series' own script still misses.
 
 #%% code
 import subprocess
@@ -34,9 +32,8 @@ print("imports fine")
 ## The table this series works from
 
 `data/sample/commits_with_churn.csv` is the widest commit table shipped here: one row per
-commit, with the insertions and deletions read off `--numstat` and the study's own `is_core`
-flag already computed. It is the file notebooks 09 and 10 build on, so it is worth knowing what
-is in it before trusting it.
+commit, with insertions and deletions read off `--numstat` and the study's own `is_core` flag
+already computed. Notebooks 09 and 10 build on it.
 
 Expect 44,286 rows and 14 columns.
 
@@ -53,25 +50,22 @@ has_columns(
 )
 
 #%% md
-Twenty one projects and 1,635 contributors, which sounds like a corpus you could generalise
-from. It is not, and the reason is in how the twenty one were picked.
+Twenty one projects and 1,635 contributors. The selection procedure rules out generalising from
+that corpus.
 
-We drew this sample to fill all four cells of ecosystem crossed with stability, aiming at six
-projects per cell spread across the 500-to-6,000 commit range. Three of the four cells reached
-six. Conventional OSS crossed with stable holds three, so the design is 24 and the file is 21,
-and the shortfall sits entirely in one corner of the design. Two exclusions were applied on top
-of that and both of them bias what is left.
+This series drew the sample to fill all four cells of ecosystem crossed with stability, six
+projects per cell across the 500-to-6,000 commit range. Three cells reached six; conventional
+OSS crossed with stable holds three. The design is 24, the file is 21, and the shortfall sits in
+one corner. Two further exclusions were applied, and both bias what remains.
 
 The first dropped any project whose share of commits from core contributors sat at or below 0.05
-or at or above 0.99. Those thresholds remove the degenerate cases: a project where nobody
-qualifies as core, and a project where a single person wrote everything. Both are real, and both
-are gone from this file.
+or at or above 0.99, which removes the degenerate cases: a project with no qualifying core, and
+a project written by a single person.
 
 The second dropped `scratchfoundation_scratch-blocks`, which appears in the master commit file
 under both ecosystem labels at once, 1,969 commits marked conventional OSS and 1,968 marked
-OSS4SG. One project, two labels, one commit apart. It is the only project in the master file
-affected, it is recorded in `BUILD_LOG.md` as X27, and rather than pick a label for it we left it
-out.
+OSS4SG. It is the only project in the master file affected, it is recorded in `BUILD_LOG.md` as
+X27, and this series excluded it rather than assign it a label.
 
 The cell below shows what the first exclusion leaves. Expect a minimum of 0.4766 and a maximum
 of 0.7992.
@@ -85,24 +79,22 @@ print(f"\n{(core_share <= 0.05).sum()} projects at or below 0.05, "
       f"{(core_share >= 0.99).sum()} at or above 0.99")
 
 #%% md
-The lowest core share in this file is 0.4766, which is nine and a half times the 0.05 threshold
-that did the excluding. The whole lower half of the range, every project where the core is thin
-or absent, was filtered out before the file was written. So a sentence
-like "projects in this corpus draw three quarters of their commits from core contributors" is
-true of the file and says nothing about open source, because the file was selected on close to
-that quantity. Use this sample to learn the mechanics and to check code against a known answer.
-Do not use it to make a claim about a population.
+The lowest core share in this file is 0.4766, nine and a half times the 0.05 threshold that did
+the excluding. The whole lower half of the range, every project where the core is thin or
+absent, was filtered out before the file was written. A statement such as "projects in this
+corpus draw three quarters of their commits from core contributors" is true of the file and says
+nothing about open source, because the file was selected on close to that quantity. Use this
+sample to learn the mechanics and to check code against a known answer, not to support a claim
+about a population.
 
 ## Predict before you run: how many contributors are bots
 
 An automated account commits like a person and counts like a person. Dependabot opens a pull
-request when a dependency has a new version, and if it is merged the commit lands in the log
-with an author name, an email, and a churn figure, indistinguishable in structure from anything
-a human wrote.
+request when a dependency has a new version, and a merged request lands in the log with an
+author name, an email, and a churn figure, indistinguishable in structure from a human commit.
 
-Write down two numbers before running the next cell. Of the 1,635 contributors in this file,
-how many carry the word "bot" in their name, and how many of those are actually bots? The gap
-between your two guesses is the whole problem.
+State two expected numbers before running the next cell: of the 1,635 contributors in this file,
+how many carry the word "bot" in their name, and how many of those are bots.
 
 #%% code
 naive_hit = churn_df.contributor.str.contains("bot", case=False, na=False)
@@ -112,9 +104,9 @@ print(f"{naive_hit.sum()} of {len(churn_df):,} rows, {len(flagged_names)} distin
 print(churn_df.loc[naive_hit, "contributor"].value_counts().to_string())
 
 #%% md
-Eight names, 563 rows. Now look at what those eight accounts actually wrote, because a name is a
-guess and a commit message is evidence. Read the distinct-message count beside the commit count,
-and then read the messages themselves, because on this list the two do not agree.
+Eight names, 563 rows. The next cell shows what those eight accounts wrote. Read the
+distinct-message count beside the commit count, then read the messages: on this list the two do
+not agree.
 
 #%% code
 for name in flagged_names:
@@ -128,20 +120,19 @@ Two of the eight are automation. All forty of `greenkeeperio-bot`'s messages tak
 opens with `Add renovate.json` and then updates dependency versions. Both are dependency update
 services.
 
-Now read the distinct column for the first of those two. Forty commits, forty distinct messages,
-a ratio of exactly 1.00, which is the same score `greenrobot-team` earns for 87 hand-written
-ones. Every greenkeeper message names a different package, so no two are byte-identical, and a
-rule that counts repeats sees a person. The template is in the prefix and the trailing URL and
-nowhere at all in the count. Keep that in mind: a message-repetition rule appears later in this
-notebook and it is blind to this account.
+The distinct column for the first of those two reads forty commits and forty distinct messages,
+a ratio of exactly 1.00, the same score `greenrobot-team` earns for 87 hand-written ones. Every
+greenkeeper message names a different package, so no two are byte-identical, and a rule that
+counts repeats registers a person. The message-repetition rule introduced later is blind to this
+account.
 
-The other six are not automation. `greenrobot` wrote `initial EventBus commit :)` and 387 other distinct
-messages, which is a person building a library. `greenrobot-team` is that project's shared
-account. `botraunak`, `Acrobot`, `shawnbot` and `slowbot` are individual developers whose
-handles happen to contain three letters in a row.
+The other six are not automation. `greenrobot` wrote `initial EventBus commit :)` and 387 other
+distinct messages. `greenrobot-team` is that project's shared account. `botraunak`, `Acrobot`,
+`shawnbot` and `slowbot` are individual developers whose handles contain the three letters in
+sequence.
 
-That is one error direction. The other is quieter, because it leaves no trace in the name at
-all. Three accounts in this same file commit under templates and never say the word.
+The second error direction leaves no trace in the name. Three accounts in this same file commit
+under templates without using the word.
 
 #%% code
 for name in ["weblate", "deploy-code-org", "puppetlabs-jenkins"]:
@@ -155,7 +146,7 @@ for name in ["weblate", "deploy-code-org", "puppetlabs-jenkins"]:
 the 62 commits, read `Added translation using Weblate (<language>)`. The other 21 are 20
 identical merge messages and one translation progress note. `deploy-code-org` opens 224 of its
 227 messages with `Automatically built.`; the remaining three are two merges and one line
-reading `content changes (-trevor)`. `puppetlabs-jenkins` alternates exactly two templates,
+reading `content changes (-trevor)`. `puppetlabs-jenkins` alternates two templates,
 `(GEM) update beaker version to X` a hundred times and
 `(HISTORY) update beaker history for gem release X` sixty seven times, which accounts for all
 167 of its commits. None of the three contains the substring the filter looks for.
@@ -163,11 +154,8 @@ reading `content changes (-trevor)`. `puppetlabs-jenkins` alternates exactly two
 ### Exercise 1
 
 Eleven names, hand-labelled from the messages above: five automated, six human. A filter that
-returns a yes or no on each one can be scored the way any classifier is.
-
-Precision is the share of the names you flagged that were really bots, and it punishes flagging
-a person. Recall is the share of the real bots that you flagged, and it punishes missing one.
-The two move against each other, and a filter is only describable by both.
+returns a yes or no on each one can be scored as any classifier is: precision penalises flagging
+a person, recall penalises missing a bot, and a filter is described only by both.
 
 Compute both for the plain substring rule. Expect a precision of 0.25 and a recall of 0.40.
 
@@ -214,8 +202,8 @@ Neither half of that is close to usable.
 
 </details>
 
-Scores on eleven names are abstract. The same two errors measured in commit rows are not,
-because rows are what a table in the paper is eventually counting.
+Measure the same two errors in commit rows, which is what a table in the paper eventually
+counts.
 
 #%% code
 sizes = churn_df.contributor.value_counts()
@@ -233,14 +221,14 @@ print(f"bot commits it correctly removed:    {correctly_removed}")
 commits correctly removed. The filter did more damage than work.
 
 The deletions are the worse half. `greenrobot` wrote 395 of the 537 commits in
-`greenrobot_EventBus` that this file records, and removing them does not shave a percentage
-point off a total, it deletes the project's main author. Any core contributor calculation
-downstream would then hand his rank to somebody else.
+`greenrobot_EventBus` that this file records. Removing them does not shave a percentage point
+off a total; it deletes the project's main author, and any downstream core contributor
+calculation hands his rank to another developer.
 
 ## What the series' own filter does
 
 `scripts/extract_commits.py` carries a five-pattern list and an explicit `KNOWN_HUMANS` set
-holding five names, `greenrobot`, `shawnbot`, `acrobot`, `slowbot` and `robot`. Run it over the
+holding five names: `greenrobot`, `shawnbot`, `acrobot`, `slowbot` and `robot`. Run it over the
 same eleven names and expect precision to move to 1.00 while recall stays at 0.40.
 
 #%% code
@@ -256,14 +244,14 @@ print(f"precision {shipped_precision:.2f}, recall {shipped_recall:.2f}")
 print("still missed:", [n for n in labelled if labelled[n] and not pattern[n]])
 
 #%% md
-Read that 1.00 as narrowly as it deserves. The false positives are gone because somebody sat
-down and wrote five human names into a set by hand, and four of those five are on the eleven-name
-list being scored. The rule was fitted to this test. That is not a general rule, it is a patch,
-and it will not travel to the next corpus.
+Read that 1.00 as narrowly as it deserves. The false positives are gone because the series'
+authors wrote five human names into a set by hand, and four of those five are on the eleven-name
+list being scored. The rule was fitted to this test: a patch rather than a general rule, and it
+will not travel to the next corpus.
 
-Recall did not move at all. `weblate`, `deploy-code-org` and `puppetlabs-jenkins` are still in
-the table, because no rule keyed on the name can find an account whose name says nothing. The
-signal that would find them is in the messages, which is the observation BIMAN is built on: it
+Recall did not move. `weblate`, `deploy-code-org` and `puppetlabs-jenkins` are still in the
+table, because no rule keyed on the name can find an account whose name carries no signal. The
+signal is in the messages, which is the observation BIMAN is built on: it
 detects bots from author name, commit message, files modified and project together, reaching an
 AUC-ROC of 0.9 on a dataset of 461 bots and 13,762,430 commits [4]. BoDeGiC narrows to messages
 alone and reports a precision of 0.80 on 6,922 git contributors [5], up from 0.77 for the
@@ -282,32 +270,29 @@ print(repetitive.sort_values("commits", ascending=False).round(3).to_string())
 
 #%% md
 `translatewiki` pushed 689 commits under exactly one message,
-`Localisation updates from https://translatewiki.net.`, which is about as clear a signal as
-this data contains. `weblate` appears too, so the second rule caught one of the three the first
-rule missed.
+`Localisation updates from https://translatewiki.net.` `weblate` appears as well, so the second
+rule caught one of the three the first rule missed.
 
 It also caught `siebrand`, `Nikerabbit` and `PerfectCarl`. The first two push localisation
 updates under the same generated message as the bot does, because that is what the translation
 workflow writes on their behalf.
 
-The two are not equally defensible as false positives, and the difference is worth stating
-rather than glossing. `siebrand` has 95 commits under 10 distinct messages, and the messages
-that are not the generated one are ordinary prose: `Use HTTPS for Wikipedia and capitalise page
-names`, `Update links to documentation`, `Remove superfluous spaces`. `Nikerabbit` has 64
-commits under 2 distinct messages, of which 63 are the generated localisation line and the
-sixty fourth is a revert of it. Nothing in this file distinguishes that account from a bot on
-message evidence alone. Calling it a false positive is a claim made from outside the data.
+The two are not equally defensible as false positives. `siebrand` has 95 commits under 10
+distinct messages, and the messages that are not the generated one are ordinary prose:
+`Use HTTPS for Wikipedia and capitalise page names`, `Update links to documentation`,
+`Remove superfluous spaces`. `Nikerabbit` has 64 commits under 2 distinct messages, of which 63
+are the generated localisation line and the sixty fourth is a revert of it. Nothing in this file
+distinguishes that account from a bot on message evidence alone, so calling it a false positive
+is a claim made from outside the data.
 
-So the message signal has its own false positives, in its own direction, for its own reason.
-Every heuristic here does. The choice is never between an error and no error; it is between
-error shapes, and the shape you pick has to be stated in the paper rather than discovered by a
-reader.
+Every heuristic here has false positives in its own direction. The choice is between error
+shapes rather than between error and no error, and the shape selected belongs in the paper.
 
 ## The finding that started this notebook
 
-Now the other shipped table. `RQ2_commits_with_core.csv` covers four projects and carries the
-study's `core_contributor` flag. Expect 1,244 rows matching `[bot]`, 6.39 percent of the file,
-and expect the `core_contributor` column to be `True` on all of them.
+`RQ2_commits_with_core.csv` covers four projects and carries the study's `core_contributor`
+flag. Expect 1,244 rows matching `[bot]`, 6.39 percent of the file, and expect the
+`core_contributor` column to be `True` on all of them.
 
 #%% code
 rq2 = pd.read_csv("../data/sample/RQ2_commits_with_core.csv")
@@ -321,23 +306,23 @@ print("projects:", sorted(rq2.loc[is_bot_account, "project"].unique()))
 #%% md
 All 1,244, all `True`, across `OpenRefine` and `free-programming-books`.
 
-That is what a commit-share definition of core does when nothing filters bots first. The study
+That is what a commit-share definition of core does when no step filters bots first. The study
 labels the top 20 percent of contributors, and those responsible for 80 percent of commits, as
-core [1]. Automated volume is exactly the kind of thing that clears such a bar, so the bot does
-not merely survive the definition, it is promoted by it.
+core [1]. Automated volume clears such a bar, so the definition promotes the bot rather than
+merely tolerating it.
 
 The word "bot" appears once in the paper's entire text, at `paper.txt:972`, in a Discussion
-sentence about excluding known personal email providers and bot accounts when computing a
-corporate participation statistic. The five filtering criteria the paper states for its dataset
-are contributor count, commit count, closed pull requests, inactivity and lifespan, and none of
-them mentions automated accounts [1]. So the paper reports a number that a bot contributed to,
-without a stated step that would have removed it. That is a gap worth naming precisely: not a
-wrong result, a missing description.
+sentence on excluding known personal email providers and bot accounts when computing a corporate
+participation statistic. The five filtering criteria the paper states for its dataset are
+contributor count, commit count, closed pull requests, inactivity and lifespan, and none
+mentions automated accounts [1]. The paper therefore reports a number a bot contributed to,
+without a stated step that would have removed it: a missing description rather than a wrong
+result.
 
-Also worth noticing before moving on: a `users.noreply.github.com` address proves nothing.
-GitHub documents that address, in the form `ID+USERNAME@users.noreply.github.com` for accounts
-created after 18 July 2017, as what any user gets on turning on private email [7], so
-`dependabot[bot]` and a human contributor in this same file carry the identical address shape.
+A `users.noreply.github.com` address proves nothing on its own. GitHub documents that address,
+in the form `ID+USERNAME@users.noreply.github.com` for accounts created after 18 July 2017, as
+what any user receives on enabling private email [7], so `dependabot[bot]` and a human
+contributor in this same file carry the identical address shape.
 
 ## The same person, three times
 
@@ -345,8 +330,8 @@ Bots are one way a contributor count goes wrong. Duplicate identities are the ot
 push the count in the opposite direction.
 
 `data/sample/little-window-git-log.txt` is the committed transcript of the `chaynHQ/little-window`
-history that notebook 06 parsed, so this section runs with or without a clone on disk. Pull the
-author name and email off every record and keep the distinct pairs. Expect 14 pairs.
+history that notebook 06 parsed, so this section runs without a clone on disk. Extract the
+author name and email from every record and keep the distinct pairs. Expect 14 pairs.
 
 #%% code
 from scripts.extract_commits import RECORD_SEP, FIELD_SEP, FIELDS, normalise_identity
@@ -362,17 +347,17 @@ print(f"\n{len(pairs)} pairs, {len({n for n, _ in pairs})} names, "
       f"{len({e.lower() for _, e in pairs})} emails")
 
 #%% md
-Fourteen pairs, thirteen names, twelve emails. Three different shapes of duplicate are visible
-in that list once you know to look.
+Fourteen pairs, thirteen names, twelve emails. The list contains three different shapes of
+duplicate.
 
 `Sophie Hebdidge` and `sophieheb` share `sophie.hebdidge@gmail.com`. `Matt` and `matthewdking`
 share `mattdking1@gmail.com`. Those two are reachable: the email is identical, so a rule that
 groups on email finds them.
 
 `Natalie` appears twice with two different emails, one a GitHub noreply address and one a
-Gmail address. No rule keyed on email can touch that pair.
+Gmail address. No rule keyed on email reaches that pair.
 
-Group on the lowercased email and see how far it gets. Expect 12 groups.
+Group on the lowercased email. Expect 12 groups.
 
 #%% code
 by_email = defaultdict(list)
@@ -387,12 +372,11 @@ for email, names in by_email.items():
 #%% md
 Twelve, and the two it merged are the two it could see. This is the paper's first method,
 merging contributors who share an identical email, and on this repository it is also where the
-paper's full pipeline lands: its second step will only merge on a display name that has at
-least two whitespace-separated tokens and whose tokens all appear in the email local part.
-`Natalie` is one token, so it is never eligible, and she stays two contributors.
+paper's full pipeline lands: its second step merges only on a display name that has at least
+two whitespace-separated tokens and whose tokens all appear in the email local part. `Natalie`
+is one token, never eligible, and remains two contributors.
 
-Merging changes who the biggest contributor is, which is the reason to care. Count the commits
-behind each pair.
+Merging changes the identity of the largest contributor. Count the commits behind each pair.
 
 #%% code
 per_pair = {}
@@ -405,18 +389,18 @@ sophie = [n for (_, email), n in per_pair.items() if email == "sophie.hebdidge@g
 print(f"\nSophie's two accounts: {sophie[0]} + {sophie[1]} = {sum(sophie)}")
 
 #%% md
-`Sophie Hebdidge` sits third on the raw list with 59 commits, behind `Jamie Coe` at 82. Merge
-her two accounts and she has 94, which puts her first. One normalisation rule reorders the top
-of the contributor ranking in a repository with fourteen author rows, and a core contributor
+`Sophie Hebdidge` sits third on the raw list with 59 commits, behind `Jamie Coe` at 82. Merging
+her two accounts gives 94, which places her first. One normalisation rule reorders the top of
+the contributor ranking in a repository with fourteen author rows, and a core contributor
 definition that takes the top 20 percent by commits reads that ranking directly.
 
 `Becky <rb50@users.noreply.github.com>` and `rb50 <rebecca-holmes@live.co.uk>` are a third
-shape again: the display name of one is the email local part of the other. That is suggestive
-and it is not proof, and no email rule reaches it either.
+shape: the display name of one is the email local part of the other. That is suggestive rather
+than conclusive, and no email rule reaches it.
 
 ### Exercise 2
 
-Put the number of distinct people the email rule produces into `merged_count`. Fourteen raw
+Assign the number of distinct people the email rule produces to `merged_count`. Fourteen raw
 pairs go in.
 
 #%% code
@@ -457,8 +441,8 @@ and that this group contributed about half of all commits [2].
 The study's own code is thinner than that method. `merge_identities.py:21-31` normalises an
 email by `strip()` and `lower()`, returning it unchanged if it contains an `@` and empty
 otherwise, and normalises a name by `strip()` and `lower()`. There is no Gmail dot removal and
-no `+tag` stripping. `scripts/extract_commits.py` in this series does both, so the two rules
-disagree, and the cell below shows exactly where.
+no `+tag` stripping. `scripts/extract_commits.py` in this series performs both, so the two rules
+disagree. The cell below shows where.
 
 #%% code
 def study_rule(name, email):
@@ -472,20 +456,18 @@ for name, email in [("Lucy King", "Lucy.M.King92@Gmail.com "),
 
 #%% md
 Gmail delivers both of those addresses to one inbox. The series rule produces one key for the
-pair and would merge them; the study rule produces two keys and would not.
+pair and merges them; the study rule produces two keys and does not.
 
 Which is correct depends on a fact about Gmail rather than about software engineering, and the
 same rule applied to a non-Gmail domain would be wrong, because dots in a local part are
-significant almost everywhere else. That is why `normalise_identity` gates the dot removal on
-the domain, running it only for `gmail.com` and `googlemail.com`.
+significant almost everywhere else. `normalise_identity` therefore gates the dot removal on the
+domain, running it only for `gmail.com` and `googlemail.com`.
 
-The `+tag` strip beside it is not gated. Read the function and you find `local.split("+")[0]`
-running on every address, whatever the domain, and only `local.replace(".", "")` sitting inside
-the Gmail test. So the rule is careful about one of its two assumptions and unconditional about
-the other. Whether that is defensible depends on how many mail providers treat `+` as an
-ordinary character in a local part, which is a question this notebook does not answer and the
-function does not ask. Where it is wrong, two people become one, silently, and nothing in the
-output says so.
+The `+tag` strip beside it is not gated: the function applies `local.split("+")[0]` to every
+address, whatever the domain, and confines `local.replace(".", "")` to the Gmail test. Whether
+that is defensible depends on how many mail providers treat `+` as an ordinary character in a
+local part, a question this notebook does not answer and the function does not ask. Where it is
+wrong, two people become one and nothing in the output records it.
 
 ## What p = 0.94 does and does not say
 
@@ -493,27 +475,23 @@ The paper evaluated three identity resolution methods: email matching, the usern
 normalisation following Zhu and Wei [2], and a machine learning approach following Amreen et
 al., whose ALFAA matches identities by time zone frequency, the set of files modified, and an
 embedding of the commit messages [3]. A Kruskal-Wallis test across the three returned p = 0.94,
-and duplicate instances fell by 9 to 11 percent. Both figures come from one paragraph,
-`paper.txt:296-317` [1]. The 9-to-11 figure is the benchmark the numbers at the end of this
-section are read against, so it is worth knowing where it was checked: this notebook's own
-research pack quotes the paragraph but does not carry the percentage forward as a fact, and
-notebook 09's pack does, as its fact 9. The paper adopted the normalisation approach.
+and duplicate instances fell by 9 to 11 percent, both figures from one paragraph,
+`paper.txt:296-317` [1]. The provenance of the 9-to-11 figure differs across the series: this
+notebook's own research pack quotes the paragraph but does not carry the percentage forward as a
+fact, and notebook 09's pack does, as its fact 9. The paper adopted the normalisation approach.
 
-Sit with the p-value for a moment, because it invites a backwards reading. p = 0.94 means the
-test found no evidence that the three methods differ. It does not mean the three are
-equivalent. A test can fail to detect a difference because there is none, or because the sample
-was too small, or because the outcome measured was insensitive to the thing that differs, and
-p = 0.94 cannot tell you which of those happened. Reporting it as "the methods are the same"
-converts an absence of evidence into a positive finding, and that is a different claim with a
-different burden of proof.
+p = 0.94 means the test found no evidence that the three methods differ. It does not mean the
+three are equivalent. A test can fail to detect a difference because there is none, because the
+sample was too small, or because the outcome measured was insensitive to the thing that differs,
+and p = 0.94 does not distinguish those cases. Reporting it as "the methods are the same"
+converts an absence of evidence into a positive finding.
 
 The paper's own stated reason for its choice is not accuracy. It is that the normalisation
 approach handles institutional and personal email domains alike and behaves deterministically
-and interpretably [1]. Those are good reasons, they are checkable, and they do not depend on
-the p-value at all.
+and interpretably [1]. Those reasons are checkable and do not depend on the p-value.
 
-Measure the reduction yourself on the four-project table and put it next to the published 9 to
-11 percent.
+Measure the reduction on the four-project table and place it beside the published 9 to 11
+percent.
 
 #%% code
 split = rq2.author.dropna().str.extract(r"^(.*?)\s*<(.*)>\s*$")
@@ -531,15 +509,15 @@ print(f"email matching alone     {email_keys:,}   {(1 - email_keys / raw_pairs) 
 Do not reconcile those. They measure different things on different data. The published figure
 comes from the study's full corpus running its three-step union-find, which alternates email
 grouping with a name-token rule and repeats until nothing more merges; this cell runs one pass
-of one rule over four projects. The comparison is worth printing anyway, because it puts a
-floor under intuition: single-pass email matching on a few thousand contributors recovers a
-third of what the full method reports, and the rest of the gap lives in the iteration.
+of one rule over four projects. The comparison still puts a floor under intuition: single-pass
+email matching on a few thousand contributors recovers a third of what the full method reports,
+and the remainder of the gap lies in the iteration.
 
 ## Churn, and what it counts
 
 Churn is insertions plus deletions. The paper defines it as the sum of the two and builds its
-Core Development Ratio from it, core churn over core plus casual churn [1]. The idea is older
-than the paper: Hall and Munson defined code churn as the amount of change in a metric,
+Core Development Ratio from it, core churn over core plus casual churn [1]. The definition
+predates the paper: Hall and Munson defined code churn as the amount of change in a metric,
 typically lines added, modified or deleted, between revisions of a system [10].
 
 Check the arithmetic on the shipped column before relying on it.
@@ -553,20 +531,20 @@ print("rows with a missing churn value:", int(churn_df.churn.isna().sum()))
 print(f"total churn across the sample: {churn_df.churn.sum():,.0f} lines")
 
 #%% md
-## Predict before you run: what do merges cost
+## Predict before you run: the cost of merges
 
 Notebook 06 showed that a merge commit reports no `--numstat` output at all [8], so every merge
 in that repository carried a churn of exactly zero. This file keeps its merges.
 
-Predict two things before the next cell runs. What percentage of these 44,286 rows are merge
-commits, and what percentage of the file's total churn sits inside those rows? Write both
-numbers down, to one decimal place each.
+State two expected values before running the next cell, each to one decimal place: the
+percentage of these 44,286 rows that are merge commits, and the percentage of the file's total
+churn held in those rows.
 
-This file ships no parent column, so the cell below has to guess at merges from the message,
-`str.startswith("Merge ")`. That is a third heuristic, weaker than the two the notebook has
-already taken apart, and it is used here only because `%P` is not available. It will miss any
-merge whose message was rewritten and it will catch any ordinary commit whose subject happens to
-begin with the word. Read the result as an estimate.
+This file ships no parent column, so the cell below infers merges from the message,
+`str.startswith("Merge ")`. That third heuristic is weaker than the two already taken apart, and
+it is used here only because `%P` is not available. It misses any merge whose message was
+rewritten and catches any ordinary commit whose subject begins with the word. Read the result as
+an estimate.
 
 #%% code
 is_merge = churn_df.commit_message.astype(str).str.startswith("Merge ")
@@ -581,14 +559,14 @@ print(f"share of those rows with churn exactly zero: "
 #%% md
 22.7 percent of the rows, 0.02 percent of the churn.
 
-Dropping merges is nearly free if you are measuring churn and expensive if you are measuring
-commits. A study that keeps them is counting more than ten thousand commits that contributed
-almost nothing, and any per-contributor commit count it reports credits whoever pressed the
-merge button. That is why `scripts/extract_commits.py` tests the parent count in `%P` rather
-than the churn value or the message: 99.8 percent of the rows this cell called merges have zero
-churn, but so do 359 rows it did not, and zero churn is not the same question as two parents.
+Dropping merges is nearly free when the measurement is churn and expensive when it is commits.
+A study that keeps them counts more than ten thousand commits that contributed almost nothing,
+and any per-contributor commit count it reports credits whoever pressed the merge button.
+`scripts/extract_commits.py` therefore tests the parent count in `%P` rather than the churn
+value or the message: 99.8 percent of the rows this cell called merges have zero churn, but so
+do 359 rows it did not, and zero churn is not the same question as two parents.
 
-## Two things churn counts that nobody wrote
+## Two things churn counts that no contributor wrote
 
 Diff-based line counting has documented confounds, and two of them are large enough to measure
 on a repository this small.
@@ -598,12 +576,12 @@ problem for diff-based change tracking, enough to build an annotation graph that
 [11]. Git can ignore whitespace with `-w` [9].
 
 Renames are the second. A naive diff records a moved file as a full deletion plus a full
-addition, which is the misattribution Godfrey and Zou's origin analysis was designed to detect
-[12]. Git does rename detection by default, so `--no-renames` shows what a tool without it
-would have counted.
+addition, the misattribution Godfrey and Zou's origin analysis was designed to detect [12]. Git
+performs rename detection by default, so `--no-renames` shows what a tool without it would have
+counted.
 
-The cell below runs all three over the cached clone. If the clone is absent it says so, and
-nothing downstream breaks.
+The cell below runs all three over the cached clone, and reports the absence of the clone if
+there is none.
 
 ### If you see this
 
@@ -611,12 +589,11 @@ nothing downstream breaks.
 ValueError: embedded null byte
 ```
 
-raised from inside `subprocess.run`, not from your own code. The record separator this series
-uses is two NUL bytes, and a NUL cannot be passed to a program as part of an argument at all:
-the operating system ends every argument at the first one, so Python refuses before the command
-is launched. Write `%x00` in the format string instead and let git emit the byte itself. The
-distinction is worth holding on to, because `RECORD_SEP` is the right thing to split the output
-on and the wrong thing to put into the command that produces it.
+raised from inside `subprocess.run`. The record separator this series uses is two NUL bytes, and
+a NUL cannot travel through an argument: the operating system ends every argument at the first
+one, so Python refuses before the command is launched. Write `%x00` in the format string and let
+git emit the byte. `RECORD_SEP` is the right thing to split the output on and the wrong thing to
+put into the command that produces it.
 
 ### If you see this
 
@@ -625,9 +602,9 @@ ValueError: invalid literal for int() with base 10: '-'
 ```
 
 `--numstat` prints `-` in both count columns for a binary file, and `int("-")` raises. The
-message names the offending string, which is the fastest way to tell this apart from an empty
-field, which raises `invalid literal for int() with base 10: ''`. The fix is a guard on the
-value before the conversion, which is the `bits[0] != "-"` test in every parser in this series.
+message names the offending string, which distinguishes this case from an empty field, which
+raises `invalid literal for int() with base 10: ''`. The fix is the `bits[0] != "-"` guard in
+every parser in this series.
 
 #%% code
 CLONE = Path("../data/cache/repos/chaynHQ__little-window")
@@ -662,8 +639,8 @@ else:
 101,009 lines as measured. 100,959 ignoring whitespace, a difference of 50. 104,105 with rename
 detection off, a difference of 3,096, or 3.1 percent of the total on a 497-commit repository.
 
-A difference of 50 in 101,009 looks like nothing happened. Take the same comparison apart per
-commit before believing that.
+A difference of 50 in 101,009 suggests nothing happened. The next cell takes the comparison
+apart per commit.
 
 #%% code
 if CLONE.exists():
@@ -681,8 +658,8 @@ if CLONE.exists():
 Ignoring whitespace lowers the count on 102 of the 497 commits by 2,046 lines in total and
 raises it on 3 commits by 1,996 lines, because ignoring whitespace also changes how the diff
 algorithm aligns its hunks. The net of 50 is close to a coincidence. Twenty one percent of
-commits move, and a per-commit analysis would see all of it while a project total sees almost
-none.
+commits move, and a per-commit analysis would register all of it while a project total registers
+almost none.
 
 The rename figure is one-directional and larger. A single commit, `f5cdc98f6`, whose subject
 begins `Move old components out`, gains 2,436 phantom lines when rename detection is switched
@@ -715,32 +692,31 @@ _ = savefig(fig, "../figures/07-bot-filter-precision-recall.png")
 
 #%% md
 Neither bar is a measurement of how either filter would behave on a new corpus, and the title
-says so for a reason.
+states as much.
 
 The precision of 1.00 is circular. `KNOWN_HUMANS` and the hand labels on this page came out of
-the same afternoon of reading the same eleven names, so the rule was written knowing the answers
-it is being scored against. The recall of 0.40 is arbitrary in the other direction. It is the
-share of bots on a list that stops wherever the person writing it stopped looking, and every bot
-found afterwards, `Snyk bot` in Exercise 3 below among them, pushes it down without any change
-to the filter.
+the same reading of the same eleven names, so the rule was written with knowledge of the answers
+it is scored against. The recall of 0.40 is arbitrary in the other direction: it is the share of
+bots on a list that ends wherever its author stopped looking, and every bot found afterwards,
+`Snyk bot` in Exercise 3 below among them, pushes it down without any change to the filter.
 
-What the chart is good for is the comparison between its two columns, on identical input. Both
-reach the same recall, and the right-hand column bought its precision with a hand-written list
-of names rather than with a rule. Read it as a description of two patches, not two methods, and
-never quote either number outside this page.
+The chart supports one comparison, between its two columns on identical input: both reach the
+same recall, and the right-hand column bought its precision with a hand-written list of names
+rather than with a rule. That is a description of two patches, not two methods. Do not quote
+either number outside this page.
 
 ## The whole pipeline in one call
 
-`scripts/extract_commits.py` does everything above in one pass: clone or reuse a clone, read the
-log with the leading record separator, parse per-file counts into churn, flag merges from `%P`,
-flag bots, and build an identity key. From a terminal it is one line.
+`scripts/extract_commits.py` performs everything above in one pass: clone or reuse a clone, read
+the log with the leading record separator, parse per-file counts into churn, flag merges from
+`%P`, flag bots, and build an identity key. From a terminal it is one line.
 
 ```
 python scripts/extract_commits.py chaynHQ/little-window
 ```
 
-Called with `keep_merges=True, keep_bots=True` it holds everything in so you can see what it
-would have dropped. Expect 497 rows, 150 merges, 12 bot commits and 14 identities.
+Called with `keep_merges=True, keep_bots=True` it retains everything, which exposes what it
+would otherwise have dropped. Expect 497 rows, 150 merges, 12 bot commits and 14 identities.
 
 #%% code
 from scripts.extract_commits import extract
@@ -758,16 +734,16 @@ else:
 Fourteen identities from thirteen names, because `normalise_identity` builds a composite key
 from the name and the email and will not merge `Matt` with `matthewdking`. The study's own
 name-and-email rule keys the same way and lands on the same fourteen, so on this repository the
-two scripts agree exactly and the Gmail difference shown earlier never fires.
+two scripts agree and the Gmail difference shown earlier never fires.
 
-The email rule you wrote in Exercise 2 gives twelve. That is the disagreement worth naming: not
-between the two scripts, which match here, but between keying on name and email together and
-keying on email alone, two people apart on a repository with fourteen rows in its author list.
+The email rule written in Exercise 2 gives twelve. The disagreement worth naming is not between
+the two scripts, which match here, but between keying on name and email together and keying on
+email alone: two people apart on a repository with fourteen rows in its author list.
 
 ### Exercise 3
 
-The pattern list flags one name here. Find the account in the same list that carries the word
-`bot` and is not flagged, and put its name in `missed`.
+The pattern list flags one name here. Identify the account in the same list that carries the
+word `bot` and is not flagged, and assign its name to `missed`.
 
 #%% code
 names = sorted({name for name, _ in pairs})
@@ -795,14 +771,14 @@ Two commits, in the repository this series demonstrates on, from a bot that the 
 filter does not see. Notebook 06 reported 12 bot commits in this history and that number is
 correct for what the filter finds; the true figure is 14.
 
-Left as it stands rather than patched, because a filter that gets amended every time somebody
+Left as it stands rather than patched, because a filter that gets amended every time a reader
 notices a miss is a filter whose recall nobody can state. The honest fix is the one BIMAN and
 BoDeGiC take: a labelled set, a model, and a reported score [4], [5].
 
 </details>
 
-The last cell writes the identity table this notebook built, so notebook 09 can start from it
-rather than re-deriving it.
+The last cell writes the identity table built here so that notebook 09 can start from it rather
+than re-derive it.
 
 #%% code
 summary = pd.DataFrame(pairs, columns=["author_name", "author_email"])
@@ -819,17 +795,16 @@ print(f"wrote {out}: {len(summary)} pairs, {summary.email_key.nunique()} email g
 
 Four decisions were made in this notebook and every one of them is arguable: which accounts are
 bots, which identities are one person, whether merges belong in a commit count, and whether
-churn should ignore whitespace. None has a right answer that the data supplies. Each has an
-answer that a methods section has to state, and a reader who cannot find that sentence cannot
-check the number that follows from it.
+churn should ignore whitespace. The data supplies a right answer to none of them, so each
+requires an answer stated in a methods section, and a reader who cannot find that sentence
+cannot check the number that follows from it.
 
 Notebook 08 rebuilds the five filters that took 1,039 candidate repositories down to the 289 the
 paper studies. That funnel is a different selection from the 21-project draw described at the
-top of this page, and both of them bias in the same direction, towards large established
-projects.
+top of this page, and both bias in the same direction, towards large established projects.
 
-Notebook 09 splits contributors into core and casual by ranking them on commit count, not on
-churn, and uses the `is_core` flag you checked here as the answer key.
+Notebook 09 splits contributors into core and casual by ranking them on commit count rather than
+churn, and uses the `is_core` flag checked here as the answer key.
 
 ## References
 

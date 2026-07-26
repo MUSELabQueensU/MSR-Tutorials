@@ -1,8 +1,8 @@
 """Join rates, leave rates, retention ratio, and the four stability profiles.
 
-The one-click version of notebook 10. Reads the per-project average join and
-leave rates the study computed over rolling three-month windows, and turns
-them into the retention ratio and the quadrant classification.
+Script form of notebook 10. Reads the per-project average join and leave rates
+the study computed over rolling three-month windows, and derives from them the
+retention ratio and the quadrant classification.
 
     python scripts/join_leave.py
     python scripts/join_leave.py --thresholds per-category
@@ -58,7 +58,7 @@ def retention_ratio(df):
 def retention_ratio_alternative(df):
     """J / (J + L), the other formula found in the lab's scripts.
 
-    Kept so the two can be compared rather than described.
+    Retained so that the two definitions can be compared directly.
     """
     return df[JOIN] / (df[JOIN] + df[LEAVE])
 

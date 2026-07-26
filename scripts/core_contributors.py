@@ -1,12 +1,12 @@
 """Flag core contributors, under both of the definitions the paper gives.
 
-The paper says core contributors are "the top 20% of a project's contributors
+The paper defines core contributors as "the top 20% of a project's contributors
 who were responsible for 80% of its total commits". That sentence names two
-different rules and assumes they coincide. They do not, on real data.
+distinct rules and assumes they coincide. On real data they do not.
 
-The study's own code implements only the second one: sort contributors by
+The study's own code implements only the second rule: sort contributors by
 commit count descending and take the smallest prefix whose commits reach 80%
-of the project total. This script implements both so you can see the gap.
+of the project total. This script implements both and reports the difference.
 
     python scripts/core_contributors.py
     python scripts/core_contributors.py --rule top20
@@ -28,14 +28,14 @@ DEFAULT_HEADCOUNT = 0.20
 def core_by_commit_share(counts, threshold=DEFAULT_THRESHOLD, include_crosser=False):
     """The prefix of contributors whose cumulative commits stay within `threshold`.
 
-    The boundary matters more than it looks. Testing the running total *after*
+    The boundary test determines membership. Testing the running total *after*
     adding each contributor, `cumsum <= threshold`, excludes the contributor
     who crosses the line. Testing *before* adding includes them.
 
     On the 21-project sample, excluding the crosser reproduces the study's own
     `is_core` column on 99.87% of 44,286 commits; including them reproduces it
-    on 93.57%. So the study excludes the crosser, and that is the default here.
-    Pass include_crosser=True to see the other reading.
+    on 93.57%. The study therefore excludes the crosser, which is the default
+    here. Pass include_crosser=True for the other reading.
     """
     ordered = counts.sort_values(ascending=False)
     target = threshold * ordered.sum()
@@ -56,7 +56,7 @@ def core_by_commit_share(counts, threshold=DEFAULT_THRESHOLD, include_crosser=Fa
 def core_by_headcount(counts, fraction=DEFAULT_HEADCOUNT):
     """The top `fraction` of contributors by headcount, rounded up.
 
-    This is the other half of the paper's sentence. No code in the study
+    This is the first rule in the paper's sentence. No code in the study
     implements it.
     """
     ordered = counts.sort_values(ascending=False)
@@ -83,7 +83,7 @@ def flag(commits, rule="commit_share", threshold=DEFAULT_THRESHOLD,
 
 
 def compare_rules(commits, project_col="project", author_col="contributor"):
-    """Per project, how far apart do the two definitions land?"""
+    """Per-project divergence between the two definitions."""
     rows = []
     for project, group in commits.groupby(project_col):
         counts = group[author_col].value_counts()

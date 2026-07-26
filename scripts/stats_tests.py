@@ -39,11 +39,11 @@ def bonferroni_alpha(n_comparisons=N_COMPARISONS, family_alpha=FAMILY_ALPHA):
 
 
 def cliffs_delta(a, b):
-    """Cliff's delta: how often a value from `a` beats one from `b`, net.
+    """Cliff's delta: the net rate at which a value from `a` exceeds one from `b`.
 
-    Counts every pair once. Returns a number in [-1, 1] where positive means
-    `a` tends to be larger. Computed by sorting rather than by a double loop,
-    so it stays fast on the full sample.
+    Counts every pair once. Returns a number in [-1, 1], where a positive value
+    indicates that `a` tends to be larger. Computed by sorting rather than by a
+    pairwise double loop, which keeps it tractable on the full sample.
     """
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
@@ -60,7 +60,7 @@ def cliffs_delta(a, b):
 
 
 def magnitude(delta):
-    """Turn a delta into the paper's four-way label."""
+    """Map a delta onto the paper's four-way magnitude label."""
     if np.isnan(delta):
         return "undefined"
     d = abs(delta)

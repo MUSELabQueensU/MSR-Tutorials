@@ -1,41 +1,34 @@
 #%% md
 # 00. Hello, Jupyter
 
-Thirty minutes from now there will be a bar chart on your screen with two bars on it, one
-green and one indigo, saved as a PNG file you can open from your file browser. The green
-bar is the median star count over the 193 open source for social good rows in this
-dataset. The indigo bar is the median star count of 90 conventional open source projects.
-Both numbers come out of the dataset behind a 2026 paper from this lab [1], and the gap
-between the two bars is the first finding that paper reports, on your screen because you
-computed it.
+A Jupyter notebook holds prose, code, and the output of that code in one file, and runs the
+code through a separate process that keeps its state between cells. That arrangement is what
+allows a notebook to be read in an order the machine never used.
 
-Five ideas get you there and no more: a cell, a kernel, a DataFrame, a median, and a
-saved figure. No statistics and no terminal.
+The material comes from the dataset behind a 2026 paper from this lab [1]. Two files ship with
+this repository: 193 rows of open source for social good projects and 90 rows of conventional
+open source projects. This notebook loads both, takes the median star count of each group, and
+writes the comparison to `figures/00-median-stars.png`. The difference between the two bars is
+the first finding the paper reports.
 
-If something breaks, it will almost certainly be one of three errors. Each one has a box
-in this notebook with the exact text you will see and the exact fix.
+Three failures account for most of what goes wrong at this stage: `ModuleNotFoundError`,
+`FileNotFoundError`, and `NameError`. Each has a section below stating the exact message and
+the fix.
 
 ## Running a cell
 
-The grey box below this paragraph is a code cell. Click once anywhere inside it. A
-coloured border appears around it, which means the cell has the keyboard and anything you
-type goes into that cell.
+The grey box below this paragraph is a code cell. Click inside it; a coloured border marks the
+cell holding the keyboard. Hold Shift and press Enter. Jupyter passes the contents of the cell
+to a separate process called the kernel and prints the result underneath.
 
-Now hold Shift and press Enter.
+The cell below produces output by two routes. Anything passed to `print` is written as the cell
+runs, and Jupyter also displays the value of the last expression, which is why a bare `2 + 2`
+produces a `4` labelled `Out`.
 
-Jupyter takes the contents of the cell, hands them to a separate program called the
-kernel, waits while the kernel runs them, and prints whatever comes back underneath.
-
-The cell below prints two things by two different routes. Anything handed to `print` is
-written out as the cell runs, and on top of that Jupyter displays the value of the last
-expression in the cell, which is why a bare `2 + 2` produces a `4` labelled `Out` with no
-`print` anywhere near it.
-
-Two modes are worth knowing on day one. Pressing Enter puts you in edit mode, where the
-keyboard types into the selected cell. Pressing Esc puts you in command mode, where the
-keyboard operates on the notebook instead: `a` inserts a cell above, `b` inserts one
-below, `m` turns the selected cell into text, `y` turns it back into code, and `z` undoes
-the last cell operation [2].
+Enter selects edit mode, in which typing goes into the selected cell. Esc selects command mode,
+in which the keyboard operates on the notebook: `a` inserts a cell above, `b` inserts one below,
+`m` converts the selected cell to text, `y` converts it back to code, and `z` undoes the last
+cell operation [2].
 
 #%% code
 print("the kernel is awake")
@@ -44,27 +37,23 @@ print("the kernel is awake")
 #%% md
 ## The number in the square brackets
 
-Look to the left of the cell you ran. Before you ran it, it read `In [ ]`. Now it reads
-`In [1]`.
+To the left of the cell executed above, the label read `In [ ]` before the run and reads
+`In [1]` after it. That number is not the cell's position on the page. It is the order in which
+cells have been run since the kernel started [3]. A second run produces `In [2]`, and a third
+produces `In [3]`, because the counter records runs rather than cells.
 
-That number is not the cell's position on the page. It is the order in which cells have
-been run since the kernel started [3]. Run the cell above a second time and it becomes
-`In [2]`. Run it once more and it becomes `In [3]`, because the counter records runs and
-not cells.
-
-| What you see | What it means |
+| Label | Meaning |
 |---|---|
 | `In [ ]` | this cell has not run since the kernel started |
 | `In [*]` | the kernel is busy running this cell right now |
 | `In [7]` | this was the seventh cell run in this session |
 
-The counter matters because a notebook is not a script. A script runs top to bottom once
-and forgets everything when it exits. A notebook runs one cell at a time, in whatever
-order you press Shift+Enter, and the kernel keeps every variable you made until you
-restart it.
+The counter matters because a notebook is not a script. A script runs top to bottom once and
+discards its state on exit. A notebook runs one cell at a time, in whatever order Shift+Enter is
+pressed, and the kernel retains every variable defined until it is restarted.
 
-The next two cells make that concrete. Run the first one once. Then run the second one
-three times in a row, watching both the bracket number and the printed line.
+Run the first of the next two cells once, then the second three times, observing both the
+bracket number and the printed line.
 
 #%% code
 runs = 0
@@ -77,35 +66,32 @@ print(f"this cell has run {runs} time(s) since the counter was set")
 #%% md
 ### What the counter proves
 
-If you ran that second cell three times, the printed number climbed to 3 while the code in
-the cell never changed. The output saved in this file reads 1, because the run that
-produced it was a restart and run all, and a run all executes every cell exactly once. The
-value of `runs` does not live in the notebook file. It lives in the kernel's memory, and
-the kernel is a separate running process that executes your code and holds your variables
-[4].
+Three runs of the second cell print a value climbing to 3 while the code in the cell is
+unchanged. The output saved in this file reads 1, because the run that produced it was a restart
+and run all, which executes every cell exactly once. The value of `runs` is not stored in the
+notebook file. It is held in the memory of the kernel, a separate process that executes the code
+and holds its variables [4].
 
-One consequence catches every beginner. Delete the cell that created `runs`, or edit it
-into something else, and `runs` is still there. The kernel does not forget on your behalf.
-A notebook can therefore look, on the page, like something that could never have produced
-the output shown, because the output came from a cell that no longer exists. The canonical
-reference on this hidden state is Joel Grus's 2018 JupyterCon talk [5], and it is the most
-common reason a notebook that works on one machine fails on the next.
+Deleting the cell that created `runs`, or editing it into something else, leaves `runs` defined.
+A notebook can therefore appear, on the page, incapable of producing the output it displays,
+because that output came from a cell that no longer exists. The reference on this hidden state
+is Joel Grus's 2018 JupyterCon talk [5], and hidden state is the most common reason a notebook
+that works on one machine fails on the next.
 
-There is one honest test, and you should run it before showing anyone your work: the
-Restart Kernel and Run All Cells command, which sits on the Kernel menu in the classic
-Notebook and on the Run menu in JupyterLab. Restarting throws away every variable the
-kernel holds [6], and running all cells then executes them in page order. That is the only
-workflow where the order you see and the order the machine used are the same order.
+One test settles the question:
+Restart Kernel and Run All Cells, on the Kernel menu in the classic Notebook and on the Run menu
+in JupyterLab. Restarting discards every variable the kernel holds [6], and running all cells
+then executes them in page order. That is the only workflow in which the order on the page and
+the order the machine used are the same.
 
-## Which Python is this, exactly
+## Which Python is this
 
-A kernel is one specific Python interpreter, chosen when you opened the notebook. If you
-installed this series with `setup.sh`, that interpreter lives in a folder called
-`msr-tutorials` on your internal disk, and it is the one holding pandas and matplotlib.
+A kernel is one specific Python interpreter, fixed when the notebook was opened. Under an
+installation performed by `setup.sh`, that interpreter is in a folder named `msr-tutorials` on
+the internal disk, and it holds pandas and matplotlib.
 
-The next cell names it. To see the full path on your own machine, run
-`print(sys.executable)` in a cell of your own; that one line is the first thing to check
-whenever an import fails [7].
+The next cell names it. Run `print(sys.executable)` in a separate cell for the full path on this
+machine; that line is the first thing to check when an import fails [7].
 
 ### If you see this
 
@@ -113,13 +99,12 @@ whenever an import fails [7].
 ModuleNotFoundError: No module named 'pandas'
 ```
 
-the kernel you are attached to is not the environment pandas was installed into. This
-happens to almost everyone once: you install a package into one Python, the notebook is
-running a different one, so the install succeeds and the import still fails [7].
+The attached kernel is not the environment pandas was installed into: the install succeeded and
+the import fails because the two operations addressed different interpreters [7].
 
-The fix is to switch kernels, not to install pandas again. Open the kernel picker, choose
-`MSR Tutorials (Python 3.13)`, which is the name `setup.sh` registers for this series, and
-run the cell below again.
+The fix is to switch kernels rather than to install pandas again. Open the kernel picker, select
+`MSR Tutorials (Python 3.13)`, the name `setup.sh` registers for this series, and run the cell
+below again.
 
 #%% code
 import sys
@@ -130,18 +115,17 @@ kernel = Path(sys.executable)
 print(f"Python {sys.version.split()[0]} from the {kernel.parents[1].name} environment")
 
 #%% md
-## Where the kernel thinks it is
+## Where the kernel is
 
 Every path in this notebook is relative. `../data/sample/Filtered-OSS4SG-Project-Info.csv`
-means go up one folder from here, then down into `data`, then into `sample`. Relative to
-what, though? Relative to the kernel's working directory, which is not always the folder
-the notebook file sits in. Published sources disagree about the rule, so the cell below
-prints the answer for your machine instead of asserting one.
+resolves one folder up, then into `data`, then into `sample`, relative to the working directory
+of the kernel, which is not always the folder holding the notebook file. Published sources
+disagree on the rule, so the cell below prints the answer for this machine.
 
-That cell also adds the repository root to the list of places Python searches for
-importable code, which is what makes `import tutorial` work from inside `notebooks/`. The
-repository root is the folder you downloaded, the one holding `notebooks/`, `data/`,
-`tutorial/` and `setup.sh`. Expect the two printed lines to read `notebooks` and `True`.
+That cell also adds the repository root to the list of locations Python searches for importable
+code, which is what makes `import tutorial` work from inside `notebooks/`. The repository root is
+the downloaded folder, the one holding `notebooks/`, `data/`, `tutorial/` and `setup.sh`. Expect
+the two printed lines to read `notebooks` and `True`.
 
 ### If you see this
 
@@ -149,21 +133,21 @@ repository root is the folder you downloaded, the one holding `notebooks/`, `dat
 FileNotFoundError: [Errno 2] No such file or directory: '../data/sample/Filtered-OSS4SG-Project-Info.csv'
 ```
 
-the path is correct relative to `notebooks/`, so the kernel is not in `notebooks/`. Read
-what the cell below printed. If it names the repository root rather than `notebooks`, drop
-the `../` from every path in this notebook. If it names somewhere else entirely, close the
-notebook, open a terminal, and start JupyterLab from the repository root:
+The path is correct relative to `notebooks/`, so the kernel is not in `notebooks/`. If the cell
+below names the repository root rather than `notebooks`, drop the `../` from every path in this
+notebook. If it names another directory, close the notebook, open a terminal, and start
+JupyterLab from the repository root:
 
 ```
 cd MSR-Tutorials
 jupyter lab
 ```
 
-Then open `notebooks/00-hello-jupyter.ipynb` through the file browser down the left side.
+Then open `notebooks/00-hello-jupyter.ipynb` from the file browser on the left.
 
-Software Carpentry's introduction to pandas hits the same error with a different filename
-[8]. The shape to recognise is `[Errno 2] No such file or directory:` followed by the
-exact path you asked for.
+Software Carpentry's introduction to pandas reaches the same error with a different filename [8].
+The pattern to recognise is `[Errno 2] No such file or directory:` followed by the requested
+path.
 
 #%% code
 print("working directory:", Path.cwd().name)
@@ -175,15 +159,14 @@ print("data folder reachable:", sample.is_dir())
 #%% md
 ## The tools
 
-Four imports. `pandas` is the table library and `matplotlib` is the drawing library, and
-between them they do almost everything in this series. `tutorial.style` and
-`tutorial.checks` are two small files inside this repository: the first holds the palette
-and the figure defaults so that every chart in the series looks like it came from the same
-paper, and the second holds the assertion helpers so that a failed exercise tells you what
-went wrong instead of printing `AssertionError` and stopping.
+Four imports follow. `pandas` provides the table type and `matplotlib` the drawing functions.
+`tutorial.style` and
+`tutorial.checks` are two files inside this repository: the first holds the palette and the
+figure defaults, so that every chart in the series is drawn to one specification, and the
+second holds the assertion helpers, so that a failed exercise reports the likely mistake
+rather than a bare `AssertionError`.
 
-Open `tutorial/style.py` whenever you are curious. It is 124 lines long and holds no
-surprises.
+`tutorial/style.py` is 124 lines long.
 
 #%% code
 import pandas as pd
@@ -202,35 +185,28 @@ print("imports fine, figure style applied")
 NameError: name 'oss4sg' is not defined
 ```
 
-or the same message about `fig`, or about any other name you are certain you defined. The
-kernel is telling you the truth: in this session, that name was never assigned. A cell was
-skipped, or run before the cell that defines the name, or the kernel restarted in between
-[9].
+The same message may name `fig` or any other identifier. It reports that in this session the
+name was never assigned: a cell was skipped, or run before the cell that defines the name, or
+the kernel restarted in between [9].
 
-Every cell from here on depends on names the cells above it created, which is what makes
-this the error you are most likely to meet. The fix is not to hunt for the missing cell. It
-is Restart Kernel and Run All Cells, on the Kernel menu in the classic Notebook and on the
-Run menu in JupyterLab. A restart and run all of this notebook takes about four seconds end
-to end, so the fix costs you almost nothing and it settles the question rather than
-narrowing it.
+Every cell from here on depends on names created by the cells above it, which is what makes this
+the most likely error in the notebook. The fix is not to locate the missing cell. It is Restart
+Kernel and Run All Cells, on the Kernel menu in the classic Notebook and on the Run menu in
+JupyterLab. A restart and run all of this notebook takes about four seconds, so it settles the
+question rather than narrowing it.
 
 #%% md
 ## Predict before you load
 
-Two files ship with this repository, one per group of projects. Each holds one row per
-project and 27 columns of metadata scraped from GitHub. `Filtered-` in the name means
-these projects already passed the five quality filters the paper applies, which notebook
-08 rebuilds from the unfiltered data.
+Each of the two files holds one row per project and 27 columns of metadata collected from
+GitHub. The `Filtered-` prefix indicates that these
+projects already passed the five quality filters the paper applies, which notebook 08 rebuilds
+from the unfiltered data.
 
-Before you run anything, predict three of the 27 column names. Write them down, on paper
-or in a text cell of your own. Anything you would want to know about a software project
-counts as a guess.
+Before running anything, predict three of the 27 column names. Any attribute of a software
+project is a legitimate prediction; the full list prints below.
 
-The real list prints later, in the cell that enumerates the columns of the loaded file.
-What you are calibrating is your sense of what this kind of dataset contains, and a wrong
-guess costs nothing.
-
-The next cell lists what is on disk. Expect two files, one per group, at 797 kB and 744 kB.
+Expect two files, one per group, at 797 kB and 744 kB.
 
 #%% code
 print("looking inside", sample)
@@ -239,9 +215,9 @@ for path in sorted(sample.glob("Filtered-*.csv")):
     print(f"  {path.name:<40} {path.stat().st_size / 1000:>6.0f} kB")
 
 #%% md
-`pd.read_csv` reads a comma separated file into a DataFrame. pandas describes a DataFrame
-as two dimensional, size mutable, potentially heterogeneous tabular data with labelled
-rows and columns [10]. A spreadsheet, in other words, that Python can do arithmetic on.
+`pd.read_csv` reads a comma separated file into a DataFrame. pandas describes a DataFrame as
+two dimensional, size mutable, potentially heterogeneous tabular data with labelled rows and
+columns [10].
 
 The OSS4SG file is 797 kB. Expect the next cell to print
 `<class 'pandas.core.frame.DataFrame'>`.
@@ -251,14 +227,13 @@ oss4sg = pd.read_csv("../data/sample/Filtered-OSS4SG-Project-Info.csv")
 print(type(oss4sg))
 
 #%% md
-## The three questions you ask a table you have never seen
+## Three questions to ask of an unfamiliar table
 
-How big is it, what is in it, and what does one row look like. In pandas those are
-`.shape`, `.columns` and `.head()`, and you will type them often enough that they stop
-being decisions.
+The three are how large the table is, what it contains, and what a single row looks like:
+`.shape`, `.columns` and `.head()`.
 
-`.shape` returns a tuple of `(rows, columns)`, in that order [11]. Not columns then rows,
-which is the mistake everyone makes once. Expect `(193, 27)`.
+`.shape` returns a tuple of `(rows, columns)`, in that order [11], not columns then rows.
+Expect `(193, 27)`.
 
 #%% code
 print(oss4sg.shape)
@@ -267,14 +242,14 @@ rows, columns = oss4sg.shape
 print(f"{rows} projects, {columns} columns per project")
 
 #%% md
-193 rows.
+The file holds 193 rows.
 
-Table 1 of the paper reports 198 OSS4SG projects surviving the filters, and this file
-carries 193 rows. A gap of five, on the reading that one row is one project, and notebook
-08 takes it apart. Hold that reading loosely: a later cell in this notebook tests it, and
-the gap moves when it does.
+Table 1 of the paper reports 198 OSS4SG projects surviving the filters, and this file carries
+193 rows. The gap is five, on the reading that one row is one project, and notebook 08 takes
+it apart. Hold that reading provisionally: a later cell in this notebook tests it, and the gap
+changes when it does.
 
-Now the column names, against your prediction. Expect 27 numbered lines.
+Now the column names, against the prediction. Expect 27 numbered lines.
 
 #%% code
 print(f"{len(oss4sg.columns)} columns:\n")
@@ -283,37 +258,33 @@ for i, column in enumerate(oss4sg.columns, start=1):
     print(f"{i:>2}. {column}")
 
 #%% md
-Some of those you probably guessed. `name`, `language` and `numStars` are the obvious
-ones. Others you almost certainly did not.
+`name`, `language` and `numStars` are predictable entries; several others are not.
 
-`numCoreContributors` counts a project's core contributors, and the sentence in the paper
-that defines them names two rules at once: the top 20 percent of a project's contributors,
-and the contributors responsible for 80 percent of its commits [1]. On most projects those
-two rules select different people, and notebook 09 implements both and shows where they
-part. Core Contributor Count is one of the metrics in Table 3, which reports RQ1.
+`numCoreContributors` counts a project's core contributors, and the sentence in the paper that
+defines them states two rules at once: the top 20 percent of a project's contributors, and the
+contributors responsible for 80 percent of its commits [1]. On most projects those two rules
+select different people, and notebook 09 implements both and shows where they diverge. Core
+Contributor Count is one of the metrics in Table 3, which reports RQ1.
 
-`lifespan` is a whole number, and comparing it against `startDate` and `lastContribution`
-on any row shows it is the count of days between the two. `SDG` carries a societal
-category for the project, and its values in this file look like
-`[3, 'Good Health and Well-Being']` or `Unknown`.
+`lifespan` is a whole number, and comparing it against `startDate` and `lastContribution` on any
+row identifies it as the count of days between the two. `SDG` carries a societal category, with
+values in this file of the form `[3, 'Good Health and Well-Being']` or `Unknown`.
 
-The naming convention is camel case with a `num` prefix on every count. That belongs to
-the scraper that produced the file, not to pandas, and other datasets will do it
-differently.
+The naming convention is camel case with a `num` prefix on every count. It belongs to the
+scraper that produced the file, not to pandas.
 
-`.head()` returns the first n rows of a table, five by default [12]. It is a preview and
-nothing more: it does not sort, filter, or change the table. Beginners lose afternoons to
-this, convinced their data was truncated. Twenty seven columns will not fit across a
-screen, so ask for five of them by name.
+`.head()` returns the first n rows of a table, five by default [12]. It is a preview: it does not
+sort, filter, or change the table. Twenty seven columns do not fit across a screen, so the next
+cell requests five of them by name.
 
 #%% code
 columns_to_show = ["name", "language", "numStars", "numForks", "numCoreContributors"]
 oss4sg[columns_to_show].head()
 
 #%% md
-A preview that quietly shrank the table would be a trap, so check. The next cell puts the
-shape of what `.head()` returned beside the shape of the table it came from. Expect
-`(5, 27)` and `(193, 27)`.
+The next cell places the shape
+of what `.head()` returned beside the shape of the table it came from. Expect `(5, 27)` and
+`(193, 27)`.
 
 #%% code
 preview = oss4sg.head()
@@ -321,12 +292,12 @@ print("what head handed back:", preview.shape)
 print("the table itself:     ", oss4sg.shape)
 
 #%% md
-Five rows came back and 193 rows are still there. `.head()` made a copy of the top of the
-table for you to look at and left the original alone.
+Five rows returned, and 193 rows remain. `.head()` copied the top of the table and left the
+original unchanged.
 
-Star count is the first of the paper's three popularity metrics, so it is worth a closer
-look before taking any average of it. `.describe()` prints eight summary numbers for a
-numeric column at once [13].
+Star count is the first of the paper's three popularity metrics, and warrants inspection
+before any average is taken over it. `.describe()` reports eight summary numbers for a numeric
+column [13].
 
 #%% code
 stars = oss4sg["numStars"]
@@ -334,19 +305,18 @@ stars = oss4sg["numStars"]
 stars.describe().round(1)
 
 #%% md
-Read the `min`, `max`, `mean` and `50%` rows against each other. The least starred project
-in this file has 7 stars and the most starred has 38,359. The mean sits at 863.7, and the
-median, which `.describe()` labels `50%`, at 217.
+Read the `min`, `max`, `mean` and `50%` rows against each other. The least starred project in
+this file has 7 stars and the most starred has 38,359. The mean is 863.7, and the median, which
+`.describe()` labels `50%`, is 217.
 
-A mean over a distribution shaped like that describes the largest project more than the
-typical one. The median, the value with half the projects above it and half below, does
-not move when one project acquires another ten thousand stars. Table 3 of the paper
-compares these groups with Mann-Whitney U tests, which work on ranks rather than raw
+A mean over a distribution of that shape describes the largest project rather than the typical
+one. The median does not move when one project acquires another ten thousand stars. Table 3 of
+the paper compares these groups with Mann-Whitney U tests, which operate on ranks rather than raw
 magnitudes for the same reason [1]. Notebook 11 builds that test from first principles.
 
-Pull a single column out with square brackets and you get a Series, a labelled one
-dimensional array of values [14]. Series objects carry the summary methods, so `.median()`
-on a column returns the median of that column [15].
+Selecting a single column with square brackets returns a Series, a labelled one dimensional array
+of values [14]. Series objects carry the summary methods, so `.median()` on a column returns the
+median of that column [15].
 
 #%% code
 print(type(stars))
@@ -354,9 +324,9 @@ print("first three values:", stars.head(3).tolist())
 print("median:            ", stars.median())
 
 #%% md
-One more inspection worth the keystrokes before moving on. `.value_counts()` reports how
-often each distinct value appears in a column [16]. Run it on `language` and the shape of
-this corpus arrives in five lines. Expect JavaScript and Python at the top.
+One further inspection. `.value_counts()` reports how often each distinct
+value appears in a column [16]. Applied to `language`, it characterises the corpus in five
+lines. Expect JavaScript and Python at the top.
 
 #%% code
 languages = oss4sg["language"].value_counts()
@@ -367,21 +337,18 @@ print()
 print(f"rows with no language recorded: {missing_language}")
 
 #%% md
-JavaScript and Python tie at 45 rows each. Ruby follows at 21, Java at 20, TypeScript at
-15. One row has no language recorded at all, and pandas represents that absence as `NaN`.
-Missing values have their own hazards and notebook 09 gives them proper attention.
+JavaScript and Python tie at 45 rows each. Ruby follows at 21, Java at 20, TypeScript at 15. One
+row has no language recorded at all, and pandas represents that absence as `NaN`. Missing values
+carry their own hazards, which notebook 09 addresses.
 
 ## Predict before you run
 
-The other file holds the conventional OSS projects, matched to the OSS4SG set by the same
-five filters. Before you run the next cell, predict two things and write them down.
+The other file holds the conventional OSS projects, matched to the OSS4SG set by the same five
+filters. Before running the next cell, write down two predictions: which group has the higher
+median star count, and by what factor.
 
-Which group has the higher median star count, and by what factor? A factor of two would
-mean one group is twice as visible as the other. Write your number down before the cell
-prints its own.
-
-The cell loads the second file and then computes both medians. Expect `(90, 27)` for its
-shape and `True` for the column check.
+The cell loads the second file and computes both medians. Expect `(90, 27)` for its shape and
+`True` for the column check.
 
 #%% code
 oss = pd.read_csv("../data/sample/Filtered-OSS-Project-Info.csv")
@@ -391,8 +358,8 @@ print("OSS4SG:          ", oss4sg.shape)
 print("same 27 columns? ", list(oss.columns) == list(oss4sg.columns))
 
 #%% md
-Two tables, the same 27 columns, 193 rows against 90. Now the number itself.
-Expect 217.0 for OSS4SG and 5393.5 for conventional OSS.
+The two tables carry the same 27 columns, 193 rows against 90. Expect 217.0 for OSS4SG and
+5393.5 for conventional OSS.
 
 #%% code
 oss4sg_median_stars = oss4sg["numStars"].median()
@@ -405,22 +372,21 @@ print(f"factor            {oss_median_stars / oss4sg_median_stars:>9.1f}")
 #%% md
 ## Beside the paper
 
-217 against 5,393.5. At the median, a conventional OSS project in this corpus carries
-about twenty five times the stars of an OSS4SG one.
+At the median, a conventional OSS project in this corpus carries about twenty five times the
+stars of an OSS4SG one: 217 against 5,393.5.
 
-The paper puts it this way:
+The paper states:
 
 > conventional OSS projects are significantly more popular than OSS4SG projects across
 > all popularity metrics with a large effect size
 
-Here is the part a tutorial usually skips. Table 3 of the paper does not report medians.
-It reports a ratio, `(OSS4SG / OSS) - 1`, which is -0.80 for star count, and every metric
-in that table is first divided by the project's source code character count so that a
-large project and a small one can be compared on equal terms [1]. Your raw median ratio
-is -0.96. Those are two different measurements of two different quantities, and there is
-no reason to expect them to agree.
+Table 3 of the paper does not report medians. It reports a ratio, `(OSS4SG / OSS) - 1`, which is
+-0.80 for star count, and every metric in that table is first divided by the project's source
+code character count so that a large project and a small one can be compared on equal terms [1].
+The raw median ratio computed here is -0.96. These are two measurements of two different
+quantities, and agreement between them is not expected.
 
-Run the comparison anyway, and read what it prints.
+Run the comparison.
 
 #%% code
 raw_ratio = round(oss4sg_median_stars / oss_median_stars - 1, 2)
@@ -434,32 +400,29 @@ check(
 )
 
 #%% md
-Two lines came back from two different checks. `compare_to_paper` printed the comparison
-that ends in `DIFFERS`, and `check` printed `passed`, because the direction it tests did
-hold. `DIFFERS` is the correct outcome here and you should not try to make it go away.
+Two lines returned from two checks. `compare_to_paper` printed the comparison that ends in
+`DIFFERS`, and `check` printed `passed`, because the direction it tests did hold. `DIFFERS` is
+the correct outcome here and should not be suppressed.
 
-What reproduced is the sign. Both your raw median ratio and the paper's normalised ratio
-put OSS4SG below conventional OSS on stars, which is the direction the sentence you quoted
-claims. What did not reproduce is the magnitude, because -0.96 compares raw medians and
--0.80 compares the same metric after each project is divided by its source code character
-count.
+What reproduced is the sign: both the raw median ratio and the paper's normalised ratio place
+OSS4SG below conventional OSS on stars. What did not reproduce is the magnitude, because -0.96
+compares raw medians and -0.80 compares the same metric after each project is divided by its
+source code character count.
 
-Reproducing a direction is a real result, and it is the honest limit of what four lines of
-pandas can claim about a published table. Notebook 11 builds the rest: the Mann-Whitney U
-test behind the p-values, Cliff's delta behind the effect sizes, and the normalisation
-that makes the ratios comparable in the first place.
+Reproducing a direction is a result, and it is the limit of what four lines of pandas can claim
+about a published table. Notebook 11 builds the rest: the Mann-Whitney U test behind the
+p-values, Cliff's delta behind the effect sizes, and the normalisation that makes the ratios
+comparable.
 
 ## The figure
 
-A matplotlib figure is an object you build in memory and then save. `plt.subplots()` hands
-back two of them: the figure, which is the page, and the axes, which is the pair of scales
-you draw on. Matplotlib's own documentation recommends this explicit style over the
-shorter `plt.bar(...)` form for anything you intend to keep [17].
+A matplotlib figure is an object built in memory and then saved. `plt.subplots()` returns two
+objects: the figure, which is the page, and the axes, which is the pair of scales drawn on.
+Matplotlib's documentation recommends this explicit style over the shorter `plt.bar(...)` form
+for figures intended to be kept [17].
 
-Building the chart takes two cells here, because the figure survives between them. The
-first draws the bars and shows you an unlabelled chart. The second labels it. Every figure
-in this series gets a title and both axis labels; a chart without them is a decoration,
-not a result.
+Building the chart takes two cells, because the figure persists between them. The first draws the
+bars, the second labels them. Every figure in this series carries a title and both axis labels.
 
 #%% code
 groups = ["OSS4SG", "Conventional OSS"]
@@ -481,12 +444,12 @@ finish(
 fig
 
 #%% md
-The bars start at zero because `set_ylim(0, ...)` says so. A bar chart whose axis starts
-somewhere else exaggerates whatever difference it is drawing.
+The bars start at zero because `set_ylim(0, ...)` specifies it. A bar chart whose axis starts
+elsewhere exaggerates the difference it draws.
 
-The figure exists in memory. Writing it to disk is a separate step. `savefig()` from the
-series stylesheet does that at 150 dots per inch, creates the `figures/` folder if it is
-missing, and prints where the file landed.
+The figure exists in memory, and writing it to disk is a separate step. `savefig()` from the
+series stylesheet writes at 150 dots per inch, creates the `figures/` folder if it is absent,
+and prints the destination.
 
 #%% code
 figure_path = savefig(fig, "../figures/00-median-stars.png")
@@ -495,22 +458,18 @@ print("file exists:", figure_path.exists())
 print(f"{figure_path.stat().st_size / 1000:.0f} kB on disk")
 
 #%% md
-Open `figures/00-median-stars.png` from your file browser. It is a real PNG, the size the
-cell above printed, and it will still be there tomorrow whether or not this kernel is
-running. That file, made from a published paper's own dataset by code you ran yourself, is
-the thirty minute promise at the top of this notebook, delivered.
+Open `figures/00-median-stars.png` from the file browser. It is a PNG of the size the cell above
+reported.
 
 ## 193 rows, how many projects
 
-One more thing about this file, and it is the kind of thing you find only by looking.
-
-Each row is meant to describe one GitHub repository, meaning one project's code and its
+Each row is intended to describe one GitHub repository, meaning one project's code and its
 history as github.com holds it. `.nunique()` counts distinct values in a column [18] and
-`.duplicated()` returns a boolean Series marking every row whose value has been seen
-before [19], so summing it counts the repeats.
+`.duplicated()` returns a boolean Series marking every row whose value has been seen before [19],
+so summing it counts the repeats.
 
-Predict the answer before you run the next cell. The table has 193 rows, so how many
-distinct project names does it hold?
+Predict the answer before running the next cell. The table has 193 rows; how many distinct
+project names does it hold?
 
 #%% code
 print("rows:                  ", len(oss4sg))
@@ -518,21 +477,21 @@ print("distinct project names:", oss4sg["name"].nunique())
 print("difference:            ", len(oss4sg) - oss4sg["name"].nunique())
 
 #%% md
-The same question, asked twice more. `.duplicated()` on the `name` column counts rows
-whose name has appeared before, which should return the difference the last cell printed.
+The same question, asked twice more. `.duplicated()` on the `name` column counts rows whose
+name has appeared before, which should return the difference the last cell printed.
 `.duplicated()` on the whole table counts rows identical to an earlier row across all 27
-columns, which is a different and much stronger claim. Expect 7 and 0.
+columns, which is a stronger claim. Expect 7 and 0.
 
 #%% code
 print("names appearing twice:    ", oss4sg["name"].duplicated().sum())
 print("rows identical throughout:", oss4sg.duplicated().sum())
 
 #%% md
-Seven names appear twice, so 193 rows describe 186 repositories. The second line says none
-of the 193 rows is a copy of another across all 27 columns.
+Seven names appear twice, so 193 rows describe 186 repositories. The second line reports that
+none of the 193 rows is a copy of another across all 27 columns.
 
-Here are the seven, and then both rows of one of them beside a count of the columns whose
-values moved.
+The next cell lists the seven and prints both rows of one of them beside a count of the columns
+whose values differ.
 
 #%% code
 repeated = sorted(oss4sg.loc[oss4sg["name"].duplicated(), "name"])
@@ -547,37 +506,31 @@ print(differing)
 pair[["name", "lastContribution", "numCommits", "numStars", "SDG"]]
 
 #%% md
-Ten of the 27 columns differ between the two `medic/cht-core` rows. `lastContribution`
-records when the project last received a commit, not when the row was written, and it
-moves from 13:22:12 to 20:12:45 on 2024-10-25, six hours and fifty minutes apart. The commit
-count moves from 11,891 to 11,892, five issue and pull request counts move by one or two,
-the two contributor lists differ by one commit against one contributor's name, and `SDG`
-moves from `[3, 'Good Health and Well-Being']` to `Unknown`. Nothing in the file records
-when either row was collected, so which came first is inference and not measurement.
-Another of the seven, `tidepool-org/uploader`, differs in the `SDG` column and in nothing
-else at all.
+Ten of the 27 columns differ between the two `medic/cht-core` rows. `lastContribution` records
+when the project last received a commit, not when the row was written, and it moves from 13:22:12
+to 20:12:45 on 2024-10-25, six hours and fifty minutes apart. The commit count moves from 11,891
+to 11,892, five issue and pull request counts move by one or two, the two contributor lists
+differ by one commit against one contributor's name, and `SDG` moves from
+`[3, 'Good Health and Well-Being']` to `Unknown`. Nothing in the file records when either row was
+collected, so which came first is inference and not measurement. Another of the seven,
+`tidepool-org/uploader`, differs in the `SDG` column and in nothing else.
 
-What that means for the dataset is not settled in this notebook. Two passes of the same
-scraper landing in one file would produce this. So would a merge that was supposed to
-deduplicate and did not. Both are consistent with what is on the screen and neither is
-demonstrated by it, and the difference between those two sentences is most of what
-empirical software engineering is. Notebook 08 rebuilds the filtering funnel from the
-unfiltered files, which is where the question gets answered rather than guessed at.
+What this means for the dataset is not settled here. Two passes of the same scraper landing in
+one file would produce it, and so would a merge that was intended to deduplicate and did not.
+Both are consistent with the output and neither is demonstrated by it. Notebook 08 rebuilds the
+filtering funnel from the unfiltered files, where the question is answered rather than
+conjectured. Carrying seven unexplained rows into an analysis is how a paper acquires an erratum.
 
-Write the question down. Carrying seven unexplained rows into an analysis is how a paper
-acquires an erratum.
+The repeats also change what the medians above counted. Every median so far was taken over 193
+rows, and 186 of those rows is one row per project. `drop_duplicates` keeps the first row for
+each name and drops the rest [20].
 
-The repeats also change what the medians above counted. Every median in this notebook so
-far was taken over 193 rows, and 186 of those rows is one row per project.
-`drop_duplicates` keeps the first row for each name and drops the rest [20], which is
-enough to measure how far the repeats moved the answer.
+It also settles the arithmetic against Table 1. The paper reports 198 OSS4SG projects, this
+file holds 193 rows, and those rows describe 186 projects, so the gap is five rows or twelve
+projects depending on which is being counted.
 
-It settles the arithmetic against Table 1 as well. The paper reports 198 OSS4SG projects,
-this file holds 193 rows, and those rows describe 186 projects, so the gap is five rows or
-twelve projects depending on which you are counting.
-
-Expect the star median to move from 217.0 to 222.5, the fork median from 144.0 to 145.0,
-and the subscriber median to stay at 33.0.
+Expect the star median to move from 217.0 to 222.5, the fork median from 144.0 to 145.0, and the
+subscriber median to remain at 33.0.
 
 #%% code
 deduplicated = oss4sg.drop_duplicates(subset="name")
@@ -587,25 +540,24 @@ for column in ["numStars", "numForks", "numSubscribers"]:
           f"    186 projects: {deduplicated[column].median():>7.1f}")
 
 #%% md
-The bar chart you saved carries the 193 row median, 217.0, because that is the number the
-cell above it computed. The 186 project median is 222.5. Neither is wrong, and which one
-belongs in a paper depends on whether the unit of analysis is a row or a project, a choice
-you have to make and state rather than inherit from the file.
+The saved bar chart carries the 193 row median, 217.0, because that is the number the cell above
+it computed. The 186 project median is 222.5. Neither is wrong, and which one belongs in a paper
+depends on whether the unit of analysis is a row or a project, a choice that has to be made and
+stated rather than inherited from the file.
 
-## How this series checks your work
+## How this series checks the work
 
-Every exercise from here to notebook 14 ends in an assertion. If the value you produced is
-right, one word prints. If it is wrong, the message names the mistake you most likely made,
-because `AssertionError` on its own has never helped anybody.
+Every exercise from here to notebook 14 ends in an assertion. A correct value prints one word. An
+incorrect one prints a message naming the most likely mistake, because `AssertionError` alone
+reports nothing useful.
 
-Each exercise cell arrives with a working reference line already in it. Cover it with your
-hand, write your own version in a scratch cell first, then compare.
+Each exercise cell arrives with a working reference line already in it. Write an independent
+version in a scratch cell first, then compare.
 
 ### Exercise 1
 
-The conventional OSS table is loaded as `oss`. Put its row count into `oss_rows`, using
-the same attribute you used on `oss4sg` and remembering which element of that tuple is
-which.
+The conventional OSS table is loaded as `oss`. Put its row count into `oss_rows`, using the same
+attribute applied to `oss4sg` above and noting which element of that tuple is which.
 
 #%% code
 oss_rows = oss.shape[0]
@@ -626,18 +578,17 @@ oss_rows = oss.shape[0]
 ```
 
 `.shape` is a tuple, so `shape[0]` is the row count and `shape[1]` is the column count.
-`len(oss)` returns the same number, because the length of a DataFrame is defined as its
-row count. `oss.shape[1]` returns 27, and both tables carry the same 27 columns, which is
-what makes them comparable at all.
+`len(oss)` returns the same number, because the length of a DataFrame is defined as its row
+count. `oss.shape[1]` returns 27, and both tables carry the same 27 columns.
 
 </details>
 
 ### Exercise 2
 
-Fork count is the second of the paper's three popularity metrics. Compute the median
-number of forks for OSS4SG and put it in `oss4sg_median_forks`. `close_to` checks a number
-against an expected value within a tolerance, which is how this series compares results
-that come back as floating point.
+Fork count is the second of the paper's three popularity metrics. Compute the median number of
+forks for OSS4SG and assign it to `oss4sg_median_forks`. `close_to` checks a number against an
+expected value within a tolerance, which is how this series compares results that come back as
+floating point.
 
 #%% code
 oss4sg_median_forks = oss4sg["numForks"].median()
@@ -658,8 +609,8 @@ close_to(
 oss4sg_median_forks = oss4sg["numForks"].median()
 ```
 
-144 forks against the conventional side's 1,223.5, a factor of 8.5, where stars gave 24.9.
-The two magnitudes are far apart and the direction is the same in both.
+144 forks against the conventional side's 1,223.5, a factor of 8.5, where stars gave 24.9. The
+magnitudes are far apart; the direction is the same.
 
 </details>
 
@@ -669,8 +620,8 @@ Redraw the bar chart with subscriber counts instead of stars and save it as
 `figures/00-median-subscribers.png`. Copy the two figure cells from above and change four
 things: the medians, the y axis label, the title, and the filename.
 
-The assertion at the end checks that the file reached the disk, which is a different
-question from whether a chart appeared on your screen.
+The assertion at the end checks that the file reached the disk, which is a different question
+from whether a chart appeared on screen.
 
 #%% code
 subscriber_medians = [oss4sg["numSubscribers"].median(), oss["numSubscribers"].median()]
@@ -706,15 +657,14 @@ finish(ax2, title="Median subscriber count by project type",
 savefig(fig2, "../figures/00-median-subscribers.png")
 ```
 
-33 against 180.5, a factor of 5.5. Subscribers and watchers are two words GitHub uses in
-this area and they do not mean the same thing everywhere the API says them; notebook 04
-takes that confusion apart on the raw response.
+33 against 180.5, a factor of 5.5. Subscribers and watchers are two terms GitHub uses in this
+area, and they do not carry the same meaning everywhere the API states them; notebook 04 takes
+that confusion apart on the raw response.
 
 </details>
 
-You have now computed all three of the metrics the paper groups under popularity. The
-claim you quoted earlier was about all of them together, so put all three next to Table 3
-at once.
+All three of the metrics the paper groups under popularity are now computed. The quoted claim
+covered all of them together, so the next cell places all three beside Table 3 at once.
 
 #%% code
 published = {"numStars": -0.80, "numForks": -0.76, "numSubscribers": -0.70}
@@ -724,24 +674,21 @@ for column, table3 in published.items():
     compare_to_paper(f"{column}, (OSS4SG/OSS) - 1", raw, table3, tol=0.05)
 
 #%% md
-Three metrics, three negative ratios, three lines reading `DIFFERS`.
+Three metrics produced three negative ratios and three lines reading `DIFFERS`.
 
-Direction reproduced three times out of three. Magnitude reproduced zero times out of
-three, and every raw ratio sits below the published one, which is what you would expect if
-the published figures were computed on a normalised quantity and yours were not. That is
-the whole result an unnormalised median can support.
+Direction reproduced three times out of three. Magnitude reproduced zero times out of three, and
+every raw ratio sits below the published one, which is the expected outcome if the published
+figures were computed on a normalised quantity and these were not.
 
 ## Where this goes
 
-As the last thing you do here, run Restart Kernel and Run All Cells once and watch the
-bracket numbers count from 1 to the foot of the page with no gaps in the sequence. That run
-is the one that settles whether this page does what it claims.
+Run Restart Kernel and Run All Cells once, and check that the bracket numbers count from 1 to the
+foot of the page with no gaps.
 
-Notebook 01 leaves Python alone entirely and opens github.com, so that a commit, a branch,
-a pull request and a fork stop being words and become things you have pointed at. From
-notebook 02 the GitHub API starts producing the data this file was scraped from. By
-notebook 08 you rebuild the filter that took 1,039 candidate repositories down to the set
-these two files came from, and the five missing rows stop being a note in the margin.
+Notebook 01 leaves Python aside and opens github.com, so that a commit, a branch, a pull request
+and a fork become objects rather than terms. From notebook 02 the GitHub API begins producing the
+data this file was scraped from. Notebook 08 rebuilds the filter that reduced 1,039 candidate
+repositories to the set these two files came from, and the five missing rows are resolved there.
 
 #%% md
 ## References

@@ -1,40 +1,32 @@
 #%% md
 # 03. Commits through the API
 
-A commit that comes back from GitHub's API spreads its fields over three levels, and two of
-those fields are called `author`. They are not the same thing.
-One is a name and an email typed into a git config file by whoever ran `git commit`, and
-nothing checks it. The other is a GitHub account, and it is `null` whenever GitHub cannot
-match that email to one. Count contributors by the wrong one and every bot, every deleted
-account and every person who never linked their commit email disappears from the count
-without an error message.
+A commit returned by GitHub's REST API carries two fields named `author`, at two levels of
+the response and under two different schemas. One holds a name and an email address typed
+into a git config file by whoever ran `git commit`, and nothing validates it. The other is
+a GitHub account, and it is `null` whenever GitHub cannot match that email address to one.
+A contributor count computed from the account field silently omits every bot, every deleted
+account, and everyone who never linked their commit email.
 
-Three things happen on this page. You build a scrollable table of forty six fields across
-the two commit endpoints, forty three of them carrying the type and nullability GitHub's
-own OpenAPI schema gives them [2] and three read off the cached response, because the
-schema material behind this notebook names those three without their types. No single
-response carries all forty six: the list endpoint returns nine top-level keys and the
-single-commit endpoint eleven. You
-watch 60 cached commits from two real repositories show you the difference between the two
-`author` fields, and between the two dates every commit carries. Then you compute, from
-three numbers and one division, how long it would take to pull line counts for this
-paper's whole corpus through the API [1]. That last number is the reason notebook 06
-clones repositories instead of calling endpoints.
+Forty six fields are documented across the two commit endpoints, forty three typed from
+GitHub's own OpenAPI schema [2] and three read off the cached response, which the schema
+material behind this notebook names without their types. No single response carries all
+forty six, and the fields the list endpoint omits cost one further request per commit.
+Applied to this paper's corpus, that cost is why notebook 06 clones repositories instead of
+calling endpoints [1].
 
-Nothing here touches the network. Every response was fetched once and written to
-`../data/cache/`, so this notebook runs with the wifi off and with no token.
+No cell issues a network request. Every response was fetched once and written to
+`../data/cache/`, so the notebook runs without connectivity and without a token.
 
 ## Setup
 
-Three imports and a path. `tutorial.github_api` wraps the request, holds the cache, and
-reads your token from a `.env` file if you have one, which keeps tokens out of notebooks
-where they get committed by accident. `get()` returns a pair: the parsed JSON, and a
-string saying whether it came from `cache` or `network`. Watch that second value on every
-call in this notebook. It should read `cache` every time.
+`tutorial.github_api` wraps the request, holds the cache, and reads a token from a `.env`
+file when one is present, which keeps tokens out of notebooks. `get()` returns the parsed
+JSON and a string recording whether the response came from `cache` or `network`; that
+second value should read `cache` on every call here.
 
-The header block that wrapper sends pins `X-GitHub-Api-Version: 2022-11-28`. GitHub
-date-versions its REST API, and requests without that header default to exactly that
-version [12], so pinning it costs nothing and stops a future release from changing what
+The wrapper pins `X-GitHub-Api-Version: 2022-11-28`. Requests without that header default
+to exactly that version [12], so pinning it prevents a future release from changing what
 these cells print.
 
 #%% code
@@ -53,14 +45,12 @@ gh.offline_banner(gh.get_token())
 #%% md
 ## What is in the cache
 
-Two repositories, chosen because they behave differently in ways this notebook needs.
-
-`chaynHQ/little-window` is an OSS4SG project: a chatbot for survivors of domestic abuse.
-`philc/vimium` is a conventional OSS project: keyboard shortcuts for Chrome. For each one
-the cache holds a page of 30 commits from the list endpoint, and the full single-commit
-response for the newest of those 30.
-
-That gives four objects and two endpoints, which is what the rest of the page needs.
+The cache holds two repositories, selected because they behave differently in ways this
+notebook requires. `chaynHQ/little-window` is an OSS4SG project: a chatbot for survivors of
+domestic abuse. `philc/vimium` is a conventional OSS project: keyboard shortcuts for
+Chrome. For each, the cache holds a page of 30 commits from the list endpoint and the full
+single-commit response for the newest of those 30, giving four objects across two
+endpoints.
 
 #%% code
 little_window, source_a = gh.get("/repos/chaynHQ/little-window/commits",
@@ -74,10 +64,10 @@ print(f"vimium         {len(vimium):>3} commits  from {source_b}")
 #%% md
 The list endpoint returns a JSON array, so `little_window` is a Python list of dicts and
 `little_window[0]` is the newest commit on the default branch. The single-commit endpoint
-returns one object, so the two variables below are dicts, not lists.
+returns one object, so the two variables below are dicts rather than lists.
 
-Both single commits are the newest commit of their repository, which means the same commit
-is about to appear in two shapes.
+Both single commits are the newest commit of their repository, so the same commit appears
+in two shapes.
 
 #%% code
 lw_sha = little_window[0]["sha"]
@@ -92,22 +82,19 @@ print(f"vimium        {vi_sha[:7]}  {len(vi_one)} top-level keys  from {source_d
 #%% md
 ## The three levels
 
-Nine keys came back from the list endpoint and eleven from the single-commit endpoint. The
-two extra keys are the whole second half of this notebook, so hold that thought.
-
-Every commit response is organised in three levels, and GitHub's schema gives each level a
-name it uses consistently across its documentation [2].
+Nine keys came back from the list endpoint and eleven from the single-commit endpoint.
+Every commit response is organised in three levels, each named consistently across GitHub's
+schema and documentation [2].
 
 The **top level** is GitHub's view of the commit: identifiers, URLs, and the accounts it
-managed to match. The **`commit` object** underneath it is git's own view: the raw fields
-that live inside the commit object in the repository, which GitHub reads and does not
-write. The **account objects** at `author` and `committer` use a schema GitHub calls
-`Simple User`, documented as "A GitHub user", while the ones at `commit.author` and
-`commit.committer` use a different schema called `Git User`, documented as
-"Metaproperties for Git author/committer information" [2].
+managed to match. The **`commit` object** underneath is git's own view, the raw fields
+stored in the repository, which GitHub reads and does not write. The **account objects** at
+`author` and `committer` use a schema GitHub calls `Simple User`, documented as "A GitHub
+user", while those at `commit.author` and `commit.committer` use a different schema called
+`Git User`, documented as "Metaproperties for Git author/committer information" [2].
 
-Two schemas, two levels, both named author. Print the top-level keys and the nesting shows
-up on its own.
+Two schemas at two levels share the name `author`. Printing the top-level keys exposes the
+nesting.
 
 #%% code
 for key, value in little_window[0].items():
@@ -118,19 +105,13 @@ for key, value in little_window[0].items():
 #%% md
 ## The field table
 
-What follows is the centrepiece of this notebook: every documented field, its type,
-whether it can be null, and what it holds. The types and the nullability come from the
-OpenAPI schema GitHub embeds in its own documentation page [2], with three exceptions
-marked in place where they arrive, not from looking at one response and guessing. Those
-two sources disagree more often than you would like. A field
-that happens to be filled in on the commit in front of you is not a field that is always
-filled in.
+The table records every documented field, its type, whether it can be null, and what it
+holds. Types and nullability come from the OpenAPI schema GitHub embeds in its own
+documentation page [2], with three exceptions marked in place, rather than from inspecting
+one response. The two sources disagree frequently, and a field that happens to be filled in
+on one commit is not a field that is always filled in.
 
-The table is built as a plain Python list of tuples across the next six cells, one group
-per level, then handed to pandas at the end. Reading it as source is part of the point:
-there is no magic between GitHub's documentation and the rows below.
-
-Start with the top level, eleven fields.
+The top level has eleven fields.
 
 #%% code
 FIELDS = [
@@ -150,17 +131,16 @@ FIELDS = [
 print(f"{len(FIELDS)} top-level fields")
 
 #%% md
-One row in that group is worth a second look. `node_id` is not a second SHA. It is
-GitHub's global identifier for the same object in its GraphQL API, a different namespace
-entirely: "In REST, the global node ID field is named `node_id`. In GraphQL, it's an `id`
-field on the node interface" [10]. Carry that string into a GraphQL query and you get the
-same commit back.
+`node_id` is not a second SHA. It is GitHub's global identifier for the same object in the
+GraphQL API, a different namespace entirely: the REST field named `node_id` corresponds to
+the `id` field on the GraphQL node interface [10], and the same string carried into a
+GraphQL query returns the same commit.
 
-Ten more rows cover what sits under `commit`: its own seven keys, plus the three
+Ten further rows cover what sits under `commit`: its own seven keys, plus the three
 sub-fields of `commit.author`. These are git's fields, written into the repository by the
-`git commit` that created them, and read back by GitHub without modification. `tree`
-points at the snapshot of the whole file structure at this commit, which is a different
-object in a different API.
+`git commit` that created them and read back by GitHub without modification. `tree` points
+at the snapshot of the whole file structure at this commit, a different object in a
+different API.
 
 The three sub-fields of `commit.author` have the same shape on `commit.committer`, so the
 table lists them once.
@@ -182,15 +162,13 @@ FIELDS += [
 print(f"{len(FIELDS)} fields so far")
 
 #%% md
-Now the account objects. GitHub's schema calls this type `Simple User` and describes it in
-two words, "A GitHub user", and the research behind this notebook names three of its
-fields without giving their types. Those three rows therefore take their type from the
-cached response rather than from the schema, which is a smaller claim and is marked as
-such here so you know which is which.
+GitHub's schema calls the account type `Simple User` and describes it in two words, "A
+GitHub user". The research material behind this notebook names three of its fields without
+giving their types, so those three rows take their type from the cached response rather
+than from the schema. That is the smaller claim, and the table marks it as such.
 
-The full object carries a good deal more than three keys, almost all of them URLs pointing
-back into other parts of the API. Print them next to the table rows and the proportion is
-the lesson.
+The full object carries a good deal more than three keys, almost all of them URLs into
+other parts of the API.
 
 #%% code
 FIELDS += [
@@ -203,14 +181,13 @@ print(f"{len(lw_one['author'])} keys in the cached account object:")
 print(", ".join(sorted(lw_one["author"])))
 
 #%% md
-Nineteen keys, of which `login` and `id` do the work. The numeric `id` is the one to store
-if you are keeping a record: a person can change their username, and every URL above
-changes with it, but the `id` does not move.
+Nineteen keys, of which `login` and `id` carry the information. The numeric `id` is the
+field to store in a record: a username can change, and every URL above changes with it,
+whereas the `id` does not move.
 
-Three small groups left. `parents` is an array because a merge commit has two entries in
-it and the very first commit of a repository has none. `stats` holds three integers and
-appears only on the single-commit endpoint, which is the asymmetry this notebook turns on
-shortly.
+`parents` is an array because a merge commit has two entries in it and the very first
+commit of a repository has none. `stats` holds three integers and appears only on the
+single-commit endpoint.
 
 #%% code
 FIELDS += [
@@ -225,16 +202,15 @@ FIELDS += [
 print(f"{len(FIELDS)} fields so far")
 
 #%% md
-Eleven fields describe one changed file. GitHub calls this type `Diff Entry`. Two of the
-eleven are conditional, and both conditions bite in practice: `patch` goes missing on
-diffs GitHub considers too large, and `previous_filename` appears only when a file was
-renamed.
+Eleven fields describe one changed file, under a type GitHub calls `Diff Entry`. Two are
+conditional, and both conditions occur in practice: `patch` is absent on diffs GitHub
+considers too large, and `previous_filename` appears only when a file was renamed.
 
-There is a ceiling on the array itself, quoted from the documentation [2]: "If there are
-more than 300 files in the commit diff and the default JSON media type is requested, the
-response will include pagination link headers for the remaining files, up to a limit of
-3000 files." A commit that touches more than 3000 files will not show you all of them
-through this endpoint at all.
+The array itself has a ceiling, quoted from the documentation [2]: "If there are more than
+300 files in the commit diff and the default JSON media type is requested, the response
+will include pagination link headers for the remaining files, up to a limit of 3000 files."
+A commit that touches more than 3000 files cannot be retrieved in full through this
+endpoint.
 
 #%% code
 FIELDS += [
@@ -254,7 +230,7 @@ FIELDS += [
 print(f"{len(FIELDS)} fields so far")
 
 #%% md
-Five fields for the signature check, and three of the five are nullable. On an unsigned
+Five fields record the signature check, and three of the five are nullable. On an unsigned
 commit, which is most commits, `signature`, `payload` and `verified_at` are all `null` at
 once.
 
@@ -271,8 +247,8 @@ fields = pd.DataFrame(FIELDS, columns=["field", "type", "nullable", "what it hol
 print(fields.shape)
 
 #%% md
-Forty six rows and four columns. Scroll it, and come back to it whenever a later notebook
-names a field you do not recognise.
+Forty six rows and four columns. The table serves as the reference for any field name a
+later notebook uses.
 
 #%% code
 pd.set_option("display.max_rows", 60)
@@ -281,9 +257,8 @@ pd.set_option("display.max_colwidth", 62)
 fields
 
 #%% md
-One slice of that table is worth pulling out on its own, because it is the one that breaks
-code. A third of the forty six fields can legitimately be absent or null, and the two you
-will meet first are the two `author` fields.
+A third of the forty six fields can legitimately be absent or null, and the two `author`
+fields are the pair encountered first.
 
 #%% code
 maybe_missing = fields[~fields["nullable"].str.startswith(("no", "see", "set", "present"))]
@@ -296,7 +271,7 @@ maybe_missing[["field", "nullable"]]
 
 `verification.reason` is an enum with thirteen values, quoted here from GitHub's
 documentation [2]. Three of them, `no_user`, `unverified_email` and `bad_email`, are keyed
-on the **committer's** email specifically, not the author's. Signature verification
+on the **committer's** email address specifically, not the author's. Signature verification
 vouches for whoever applied the commit, which is not always whoever wrote it.
 
 #%% code
@@ -319,8 +294,8 @@ REASONS = [
 pd.DataFrame(REASONS, columns=["reason", "GitHub's description"])
 
 #%% md
-Two of those thirteen turn up in the cache. Before running the next cell, predict which
-two, and predict which repository produces which.
+Two of those thirteen occur in the cache. Predict which two, and which repository produces
+each, before running the cell below.
 
 #%% code
 signing = pd.DataFrame(
@@ -335,35 +310,32 @@ signing.value_counts().to_frame("commits")
 #%% md
 Twenty eight of little-window's thirty commits are `verified: true` with reason `valid`,
 and the committer account on all twenty eight is one login, `web-flow`. That login is not
-any of the three accounts those same thirty commits give as author, which are `sophieheb`,
-`dependabot[bot]` and `snyk-bot`. Whatever `web-flow` is, it applied and signed commits
-written by three different people, so the signature says nothing about any of the three.
+among the three accounts those same thirty commits give as author, which are `sophieheb`,
+`dependabot[bot]` and `snyk-bot`. `web-flow` applied and signed commits written by three
+different people, so the signature attests to none of the three.
 
 The other two little-window commits and all thirty vimium commits read `unsigned`. On both
-of little-window's two the committer login is `sophieheb`, the same account as the author.
+of little-window's two, the committer login is `sophieheb`, the same account as the author.
 
-So `verified: true` here does not mean a human proved their identity. It means one
-particular committer applied the commit, and the column tells you about that committer
-rather than about the author. Reading it as a trust signal about the author is the mistake
-it invites.
+`verified: true` therefore does not mean a human proved their identity. It means one
+particular committer applied the commit, and the column describes that committer rather
+than the author.
 
 ## Identity, the field that breaks contributor counts
 
-Here is GitHub's own sentence, and it is the cleanest statement of the mechanism [3]:
+GitHub states the mechanism directly [3]:
 
 > "GitHub links a commit to a user by matching the email address in the commit header to
 > an email address on a GitHub account. If your commits are linked to the wrong user or no
 > user, update your Git email settings and add the email address to your account."
 
-The commit header is written by git on the machine where the commit was made. GitHub reads
-it afterwards and tries to find a matching account: "GitHub uses the email address set in
-your local Git configuration to associate commits pushed from the command line with your
-account on GitHub" [4].
+The commit header is written by git on the machine where the commit was made, and GitHub
+matches it afterwards: "GitHub uses the email address set in your local Git configuration
+to associate commits pushed from the command line with your account on GitHub" [4].
 
-Two fields, two different guarantees. `commit.author.name` and `commit.author.email` are
-free text that git never checked. Anyone can set `git config user.email` to any address
-and commit under it. The top-level `author.login` is the result of GitHub's lookup, and
-lookups fail.
+`commit.author.name` and `commit.author.email` are free text that git never checked; any
+address can be set through `git config user.email` and committed under. The top-level
+`author.login` is the result of GitHub's lookup, and lookups fail.
 
 Put all 60 cached commits into one table and take the distinct rows.
 
@@ -385,27 +357,26 @@ identity = pd.DataFrame(identity_rows(little_window, "little-window")
 print(identity.shape)
 
 #%% md
-Sixty rows, one per cached commit, four columns. Collapsing it to the distinct rows turns
-60 commits into however many identities they actually represent. Expect fewer than ten.
+Sixty rows, one per cached commit, four columns. Reducing the table to its distinct rows
+gives the number of identities those 60 commits represent. Expect fewer than ten.
 
 #%% code
 identity.drop_duplicates()
 
 #%% md
-Seven distinct identities across 60 commits, and read the columns against each other
-before moving on.
+Seven distinct identities across 60 commits.
 
-The `Sophie Hebdidge` row is the one to sit with. `Sophie Hebdidge` and `sophieheb` are
-two different strings in `commit.author.name`, they share one email address, and GitHub
-resolves both to the same `author.login`. One human, two git identities, because two
-machines had two different `git config user.name` values.
+The `Sophie Hebdidge` row is the informative one. `Sophie Hebdidge` and `sophieheb` are two
+different strings in `commit.author.name`, they share one email address, and GitHub
+resolves both to the same `author.login`. One person, two git identities, because two
+machines held two different `git config user.name` values.
 
-That is the entire problem the paper's Section 4.2.1 has to solve. It evaluates three
+That is the problem the paper's Section 4.2.1 has to solve. It evaluates three
 identity-resolution methods, email-based matching, username and email normalisation, and a
 machine-learning approach over usernames, emails and commit fingerprints, and finds no
 statistically significant difference between them (Kruskal-Wallis, p = 0.94) [1]. The lab's
 extraction script works on the git-level identity, pulling `%an <%ae>`, author name and
-author email, out of `git log`. Not the GitHub account.
+author email, out of `git log`, not the GitHub account.
 
 Count how often the two disagree in the cache.
 
@@ -419,10 +390,10 @@ print(f"distinct author.login:        {identity['author.login'].nunique()}")
 
 #%% md
 Thirty four of 60 disagree, and the three counts come apart: seven names, six emails, six
-logins. Counting contributors by name gives one answer, by email another.
+logins. Counting contributors by name gives one answer and by email another.
 
-Now the null case. Predict the count before running the cell: how many of these 60 commits
-have a top-level `author` of `null`?
+Predict how many of these 60 commits have a top-level `author` of `null` before running the
+cell below.
 
 #%% code
 nulls = identity["author.login"].isna().sum()
@@ -432,22 +403,21 @@ print(f"top-level author is null in {nulls} of {len(identity)} cached commits")
 #%% md
 Zero.
 
-That is an honest result from a small sample and not a general one, so do not carry it
-forward as a rule. These are 60 recent commits from two live, healthy projects. Every
-contributor in them, including both bots, has a working GitHub account with the commit
-email attached. `dependabot[bot]` commits from `49699333+dependabot[bot]@users.noreply.github.com`,
-an address GitHub issues and therefore always matches.
+That is an honest result from a small sample and not a general one. These are 60 recent
+commits from two live, healthy projects, and every contributor in them, including both
+bots, has a working GitHub account with the commit email attached. `dependabot[bot]`
+commits from `49699333+dependabot[bot]@users.noreply.github.com`, an address GitHub issues
+and therefore always matches.
 
-The null case is real and this sample does not contain it. It shows up on commits older
-than the contributor's account, on contributors who deleted their account, on bots that
-push from an address nobody registered, and on anyone who set `git config user.email` to a
-work address they never added to their profile. In a project's full history, going back
-years, those accumulate.
+The null case is real and absent here. It occurs on commits older than the contributor's
+account, on contributors who deleted their account, on bots that push from an address
+nobody registered, and on anyone who set `git config user.email` to a work address never
+added to their profile. Over a full project history, those accumulate.
 
-Which is why the safe rule does not depend on the sample: count contributors on
-`commit.author.email`, the field that is always there, and normalise it yourself. Counting
-on `author.login` means every unmatched commit becomes a `None` you have to handle, and
-`None` does not raise anything when you group by it. It quietly becomes a category.
+The safe rule therefore does not depend on the sample: count contributors on
+`commit.author.email`, the field that is always there, and normalise it. Counting on
+`author.login` turns every unmatched commit into a `None`, which raises nothing when
+grouped on and becomes a category of its own.
 
 ### If you see this
 
@@ -455,9 +425,9 @@ on `author.login` means every unmatched commit becomes a `None` you have to hand
 TypeError: 'NoneType' object is not subscriptable
 ```
 
-You wrote `commit["author"]["login"]` on a commit where GitHub found no matching account.
-Python is telling you `commit["author"]` was `None` and `None` has no keys. The fix is the
-guard used in the cell above:
+This follows from `commit["author"]["login"]` on a commit where GitHub found no matching
+account: `commit["author"]` was `None`, and `None` has no keys. The fix is the guard used
+in the cell above:
 
 ```python
 account = c["author"]
@@ -465,18 +435,17 @@ login = account["login"] if account else None
 ```
 
 The schema also allows an empty dict `{}` in place of `None` [2], so `if account` is the
-right test rather than `if account is not None`: an empty dict is falsy too.
+right test rather than `if account is not None`, because an empty dict is falsy too.
 
 ## Author date against committer date
 
 Every commit carries two timestamps and no others. There is no "pushed" field on a commit
 object anywhere in the forty six rows above.
 
-Git's own book draws the line in one sentence: "The author is the person who originally
-wrote the work, whereas the committer is the person who last applied the work" [5]. Git
-backs the two with separate environment variables, `GIT_AUTHOR_DATE` and
-`GIT_COMMITTER_DATE`, so they are two genuine records rather than one value displayed
-twice [6].
+Pro Git draws the line in one sentence: "The author is the person who originally wrote the
+work, whereas the committer is the person who last applied the work" [5]. Git backs the two
+with separate environment variables, `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE`, so they
+are two records rather than one value displayed twice [6].
 
 They diverge whenever a commit's content was created at one moment and mechanically
 re-applied at another: applying a patch, cherry-picking, rebasing, amending, or merging a
@@ -484,7 +453,7 @@ pull request through GitHub's web interface, where "Rebase and merge" adds each 
 the base branch without a merge commit [11].
 
 Predict, for each repository, how many of the 30 cached commits have an author date that
-differs from the committer date. Write both numbers down before running the cell.
+differs from the committer date. Record both numbers before running the cell.
 
 #%% code
 for repo, commits in [("little-window", little_window), ("vimium", vimium)]:
@@ -498,7 +467,7 @@ and the same code produced both.
 
 Twenty eight of little-window's thirty were committed by an account none of their authors
 used, and on none of the thirty did the two dates come apart. vimium's came apart twenty
-nine times. Look at what the committer dates in vimium actually do.
+nine times.
 
 #%% code
 from datetime import datetime
@@ -516,15 +485,15 @@ print(f"newest three: {committer_dates[-3:]}")
 
 #%% md
 One commit was written 59 days before its committer date. The three newest committer
-timestamps sit three seconds apart from each other, which is not how a human writes three
-commits. It is consistent with a rebase, where git recreates each commit on a new parent,
-the author date rides along untouched, and the committer date becomes the moment the rebase
-ran. It is equally consistent with a patch applied by `git am`, and a cherry-pick, an amend
-and a squash-merge leave the same signature. Nothing in the response says which of them ran
-here, so name the shape and not the cause.
+timestamps sit three seconds apart, which is not the interval at which a person writes
+three commits. It is consistent with a rebase, where git recreates each commit on a new
+parent, the author date rides along untouched, and the committer date becomes the moment
+the rebase ran. A patch applied by `git am`, a cherry-pick, an amend and a squash-merge
+leave the same signature. Nothing in the response identifies which of them ran here, so the
+shape can be named and the cause cannot.
 
-Order a project's history by committer date and that rebase reorders two months of work
-into three seconds. Order it by author date and the history is the one that happened.
+Ordering a project's history by committer date collapses two months of work into three
+seconds. Ordering it by author date preserves the history that occurred.
 
 The MSR community has a direct recommendation on this [7]:
 
@@ -534,29 +503,24 @@ The MSR community has a direct recommendation on this [7]:
 > recommend most studies utilize the author date instead of committer date. Most of the
 > time, the two dates are identical. [...]"
 
-Two elisions, and say what both of them held. The first is one sentence defining the
-committer date as the last date on which the commit was modified. The second is a closing
-caveat that rebase-heavy workflows, on review platforms such as Gerrit, need a technique
-beyond preferring the author date, and the authors cite one.
+The first elision defined the committer date as the last date on which the commit was
+modified. The second cautioned that rebase-heavy workflows, on review platforms such as
+Gerrit, need a technique beyond preferring the author date, and cited one.
 
-What does the paper behind this series do? The paper's text does not say. It never names
-either date. The lab's extraction script settles it in code instead: its `git log` format
-string pulls `%ad`, which is git's placeholder for the author date, not `%cd`. So the
-author date is what was used in practice, recovered from the implementation rather than
-stated in the write-up, and this notebook reports it that way.
+The paper behind this series never names either date. The lab's extraction script settles
+the question in code instead: its `git log` format string pulls `%ad`, git's placeholder
+for the author date, not `%cd`. The author date was therefore used in practice, recovered
+from the implementation rather than stated in the write-up.
 
-Say which date you mean, in your own methods section, in one sentence. It costs a line and
-it is the kind of thing a reviewer asks about.
+State which date is meant, in one sentence, in the methods section. Reviewers ask about it.
 
 ## What the list endpoint will not give you
 
-Back to the two extra keys from the very first comparison.
+The paper's code churn metric is the sum of insertions and deletions per commit [1], and
+the field table gives `stats.additions` and `stats.deletions` as exactly that.
 
-The paper's code churn metric is the sum of insertions and deletions per commit [1]. The
-field table says `stats.additions` and `stats.deletions` hold exactly that.
-
-The next cell sets the two sets of keys against each other, and then checks all thirty list
-entries rather than resting the answer on the first one.
+The next cell sets the two sets of keys against each other and checks all thirty list
+entries, not only the first.
 
 #%% code
 list_keys = set(little_window[0])
@@ -567,15 +531,13 @@ print("in the list but not in the single commit:", sorted(list_keys - single_key
 print("any of the 30 list entries carrying stats:", any("stats" in c for c in little_window))
 
 #%% md
-It does not. Not on the first entry, not on any of the thirty.
+It does not. Not on the first entry, and not on any of the thirty.
 
 Both endpoints share one schema in GitHub's OpenAPI document, so `stats` and `files` are
 declared as available properties on both. The example response GitHub publishes for List
 commits carries neither, and the example for Get a commit carries both [2]. The cache
-agrees with the examples rather than with the shared schema, which is a useful reminder
-that a declared field and a returned field are two different things.
-
-Here is what the single-commit endpoint gives you for the same two commits.
+agrees with the examples rather than with the shared schema: a declared field and a
+returned field are two different things.
 
 #%% code
 for repo, one in [("little-window", lw_one), ("vimium", vi_one)]:
@@ -587,11 +549,11 @@ for repo, one in [("little-window", lw_one), ("vimium", vi_one)]:
 #%% md
 `{'total': 6, 'additions': 3, 'deletions': 3}` for little-window and
 `{'total': 38, 'additions': 23, 'deletions': 15}` for vimium. The per-file numbers add up
-to the same totals, which is the check worth running once on a new endpoint before you
-trust an aggregate.
+to the same totals, which is the check to run once on a new endpoint before trusting an
+aggregate.
 
-Those six numbers exist only on the second endpoint. To get them for every commit of a
-project, you make one request per commit.
+Those six numbers exist only on the second endpoint, so obtaining them for every commit of
+a project requires one request per commit.
 
 ### If you see this
 
@@ -599,22 +561,20 @@ project, you make one request per commit.
 KeyError: 'stats'
 ```
 
-You reached for `stats` on an entry from the commit list. The key is not there, and pandas
-will not warn you either: build a DataFrame from a list of commit dicts and there is no
-`stats` column to select. The fix is a second request per commit, to
-`/repos/{owner}/{repo}/commits/{sha}`, which is exactly the cost the next section makes
-you compute.
+`stats` was requested on an entry from the commit list. The key is not there, and pandas
+gives no warning either: a DataFrame built from a list of commit dicts has no `stats`
+column to select. The fix is a second request per commit, to
+`/repos/{owner}/{repo}/commits/{sha}`, at the cost computed below.
 
 ## What that costs
 
-Three numbers, one division, and it decides the architecture of the whole study.
+Three numbers and one division decide the architecture of the whole study. The corpus
+behind this paper runs to more than three million commits [1]. Churn needs one request per
+commit, because the list endpoint does not carry it. An authenticated GitHub token is
+allowed 5,000 requests an hour, which is the ceiling notebook 02 measured.
 
-The corpus behind this paper runs to more than three million commits [1]. Churn needs one
-request per commit, because the list endpoint does not carry it. An authenticated GitHub
-token is allowed 5,000 requests an hour, which is the ceiling notebook 02 measured.
-
-Predict how long a single pass takes before you run the cell. Hours, days, or years. Write
-the unit down as well as the number, because the unit is the surprise.
+Predict the duration of a single pass before running the cell: hours, days, or years.
+Record the unit as well as the number.
 
 #%% code
 commits_in_corpus = 3_000_000
@@ -630,36 +590,33 @@ print(f"days:            {hours / 24:>12,.1f}")
 print(f"years:           {hours / 24 / 365.25:>12,.2f}")
 
 #%% md
-600 hours. Twenty five days, and the unit is days rather than years, which is worth having
-been wrong about in either direction.
+600 hours. Twenty five days, and the unit is days rather than years.
 
-Twenty five days of requesting without a single pause, retry, failure or competing
-process, to collect two integers per commit. It assumes you spend one hundred percent of
-the quota on churn and nothing on repository metadata, issues or pull requests, and it
-assumes not one request fails. Every one of those assumptions makes the real figure
-larger, and none makes it smaller. Add a second pass because a field changed, and the
-collection is longer than the review cycle of the paper it feeds.
+Twenty five days of requesting to collect two integers per commit, and the figure assumes
+the whole quota goes to churn rather than to repository metadata, issues or pull requests,
+with no pause, retry, failure or competing process. Every one of those assumptions makes
+the real figure larger. A second pass, prompted by a changed field, takes longer than the
+review cycle of the paper it feeds.
 
 The paper's stated reason for cloning is one sentence: "The locally cloned repositories
-reduced the mining time to obtain all commits" [1]. On a local clone,
-`git log --numstat` produces per-file insertions and deletions for every commit in the
-history in a single process, in one pass, with no rate limit and no request count at all.
-
-That is notebook 06, and this number is why it exists.
+reduced the mining time to obtain all commits" [1]. On a local clone, `git log --numstat`
+produces per-file insertions and deletions for every commit in the history in a single
+process, with no rate limit and no request count at all. That is notebook 06, and this
+number is why it exists.
 
 ## Following pagination properly
 
-One endpoint behaviour left, because you cannot collect three million of anything without
-it. The list endpoint returned 30 commits, which is the default. The maximum is 100 per
-page [2]. Everything after that arrives one page at a time.
+Collecting three million records requires pagination. The list endpoint returned 30
+commits, which is the default, and the maximum is 100 per page [2]. Everything after that
+arrives one page at a time.
 
-The temptation is to write a loop that appends `?page=2`, `?page=3` and stops when a page
-comes back empty. GitHub's own guidance says not to, and gives the reason [8]: "The query
+A loop that appends `?page=2`, `?page=3` and stops when a page comes back empty is the
+obvious construction, and GitHub's own guidance advises against it [8]: "The query
 parameters in the link URLs may differ between endpoints, however each paginated endpoint
 will use the `page`, `before`/`after`, or `since` query parameters." The parameter name
-that means "next page" is not guaranteed to be `page`.
+meaning "next page" is not guaranteed to be `page`.
 
-Instead every paginated response carries a `Link` header holding the URLs already built.
+Every paginated response instead carries a `Link` header holding the URLs already built.
 Below is a real one, quoted verbatim from GitHub's pagination documentation [8]. Parse it
 rather than reading it.
 
@@ -680,13 +637,12 @@ for rel, url in links.items():
     print(f"  rel={rel:<6} {url}")
 
 #%% md
-Four relations: `prev`, `next`, `last`, `first`. `last` says page 515, so this response
-knows the size of the whole collection and you did not have to discover it by walking into
-an empty page.
+Four relations: `prev`, `next`, `last`, `first`. `last` gives page 515, so this response
+reports the size of the whole collection without a walk into an empty page.
 
-On a live response you never build that dict yourself. `requests` parses the header on
-arrival and hands it back as `response.links`, using GitHub's API as its own worked example
-[9], which makes the collection loop four lines and no arithmetic:
+On a live response the dict does not have to be built by hand. `requests` parses the header
+on arrival and returns it as `response.links`, using GitHub's API as its own worked example
+[9]:
 
 ```python
 while "next" in response.links:
@@ -694,15 +650,14 @@ while "next" in response.links:
     items.extend(response.json())
 ```
 
-The loop ends when the header stops offering a `next`, which is the server telling you it
-is done. `tutorial/github_api.py` has a `paginate()` helper with a deliberately low
-`max_pages`, because a lesson that accidentally walks a thousand pages spends your hourly
-quota on nothing.
+The loop ends when the header stops offering a `next`. `tutorial/github_api.py` provides a
+`paginate()` helper with a deliberately low `max_pages`, because a lesson that walks a
+thousand pages spends the hourly quota on nothing.
 
 ## Which field feeds which metric
 
-Every commit-based number in the paper comes out of the fields above. This is the mapping,
-one row per metric, with the honest answer in the last column.
+Every commit-based number in the paper comes out of the fields above. The table below gives
+one row per metric and states whether the API supplies it at scale.
 
 #%% code
 METRICS = [
@@ -719,22 +674,21 @@ pd.DataFrame(METRICS, columns=["paper metric", "field that supplies it", "API su
 Four of the five come free with the list endpoint. The fifth costs twenty five days, and
 that single row is the reason the study clones.
 
-Note what the last row does not say. The API hands you a name and an email and does no
-identity resolution whatsoever. Merging `Sophie Hebdidge` and `sophieheb` into one
-contributor is work the paper does after collection, not something any endpoint does for
-it [1].
+The API supplies a name and an email address and performs no identity resolution
+whatsoever. Merging `Sophie Hebdidge` and `sophieheb` into one contributor is work the
+paper does after collection, not work any endpoint does for it [1].
 
 ## Exercises
 
-Three, each ending in an assertion that says what went wrong rather than printing
-`AssertionError` at you. Cover the reference line with your hand, write your own version
-in a scratch cell, then compare.
+Each exercise ends in an assertion that states what went wrong rather than reporting a bare
+`AssertionError`. Write your own version in a scratch cell before reading the reference
+line.
 
 ### Exercise 1
 
-`little_window[6]` is a commit by the Snyk bot. Pull its git-level author name into
-`git_name` and its matched GitHub login into `github_login`, then look at the assertion
-before you run it and predict whether the two strings are equal.
+`little_window[6]` is a commit by the Snyk bot. Assign its git-level author name to
+`git_name` and its matched GitHub login to `github_login`, then read the assertion and
+predict whether the two strings are equal before running the cell.
 
 #%% code
 snyk = little_window[6]
@@ -762,17 +716,17 @@ git_name = snyk["commit"]["author"]["name"]
 github_login = snyk["author"]["login"]
 ```
 
-`'Snyk bot'` against `'snyk-bot'`. A space and a capital letter apart, and no string
-comparison you write will join them. This is the smallest possible version of the identity
-problem, and it is sitting in commit seven of a thirty commit sample.
+`'Snyk bot'` against `'snyk-bot'`: a space and a capital letter apart, and no string
+comparison joins them. This is the smallest form of the identity problem, and it sits in
+commit seven of a thirty commit sample.
 
 </details>
 
 ### Exercise 2
 
 Count how many of the 60 cached commits have a top-level `author` of `null`. Work from the
-raw lists rather than from the `identity` DataFrame, so that the guard is yours. The
-assertion expects the number this cache actually holds.
+raw lists rather than from the `identity` DataFrame, so that you write the guard yourself.
+The assertion expects the number this cache actually holds.
 
 #%% code
 null_authors = sum(1 for c in little_window + vimium if not c["author"])
@@ -796,7 +750,7 @@ null_authors = sum(1 for c in little_window + vimium if not c["author"])
 
 `not c["author"]` catches both shapes the schema allows, `None` and the empty dict `{}`
 [2]. Writing `c["author"] is None` passes the empty dict through as if an account had been
-found, and then fails one line later when you ask it for `login`.
+found, and then fails one line later on the request for `login`.
 
 </details>
 
@@ -828,12 +782,12 @@ next_url = {item["rel"]: item["url"]
             for item in requests.utils.parse_header_links(link_header)}["next"]
 ```
 
-On a live response this is `response.links["next"]["url"]` and `requests` has already done
-the parsing [9]. The dict comprehension above is the same operation on a header you are
-holding as a string.
+On a live response this is `response.links["next"]["url"]`, with the parsing already done
+by `requests` [9]. The dict comprehension above performs the same operation on a header
+held as a string.
 
-Note the ordering: `prev` came first in the header and `next` came second. A `.split(",")`
-that takes element zero returns the previous page, and a collection loop built on it walks
+Note the ordering: `prev` came first in the header and `next` second. A `.split(",")` that
+takes element zero returns the previous page, and a collection loop built on it walks
 backwards through the history without ever raising an error.
 
 </details>
@@ -841,13 +795,11 @@ backwards through the history without ever raising an error.
 ## Where this goes
 
 Notebook 04 takes the repository object apart the same way, which is where `pushed_at`
-lives, the field beginners look for on a commit and never find. Notebook 05 does issues
-and pull requests, where the same two-identity problem appears again under different key
-names.
+lives, the field beginners look for on a commit and never find. Notebook 05 does issues and
+pull requests, where the same two-identity problem appears under different key names.
 
-Notebook 06 is the one this page was built to motivate. It clones both of these
-repositories, runs `git log --numstat` over them, and produces the churn numbers that
-twenty five days of API requests would have bought.
+Notebook 06 clones both of these repositories, runs `git log --numstat` over them, and
+produces the churn numbers that twenty five days of API requests would have bought.
 
 ## References
 

@@ -1,15 +1,14 @@
 """Clone repositories, read their history, and write one commit table.
 
-The one-click version of notebooks 06 and 07. Shallow-clones each repository,
-reads the log with a separator that survives commit messages containing
-newlines and commas, drops merge commits, flags bots, normalises contributor
-identities, and computes churn.
+Script form of notebooks 06 and 07. Shallow-clones each repository, reads the
+log with a separator that survives commit messages containing newlines and
+commas, drops merge commits, flags bots, normalises contributor identities,
+and computes churn.
 
     python scripts/extract_commits.py chaynHQ/little-window
     python scripts/extract_commits.py --repo-list repos.txt --keep-merges
 
-Every repository is cached under data/cache/repos/, so a second run costs
-nothing.
+Clones are cached under data/cache/repos/ and reused on subsequent runs.
 """
 
 import argparse
@@ -22,11 +21,11 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CLONE_DIR = REPO_ROOT / "data" / "cache" / "repos"
 
-# A commit message can contain anything, including newlines, commas, quotes,
-# and the ASCII separator characters that look like a safe choice. Git stores
-# 0x1e and 0x1f verbatim, so a parser built on them silently truncates the
-# subject of any commit that contains one. NUL is the byte git cannot store in
-# a commit object, which makes it the only genuinely safe separator here.
+# A commit message may contain newlines, commas, quotes, and the ASCII
+# separator characters. Git stores 0x1e and 0x1f verbatim, so a parser built on
+# them silently truncates the subject of any commit containing one. NUL is the
+# one byte git cannot store in a commit object, and is therefore the only safe
+# separator here.
 FIELD_SEP = "\x00"
 RECORD_SEP = "\x00\x00"
 
@@ -34,9 +33,9 @@ FIELDS = ["commit_sha", "author_name", "author_email", "author_date",
           "committer_name", "committer_email", "committer_date",
           "subject", "parents"]
 
-# The record separator leads rather than trails. With --numstat the file counts
-# print after the header line, so a trailing separator would attach them to the
-# previous commit and every churn figure would come out zero.
+# The record separator leads rather than trails. Under --numstat the file counts
+# follow the header line, so a trailing separator would attach them to the
+# preceding commit and every churn figure would evaluate to zero.
 LOG_FORMAT = "%x00%x00" + "%x00".join(
     ["%H", "%an", "%ae", "%aI", "%cn", "%ce", "%cI", "%s", "%P"])
 
@@ -48,12 +47,12 @@ BOT_PATTERNS = [
     re.compile(r"^(travis|circleci|appveyor|semantic-release)", re.I),
 ]
 
-# These are people, and a bare "bot" substring match calls them robots.
+# Contributor names that match the bot patterns above but belong to people.
 KNOWN_HUMANS = {"greenrobot", "shawnbot", "acrobot", "slowbot", "robot"}
 
 
 def looks_like_a_bot(name):
-    """Heuristic only. It errs in both directions and the notebook shows both."""
+    """Heuristic classification. It yields both false positives and false negatives."""
     if not isinstance(name, str):
         return False
     if name.lower() in KNOWN_HUMANS:
@@ -62,10 +61,10 @@ def looks_like_a_bot(name):
 
 
 def normalise_identity(name, email):
-    """Merge the obvious duplicate identities one person leaves behind.
+    """Collapse the duplicate identities left behind by a single person.
 
-    Deterministic and interpretable, which is why the study chose this family
-    over the machine-learning alternative after finding no significant
+    The study adopted this rule family over the machine-learning alternative
+    because it is deterministic and interpretable, having found no significant
     difference between three methods.
     """
     email = (email or "").strip().lower()
@@ -133,7 +132,7 @@ def enrich(df, repo):
 
 
 def extract(repos, keep_merges=False, keep_bots=False, depth=None):
-    """Run the whole pipeline over a list of repositories."""
+    """Run the pipeline over a list of repositories."""
     frames = []
     for repo in repos:
         path, how = clone(repo, depth=depth)

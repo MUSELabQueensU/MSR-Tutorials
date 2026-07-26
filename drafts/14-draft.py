@@ -1,15 +1,13 @@
 #%% md
 # 14. Redo RQ1 and RQ2
 
-Thirteen notebooks built the parts. This one runs them end to end and puts the result beside
-the published paper, one row per quantity, with a verdict on each.
+The thirteen preceding notebooks each examined one stage of this analysis in isolation; this
+notebook runs every stage in sequence and places the result beside the published paper, one row
+per quantity, with a verdict on each.
 
-No analysis is rewritten here. Every stage calls the module in `scripts/` that the earlier
-notebooks took apart, so the code below is mostly loading, calling and recording. The teaching
-already happened; what is new is watching the parts connect and seeing what survives the trip.
-
-The output is a table of eighteen quantities, and the verdict column is the point of the
-notebook. The rows that end up disagreeing with the paper are the reason it exists.
+No analysis is reimplemented. Every stage calls the module in `scripts/` that an earlier notebook
+covered, so the cells below load, call and record. The output is a table of eighteen quantities,
+and the rows that disagree with the paper are the reason the table exists.
 
 #%% code
 import sys
@@ -31,23 +29,22 @@ print("ready")
 #%% md
 ## Three verdicts, defined before any number is computed
 
-Defining the verdict classes after seeing the results is how a reproduction turns into a
-defence of the original. So they are defined now.
+Verdict classes defined after the results are known turn a reproduction into a defence of the
+original, so they are fixed here.
 
 **match** means the two numbers agree to the precision the paper printed. The paper writes
-`60%`; this series computes 59.7%; rounded to the printed precision those are the same number.
+`60%`; this series computes 59.7%; at the printed precision those are the same number.
 
-**near, with a named cause** means the numbers differ, the difference is small, and there is a
-specific documented reason recorded in `BUILD_LOG.md` under an identifier such as X19. A
-near-match without a named cause is not a near-match. It is a disagreement that has not been
-investigated yet.
+**near, with a named cause** means the numbers differ, the difference is small, and a specific
+documented reason is recorded in `BUILD_LOG.md` under an identifier such as X19. A near-match
+without a named cause is a disagreement that has not yet been investigated.
 
-**disagrees** means the numbers are different and no reason available here accounts for it.
-Two rows below carry this verdict. Neither is rounded, softened, or moved into the "near"
-column, because a reproduction that reports only matches has established nothing.
+**disagrees** means the numbers differ and no reason available here accounts for the gap. Two
+rows below carry this verdict. Neither is rounded, softened, or moved into the near column,
+because a reproduction that reports only matches has established nothing.
 
-Predict, before running anything: of the eighteen quantities in the final table, how many do
-you expect to come out as an exact match? Write the number down.
+State the number of exact matches expected among the eighteen quantities before running
+anything below.
 
 #%% code
 results = []
@@ -70,9 +67,8 @@ AssertionError: unknown verdict: 'matches'
 ```
 
 the verdict argument was not one of the three names. `record` compares against the exact set
-`{"match", "near", "disagrees"}`, so a plural, a capital letter or a synonym such as `agrees`
-fails on the spot rather than eighteen rows later. The message quotes the string it received,
-which is usually enough to see the typo without opening the function.
+`{"match", "near", "disagrees"}`, so a plural, a capital letter, or a synonym such as `agrees`
+fails immediately rather than eighteen rows later. The message quotes the string it received.
 
 #%% md
 ## Stage 1: the catalogue
@@ -92,8 +88,8 @@ ModuleNotFoundError: No module named 'scripts'
 
 the first cell of this notebook has not run. `scripts/` sits one level above `notebooks/`, so
 nothing inside it is importable until `sys.path.insert(0, "..")` has executed in this kernel.
-Restarting the kernel and jumping straight to a later stage produces this every time, because
-each stage imports its own module. Run the cell at the top, then come back.
+Each stage imports its own module, so restarting the kernel and resuming at a later stage
+produces this error every time. Run the first cell, then return here.
 
 #%% code
 from scripts.filter_projects import load_catalogue, apply_filters
@@ -109,14 +105,13 @@ record("Initial catalogue", f"{n_total:,} ({n_sg}/{n_oss})", "1,039 (422/617)", 
 #%% md
 ## Stage 2: filtering
 
-Five criteria, applied in order: at least 10 contributors, at least 500 commits, at least 50
-closed pull requests, activity within the year before the cutoff, and a lifespan of at least
-365 days.
+The pipeline applies five criteria in order: at least 10 contributors, at least 500 commits, at
+least 50 closed pull requests, activity within the year before the cutoff, and a lifespan of at
+least 365 days.
 
-The contributor test reads `numAuthenticatedContributors` rather than `numContributors`. That
-is what the study's own scraper does, and it is the choice that brings the per-step removals
-within five projects of the published ones instead of within sixty four. Notebook 08 works
-through why.
+The contributor test reads `numAuthenticatedContributors` rather than `numContributors`, which is
+what the study's own scraper does and which brings the per-step removals within five projects of
+the published ones instead of within sixty four. Notebook 08 establishes why.
 
 Expect 284 survivors, 194 OSS4SG and 90 conventional OSS, against the paper's 289 (198/91).
 
@@ -138,24 +133,20 @@ print(f"{len(results)} rows recorded")
 #%% md
 ### Why 284 and not 289
 
-The gap has a named cause and it is worth more than the five projects it costs.
+The study's activity test computes `datetime.now() - timedelta(days=365)` at the moment it runs,
+so the answer depends on the day the script was executed. The shipped `Active`/`Inactive` split
+was frozen in February 2025 and the paper's Table 1 came from an earlier run, so the two disagree
+by 5 projects on the activity step and by 5 on the total. `BUILD_LOG.md` records this as X25.
 
-The study's activity test computes `datetime.now() - timedelta(days=365)` at the moment it
-runs. The answer therefore depends on the day the script was executed. The shipped
-`Active`/`Inactive` split was frozen in February 2025 and the paper's Table 1 came from an
-earlier run, so the two disagree by 5 projects on the activity step and by 5 on the total.
-`BUILD_LOG.md` records this as X25.
-
-A filter that reads the clock cannot be reproduced by anyone, including its authors. Pinning
-the cutoff to an explicit date, which `filter_projects.py` does with `--cutoff`, costs one
-argument and removes the problem entirely. This is the single clearest argument in the series
-for why a reproducible study fixes its dates in the code.
+A filter that reads the clock cannot be reproduced by anyone, including its authors. Pinning the
+cutoff to an explicit date, which `filter_projects.py` does with `--cutoff`, costs one argument
+and removes the problem.
 
 ## Stage 3: core contributors
 
 The paper defines core contributors as the top 20 percent of a project's contributors who were
 responsible for 80 percent of its total commits [1]. That sentence names two rules and assumes
-they pick the same people.
+they select the same people.
 
 `scripts/core_contributors.py` implements both so the assumption can be tested. The commit
 table holds 44,286 commits over 21 projects. Expect the two rules to disagree on all 21.
@@ -173,11 +164,11 @@ print(comparison.head(4).to_string(index=False))
 
 #%% md
 On `square_okhttp` the commit-share rule names 3 core contributors and the headcount rule names
-51, and they agree on 3. Seventeen times as many people, from one sentence read two ways.
+51, and they agree on 3. One sentence read two ways yields seventeen times as many people.
 
-The study's own code implements the commit-share half, so that is what this notebook carries
-forward. Every downstream number depends on that reading, and the paper does not say which half
-it meant.
+The study's own code implements the commit-share half, so that is the reading this notebook
+carries forward. Every downstream number depends on it, and the paper does not state which half
+was intended.
 
 #%% code
 flagged = flag(commits, rule="commit_share", threshold=0.80)
@@ -193,18 +184,17 @@ print(f"  shipped casual, recomputed core: {int((disagree & flagged.is_core_reco
 print(f"  shipped core, recomputed casual: {int((disagree & flagged.is_core).sum()):,}")
 
 #%% md
-The recomputation lands on the shipped `is_core` column for 99.87 percent of the 44,286
+The recomputation agrees with the shipped `is_core` column on 99.87 percent of the 44,286
 commits. The 0.13 percent that differ split evenly: 28 commits the shipped column calls casual
-and this recomputation calls core, and 28 the other way. Neither set contains the other, so
-there is no systematic direction to the residue, and it touches 2 of the 21 projects.
+and this recomputation calls core, and 28 in the other direction. Neither set contains the other,
+so the residue has no systematic direction, and it touches 2 of the 21 projects.
 
-That balance is what a boundary choice looks like when it has been made correctly.
 `core_by_commit_share` compares the running total against the target after adding each
-contributor, which excludes the person who crosses 80 percent. Including that person instead,
-which the function will do on request with `include_crosser=True`, drops the agreement to
-93.57 percent and turns the residue into 2,846 one-directional commits with none coming back
-the other way. A lopsided residue is the signature of the wrong boundary; a symmetric one of
-this size is not.
+contributor, which excludes the contributor who crosses 80 percent. Including that contributor
+instead, which the function does on request with `include_crosser=True`, drops the agreement to
+93.57 percent and turns the residue into 2,846 one-directional commits with none in the opposite
+direction. A lopsided residue indicates the wrong boundary; a symmetric residue of this size does
+not.
 
 #%% md
 ## Stage 4: join rates, leave rates, and retention
@@ -213,7 +203,7 @@ A contributor joins a project in the three-month window holding their first comm
 after five months of silence. Per-project averages of both rates ship in
 `data/sample/join_leave_*.csv`, one file per life stage.
 
-The retention ratio is `(J - L) / (J + L)`, bounded between -1 and +1, zero when arrivals
+The retention ratio is `(J - L) / (J + L)`, bounded between -1 and +1, and zero when arrivals
 balance departures.
 
 The paper reports early-stage retention as 8 percent for OSS4SG and 3 percent for conventional
@@ -235,21 +225,19 @@ record("Early OSS retention, median", f"{med['OSS']:.2f}%", "3%", "match")
 print(f"{len(results)} rows recorded")
 
 #%% md
-8.48 percent and 2.94 percent. Rounded to the whole numbers the paper prints, 8 and 3.
+8.48 percent and 2.94 percent round to the whole numbers the paper prints, 8 and 3.
 
-The statistic is the median and not the mean, and the difference is not cosmetic: the OSS means
-are 9.35 and 5.54, so a reader who assumed "mean" would find the OSS figure nearly twice what
-the paper reports and conclude the reproduction failed. `BUILD_LOG.md` records the ambiguity as
-X30. Naming the statistic costs four characters in a sentence.
+The statistic is the median rather than the mean, and the distinction is not cosmetic: the OSS
+means are 9.35 and 5.54, so a reader assuming the mean would find the OSS figure nearly twice
+what the paper reports and conclude that the reproduction had failed. `BUILD_LOG.md` records the
+ambiguity as X30.
 
 ## Stage 5: the four quadrants
 
-Split projects at the median join rate and the median leave rate and four profiles fall out.
-Low join and low leave is Stable. High join and high leave is Unstable. High join and low leave
-is Attractive. Low join and high leave is Unattractive.
-
-Sticky means low leave, so Stable or Attractive. Magnetic means high join, so Unstable or
-Attractive.
+Splitting projects at the median join rate and the median leave rate yields four profiles. Low
+join and low leave is Stable. High join and high leave is Unstable. High join and low leave is
+Attractive. Low join and high leave is Unattractive. Sticky means low leave, so Stable or
+Attractive; magnetic means high join, so Unstable or Attractive.
 
 The split uses one global median pair rather than a median pair per ecosystem. The paper's text
 says per category; per-category medians reproduce none of the published percentages and a
@@ -288,22 +276,21 @@ reads are short of the groups the paper reported on, the OSS side by 18 projects
 side by 54, and a denominator that small moves a percentage by more than a rounding step.
 `BUILD_LOG.md` records this as X19.
 
-The sticky row is the one worth pausing on, because 0.2 points is close enough to be waved
-through. It cannot be. With 144 projects in the denominator, the reachable percentages step by
-0.69 points: 91 projects give 63.19 percent and 92 give 63.89. There is no count of projects
-out of 144 that prints as 63.4, under this threshold rule or any other. So the row gets `near`
-with X19 named against it, the same verdict its two siblings carry for the same reason, rather
-than a `match` bought by rounding a tenth of a point away.
+The sticky row is the one at risk of being waved through. With 144 projects in the denominator,
+the reachable percentages step by 0.69 points: 91 projects give 63.19 percent and 92 give 63.89.
+No count of projects out of 144 prints as 63.4, under this threshold rule or any other. The row
+therefore takes `near` with X19 named against it, the same verdict its two siblings carry for
+the same reason, rather than a `match` obtained by rounding a tenth of a point away.
 
-A named cause is what separates "near" from "disagrees". It is not an explanation of the
-direction of any of the three gaps, and this notebook does not claim it is.
+X19 does not explain the direction of any of the three gaps, and this notebook does not claim
+that it does.
 
 ## Stage 6: Mann-Whitney with a Bonferroni correction
 
-The paper compares 23 metrics between the two ecosystems. Testing 23 hypotheses at the usual
-0.05 makes roughly one false positive expected by chance alone, so the threshold is divided by
-the number of comparisons. `run_tests` puts every metric through `scipy.stats.mannwhitneyu`,
-the rank-based test that makes no assumption about the shape of either distribution [6].
+The paper compares 23 metrics between the two ecosystems. Testing 23 hypotheses at the
+conventional 0.05 yields roughly one false positive by chance alone, so the threshold is divided
+by the number of comparisons. `run_tests` puts every metric through `scipy.stats.mannwhitneyu`,
+the rank-based test that assumes nothing about the shape of either distribution [6].
 
 Expect 0.05 / 23 = 0.002174, which the paper rounds to 0.0022.
 
@@ -325,24 +312,23 @@ print(f"{len(results)} rows recorded")
 Core Contributor Count is the row that carries the paper's community argument: a median of 4
 core contributors in OSS4SG against 3 in conventional OSS, significant under the corrected
 threshold, with a small effect size by Cliff's delta, the ordinal statistic that counts how
-often a value from one group beats one from the other [3].
+often a value from one group exceeds one from the other [3].
 
 The `ratio_minus_1` column is not comparable to the paper's last column and this notebook does
 not record it. The paper divides every metric by the project's source code character count
-before comparing, so its ratios describe normalised quantities and these describe raw ones.
+before comparing, so its ratios describe normalised quantities while these describe raw ones.
 Notebook 11 shows both.
 
 ## Stage 7: ranking the six groups
 
 Scott-Knott takes a set of groups, sorts them by mean, and splits the sorted list at the point
-that maximises the between-group F statistic, recursing while the split stays significant.
-Groups that survive in the same partition are declared indistinguishable. What runs below is
-the plain test. Notebook 12 works through the ESD variant, which adds a normality correction
-before the split and an effect-size merge after it [4].
+that maximises the between-group F statistic, recursing while the split remains significant.
+Groups surviving in the same partition are declared indistinguishable. The cell below implements
+the plain test. Notebook 12 covers the ESD variant, which adds a normality correction before the
+split and an effect-size merge after it [4].
 
 The six groups are the two ecosystems crossed with the three life stages. Expect four distinct
-ranks over six groups, in the pattern 4 / 3 / 2 / 2 / 1 / 1 reading from the highest retention
-down.
+ranks over six groups, in the pattern 4 / 3 / 2 / 2 / 1 / 1 from the highest retention down.
 
 #%% code
 def scott_knott(frame, alpha=0.05):
@@ -396,12 +382,12 @@ record("Scott-Knott, six groups", pattern, "4/3/2/2/1/1", "match")
 print(f"pattern {pattern}, {len(set(ranks.values()))} distinct ranks")
 
 #%% md
-Early-stage OSS4SG sits alone at the top. Early-stage conventional OSS sits alone below it. Mid
-and late conventional OSS share a rank, and mid and late OSS4SG share the bottom one.
+Early-stage OSS4SG ranks alone at the top. Early-stage conventional OSS ranks alone below it.
+Mid and late conventional OSS share a rank, and mid and late OSS4SG share the bottom rank.
 
-The last part is the one to stop on. OSS4SG projects rank highest of all six groups early and
-lowest of all six late. The retention advantage this paper is about is an early-stage
-advantage, and the ranking says so in a way the headline does not.
+The last of these is the substantive one. OSS4SG projects rank highest of all six groups early
+and lowest of all six late. The retention advantage this paper reports is an early-stage
+advantage, and the ranking states this more precisely than the headline does.
 
 ## Stage 8: clustering core contributor behaviour
 
@@ -438,11 +424,11 @@ record("Late Declining, OSS", f"{dec['OSS %']}%", "50%", "match")
 print(f"{len(results)} rows recorded")
 
 #%% md
-Four cells, four matches, and the substantive finding of RQ2 is in them. Late in life, more
-than half of the OSS4SG projects still have core contributors carrying a constant share of the
-work, and not one of them is in the declining pattern. Half the conventional OSS projects are.
+Four cells, four matches, and the substantive finding of RQ2 is contained in them. Late in life,
+more than half of the OSS4SG projects still have core contributors carrying a constant share of
+the work, and none is in the declining pattern. Half the conventional OSS projects are.
 
-The clustering quality is a different story.
+The clustering quality is a separate matter.
 
 #%% code
 elbow = pd.read_csv("../data/sample/colab_derived/elbow_scores.csv")
@@ -458,20 +444,19 @@ record("Clustering silhouette at k=4", f"{silhouette_k4}", "0.404", "disagrees",
 The paper states a silhouette score of 0.404 at K = 4 [1]. The shipped sweep gives 0.2637 at
 k = 4.
 
-0.404 appears nowhere in that file. The closest value in it is 0.4312, and that is at k = 2, a
-different number of clusters. The file also carries an `inertia` column, which Soft-DTW k-means
-does not produce, so the sweep on disk is the plain Euclidean k-means path rather than the
-Soft-DTW path the paper describes.
+0.404 appears nowhere in that file. The closest value in it is 0.4312, at k = 2, a different
+number of clusters. The file also carries an `inertia` column, which Soft-DTW k-means does not
+produce, so the sweep on disk is the plain Euclidean k-means path rather than the Soft-DTW path
+the paper describes.
 
-That is as far as the evidence goes. Two candidate explanations fit it, a different algorithm
-and a different k, and nothing available here chooses between them. `BUILD_LOG.md` records it
-as X20. This notebook reports 0.2637 and does not assert 0.404.
+The evidence extends no further. Two candidate explanations fit it, a different algorithm and a
+different k, and nothing available here selects between them. `BUILD_LOG.md` records the
+discrepancy as X20. This notebook reports 0.2637 and does not assert 0.404.
 
 A silhouette of 0.26 is weak separation. The score compares each point's mean distance to its
-own cluster against its mean distance to the nearest other one [5], so 0.26 says the two
-distances are close. The four clusters are still usable as a description,
-and the Table 4 percentages above still reproduce, but the claim that the data points fit their
-assigned clusters well is not supported by the file that ships with it.
+own cluster against its mean distance to the nearest other one [5], so 0.26 indicates that the
+two distances are close. The Table 4 percentages above still reproduce, but the claim that the
+data points fit their assigned clusters well is not supported by the file that ships with it.
 
 #%% code
 weekly = pd.read_csv("../data/sample/colab_derived/weekly_core_ratio.csv")
@@ -489,30 +474,29 @@ record("OSS weeks with core churn above 50%", f"{pct_weeks:.0f}% of weeks",
 #%% md
 ### Disagreement 2: the annual core churn pattern
 
-The paper's Figure 5 claim is that OSS4SG projects consistently maintain a core code churn
-above 50 percent while conventional OSS falls under 50 percent most of the year [1].
+The paper's Figure 5 claims that OSS4SG projects consistently maintain a core code churn above
+50 percent while conventional OSS falls under 50 percent most of the year [1].
 
 The OSS4SG half holds: 48 of 53 weeks above 0.5, mean 0.7062.
 
 The conventional OSS half does not. Conventional OSS is above 0.5 in 33 of 53 weeks, 62 percent
-of the year, with a mean of 0.5585 and a median of 0.5800. The file says conventional OSS is
-above 50 percent most of the year, which is the opposite of the published sentence.
+of the year, with a mean of 0.5585 and a median of 0.5800. The file places conventional OSS
+above 50 percent most of the year, the opposite of the published sentence.
 
 `BUILD_LOG.md` records this as X21, and notes a second independent computation on a different
-project sample that also puts conventional OSS above 0.5 in most weeks. Two computations
+project sample that also places conventional OSS above 0.5 in most weeks. Two computations
 disagreeing with the sentence in the same direction is not a rounding question.
 
 Both halves of the claim came from one figure. One half reproduced.
 
 ## Stage 9: the two collection scripts
 
-The eight stages above all read files that are already on disk. The two scripts that put them
-there are exercised below so that every module in `scripts/` runs at least once in this
-notebook.
+The eight stages above read files already on disk. The two scripts that produced those files are
+exercised below so that every module in `scripts/` runs at least once in this notebook.
 
-`collect_github_data.py` reads from `data/cache/` when there is no token and says so in one
-line. `extract_commits.py` reads a clone if one exists and otherwise parses the committed log
-transcript from notebook 06. Neither needs the network.
+`collect_github_data.py` reads from `data/cache/` when no token is present and reports that in
+one line. `extract_commits.py` reads a clone if one exists and otherwise parses the committed log
+transcript from notebook 06. Neither requires the network.
 
 #%% code
 from pathlib import Path
@@ -539,20 +523,17 @@ print(f"{len(little_window)} commits, {int(little_window.is_merge.sum())} merges
       f"{int(little_window.is_bot.sum())} bot commits")
 
 #%% md
-Both scripts reported `cache` or read a local clone, so this notebook has now run every stage
-of the pipeline with the network unplugged. That is worth one sentence rather than a
-celebration: a reproduction that only works while a remote server is up and a token is valid
-has a dependency the reader cannot inspect.
+Both scripts reported `cache` or read a local clone, so every stage of the pipeline has now run
+without network access. A reproduction that works only while a remote server is up and a token
+is valid carries a dependency the reader cannot inspect.
 
-The six modules in `scripts/` have each been called at least once above. Nothing in this
-notebook re-implemented an analysis; the numbers below came out of the same functions the
-earlier notebooks built and tested.
+Each of the six modules in `scripts/` has been called at least once above, and the numbers below
+came from the same functions the earlier notebooks built and tested.
 
 #%% md
 ## The comparison table
 
-Eighteen quantities, every one of them computed by a cell above rather than copied from
-anywhere.
+Eighteen quantities, each computed by a cell above rather than copied from another source.
 
 Read the verdict column before the numbers.
 
@@ -571,15 +552,12 @@ for verdict in ("match", "near", "disagrees"):
 #%% md
 Eleven matches, five near-matches with X19 and X25 named against them, and two disagreements.
 
-Compare that against the number you predicted at the top. Most people writing down a prediction
-before a reproduction pick either "all of them" or "almost none", and the interesting answer is
-neither.
+Compare that against the number stated at the top of the notebook.
 
-The figure below draws the same three counts, because a verdict distribution is the summary of
-a reproduction and it belongs on one axis. Its bars are grey rather than the green and indigo
-used everywhere else in this series: those two colours mean OSS4SG and conventional OSS, and a
-verdict is not an ecosystem. The ramp runs light to dark towards `disagrees`, which is the
-column a reader should land on.
+The figure below draws the same three counts. Its bars are grey rather than the green and indigo
+used elsewhere in this series: those two colours denote OSS4SG and conventional OSS, and a
+verdict is not an ecosystem. The ramp runs light to dark towards `disagrees`, the column a
+reader should land on.
 
 #%% code
 counts = [int(tally.get(v, 0)) for v in ("match", "near", "disagrees")]
@@ -596,8 +574,8 @@ savefig(fig, "../figures/14-reproduction-verdicts.png")
 #%% md
 ### Exercise 1
 
-Every row in that table needs a verdict. A blank one is not a neutral row: it is a quantity
-somebody computed, looked at, and declined to judge.
+Every row in that table needs a verdict. A blank verdict is not a neutral row: it is a quantity
+that was computed, inspected, and left unjudged.
 
 Count the rows whose verdict cell is empty or missing and put the count in `missing_verdicts`.
 
@@ -620,25 +598,25 @@ missing_verdicts = int(comparison_table.verdict.isna().sum()
                        + (comparison_table.verdict.astype(str).str.strip() == "").sum())
 ```
 
-Two tests rather than one, because a missing value and an empty string are different things in
-pandas and only the first is caught by `isna()`. A verdict column read back from a CSV will
-give you `NaN`; one built in memory from a forgotten argument will give you `""`.
+Two tests rather than one, because a missing value and an empty string are different objects in
+pandas and only the first is caught by `isna()`. A verdict column read back from a CSV yields
+`NaN`; one built in memory from a forgotten argument yields `""`.
 
-Zero, here, because `record` refuses a row whose verdict is not one of the three names. Putting
-that assertion inside the function rather than in the exercise is the difference between
-catching the mistake where it happened and catching it eighteen rows later.
+The count is zero here, because `record` refuses a row whose verdict is not one of the three
+names. Placing that assertion inside the function rather than in the exercise is the difference
+between catching the mistake where it occurred and catching it eighteen rows later.
 
 </details>
 
-### Predict before you run, then Exercise 2
+### Predict before running, then Exercise 2
 
-Core contributors were flagged with an 80 percent commit-share threshold. Lower it to 70
-percent and fewer contributors are needed to reach the target, so the core gets smaller.
+Core contributors were flagged with an 80 percent commit-share threshold. Lowering it to 70
+percent requires fewer contributors to reach the target, so the core shrinks.
 
-Predict two things before running the cell. First, by roughly what fraction does the number of
-core contributors fall? Second, by how many percentage points does the share of commits
-attributed to core contributors fall? Both fall. The gap between how far each one falls is the
-reason the threshold is worth arguing about.
+State two expectations before running the cell. First, the approximate fraction by which the
+number of core contributors falls. Second, the number of percentage points by which the share of
+commits attributed to core contributors falls. Both fall. The difference between the two
+magnitudes is why the threshold is worth arguing about.
 
 Compute both at 0.80 and at 0.70. Put the two core-contributor counts in `core_80` and
 `core_70`.
@@ -672,25 +650,24 @@ core_70 = count_core(commits, 0.70)
 ```
 
 183 core contributors at 0.80, 113 at 0.70, and the commit share falls from 75.43 percent to
-60.03 percent. The core loses 38.3 percent of its members, well over a third, while the share
-of the work it accounts for falls by 15.4 points. That is the asymmetry to notice: the
-contributors the lower threshold drops were the ones doing least, so the count moves further
-than the work does. All of it follows from a ten point change in a threshold the paper states
-as a rule of thumb carried over from prior work.
+60.03 percent. The core loses 38.3 percent of its members while the share of the work it
+accounts for falls by 15.4 points. The asymmetry is the result to notice: the contributors
+dropped by the lower threshold were the ones doing least, so the count moves further than the
+work does. All of it follows from a ten point change in a threshold the paper states as a rule
+of thumb carried over from prior work.
 
-Every RQ2 number in this notebook rests on that threshold. None of them is reported with a
-sensitivity analysis, in the paper or here, and that is a gap rather than a criticism of either.
+Every RQ2 number in this notebook rests on that threshold. None is reported with a sensitivity
+analysis, in the paper or here, and that is a gap rather than a criticism of either.
 
 </details>
 
 ### Exercise 3
 
-The last check is on this notebook rather than on the paper.
+The last check applies to this notebook rather than to the paper.
 
 Both disagreeing rows must still read `disagrees` after everything above has run. Turning a
 disagreement into a match by rounding, by re-scoping, or by quietly dropping the row is the
-failure mode this whole series exists to prevent, and it is easier to do by accident than most
-people expect.
+failure mode this series exists to prevent.
 
 Put the number of rows with the `disagrees` verdict in `n_disagreements`.
 
@@ -717,52 +694,48 @@ n_disagreements = len(disagreeing)
 ```
 
 Two, and they are the two the notebook argued for in Stage 8. The assertion is worth keeping in
-place if you extend this table with quantities of your own, because it fails loudly the first
-time a row's verdict is edited rather than investigated.
+place if the table is extended with further quantities, because it fails loudly the first time a
+row's verdict is edited rather than investigated.
 
-Note what the check does not do. It does not verify that the two disagreements are the right
-ones, only that two exist. A stronger version would name them, and writing that version is a
-reasonable next thing to do with this notebook.
+Note what the check does not do. It does not verify that the two disagreements are the correct
+ones, only that two exist. A stronger version would name them.
 
 </details>
 
 ## What this study establishes
 
-Not a recap. The question this notebook makes answerable.
-
 OSS4SG projects in this sample retain contributors better in the early
 stage: a median retention ratio of 8.48 percent against 2.94 percent, with early-stage
 OSS4SG ranked alone at the top of all six groups by Scott-Knott. Their core contributors carry
-more of the work and keep carrying it: 55 percent of late-stage OSS4SG projects sit in High
-Constant Core against 25 percent of conventional OSS, and none at all are in the declining
-pattern against half of the conventional projects. And the two ecosystems separate cleanly
-rather than blurring, with four distinct Scott-Knott ranks across six groups and large effect
-sizes on every popularity metric under a corrected significance threshold.
+more of the work and continue to carry it: 55 percent of late-stage OSS4SG projects sit in High
+Constant Core against 25 percent of conventional OSS, and none is in the declining
+pattern against half of the conventional projects. The two ecosystems separate cleanly, with
+four distinct Scott-Knott ranks across six groups and large effect sizes on every popularity
+metric under a corrected significance threshold.
 
 **It does not establish that a social mission causes any of it.** Every project was observed
 once, at one moment, with no intervention and no ordering between a project's mission and its
-outcomes. Nothing in that design distinguishes "a social mission retains contributors" from
-"the kind of project that attracts committed contributors also tends to have a social mission",
-and no amount of statistical significance changes that. Nothing in this notebook rules the
-second reading out, because nothing in the data could. A reader who takes the retention gap as
-an argument for adding a mission statement to a project has read a causal claim into a
-cross-sectional comparison.
+outcomes. That design does not distinguish "a social mission retains contributors" from
+"projects that attract committed contributors also tend to have a social mission",
+and statistical significance does not change it. Nothing in the data rules the second reading
+out. A reader who takes the retention gap as an argument for adding a mission statement to a
+project has read a causal claim into a cross-sectional comparison.
 
-**And two published claims did not reproduce.** The silhouette score of 0.404 at K = 4 is not
+**Two published claims did not reproduce.** The silhouette score of 0.404 at K = 4 is not
 in the shipped sweep, which gives 0.2637 (X20). The claim that conventional OSS core churn sits
 under 50 percent most of the year is contradicted by the file behind the figure, which puts it
 above 50 percent in 62 percent of weeks (X21).
 
 Neither is fatal to the paper. The silhouette describes how tidy the clusters are, not what the
-clusters contain, and the Table 4 percentages that carry the actual finding reproduce to the
+clusters contain, and the Table 4 percentages that carry the finding reproduce to the
 decimal. The churn claim is one half of one figure, and the OSS4SG half of it holds.
 
 Both belong in any account of what this reproduction found. `BUILD_LOG.md` carries every
-discrepancy this series found, each one with the file and line that produced it. The two above
+discrepancy this series found, each one with the file and line that produced it; the two above
 are the ones that changed a published sentence.
 
-Being able to say which parts of a paper reproduced and which did not is worth more than being
-able to say that it reproduced.
+Being able to state which parts of a paper reproduced and which did not is worth more than being
+able to state that it reproduced.
 
 ## References
 
