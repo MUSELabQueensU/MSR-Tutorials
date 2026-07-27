@@ -17,3 +17,7 @@ _t*.ipynb
 # so notebook 00 has somewhere to write on the first run.
 data/derived/*
 !data/derived/.gitkeep
+
+# the series brief, kept locally and not shipped
+GOAL.md
+MORNING_REPORT.md
