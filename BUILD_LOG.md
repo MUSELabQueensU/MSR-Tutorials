@@ -48,7 +48,7 @@ Every row below was read from the file named, in this session, with the venv Pyt
 
 ## Timeline
 
-### 2026-07-27 — Source-code audit of the 6 pipeline scripts
+### Source-code audit of the 6 pipeline scripts
 
 Security grep across all six reference scripts: **zero hits** for `ghp_`,
 `github_pat_`, `/Users/mohamadashraf`. Nothing in those six files must be
@@ -83,7 +83,7 @@ Algorithm facts now pinned to file:line, for the notebooks to teach:
 | X12 | The RQ2 `README.md` advertises `core_contributor_threshold` and `target_series_length` as config keys. Neither is ever read; both are hardcoded. The README also claims chi-square tests, seasonal decomposition and hierarchical clustering that no script implements. | `README.md:60-70`, `:190-200` |
 | X13 | **The brief's premise is wrong on one point.** It asks for a "`.head(2)` vs top 5 bug in the original RQ2 code" as a fix-the-bug exercise. There is no `.head(` call anywhere in the six reference scripts. I will not invent one. X05 (the top-20% vs 80%-prefix contradiction) is the genuine, better replacement and is what the notebooks will use. | grep across all six files |
 
-### 2026-07-27 — Paper tables transcribed from the PDF
+### Paper tables transcribed from the PDF
 
 `paper.txt` garbles every table, so the tables were re-read from
 `OSS4SG_ICSE_2026_published.pdf` and transcribed to
@@ -115,7 +115,7 @@ ten whose printed p-value is 0.00. Table 4's six stage columns each sum to
 | X14 | The paper's prose says 27% of early-stage OSS projects and 11% of early-stage OSS4SG projects sit in Low Core Activity. Table 4 prints 26% and 10% for those same two cells. Prose and table disagree by one point on both. | `paper.txt:736-737` vs Table 4, PDF p.8 |
 | X15 | `paper.txt:423` renders a readability metric as "Code-to-Comment Ratio"; the PDF prints "Comment-to-Code Ratio". The text extraction is the unreliable one, so the notebooks use the PDF spelling. | `paper.txt:423` vs Table 3, PDF p.4 |
 
-### 2026-07-27 — Values for notebook 00, read from disk this session
+### Values for notebook 00, read from disk this session
 
 | Quantity | OSS4SG | OSS | Source |
 |---|---|---|---|
@@ -138,7 +138,7 @@ The seven duplicated OSS4SG names are `SFDigitalServices/sf-dahlia-web`,
 | X16 | Table 3's caption defines its last column as `(OSS4SG/OSS - 1)`. Under that definition the Core Contributor Count entry of 1.80 means OSS4SG has 2.8 times the count. The prose and the RQ1 summary box both read the same 1.80 as "1.8 times higher". Table caption and prose cannot both be right. | Table 3 caption and row, PDF p.4, vs `paper.txt:493` and `paper.txt:522` |
 | X17 | Raw medians on the shipped CSVs do not reproduce Table 3's ratios, since the paper normalises every metric by source-code character count before comparing. Raw core-contributor medians give 4.0 vs 3.0, a factor of 1.33. Notebooks must reproduce the *direction* of Table 3 from raw data and say so, or normalise first. | computed this session from the two CSVs |
 
-### 2026-07-27 — Quadrant reproduction test (notebook 10's central result)
+### Quadrant reproduction test (notebook 10's central result)
 
 Ran the median-split quadrant classification against
 `data/sample/join_leave_all_stages.csv` (217 rows: 144 OSS4SG, 73 OSS).
@@ -176,7 +176,7 @@ threshold until the numbers agree.
 | X18 | The paper says quadrant thresholds are medians "per category". Per-category medians reproduce none of the published percentages; a single global median pair reproduces all four to within 2.8 points. The published method description does not match the published result. | `paper.txt:364-365` vs computed this session |
 | X19 | `join_leave_all_stages.csv` covers 217 projects (144 OSS4SG, 73 OSS), not the 289 (198/91) the paper analyses. | computed this session |
 
-### 2026-07-27 — Table 4 traced to its source file, and X14 resolved
+### Table 4 traced to its source file, and X14 resolved
 
 `data/sample/colab_derived/cluster_distribution.csv` holds the raw project
 counts behind the paper's Table 4. Converting its counts to column
@@ -237,7 +237,7 @@ Notebook 13 will run the Soft-DTW clustering itself, report whatever
 silhouette it gets, and put it beside 0.404 with this file's 0.2637 as a third
 column. It will not assert 0.404.
 
-### 2026-07-27 — The derived CSVs audited against the paper's figure claims
+### The derived CSVs audited against the paper's figure claims
 
 | # | Finding | Evidence |
 |---|---|---|
@@ -251,7 +251,7 @@ column. It will not assert 0.404.
 | D11 | Notebook 13 draws its Core Development Ratio material from `weekly_core_ratio.csv`, which carries genuine `core_churn` and `total_churn` columns, rather than from `RQ2_commits_with_core.csv`, whose churn columns are entirely zero (X04). | It is the only file in the repository with real churn. The RQ2 commit sample is still used, for the commit-count form of the core ratio, which is what `experiment_temporal_clustering.py:110` actually computes. |
 | D12 | The `.head(2)` fix-the-bug exercise the brief asked for is replaced by X05, the top-20%-versus-80%-prefix contradiction between the paper and its own code. | No `.head(` call exists in any of the six reference scripts (X13). Inventing a bug to match the brief would be fabrication. X05 is a real defect in the same code, and it teaches the same lesson. |
 
-### 2026-07-27 — API responses cached, two teaching points confirmed against the live API
+### API responses cached, two teaching points confirmed against the live API
 
 Cached 24 responses to `data/cache/` covering four repositories, so notebooks
 02 to 05 run with the network unplugged. Live values as of this session:
@@ -280,7 +280,7 @@ by side and notebook 06 uses the contrast as its motivation.
 forks, one subscriber, small enough to browse in full, and cited in the paper
 itself as an OSS4SG example (`paper.txt:24`, reference [2]).
 
-### 2026-07-27 — The pre-filter dataset was found, and Table 1 now runs forwards
+### The pre-filter dataset was found, and Table 1 now runs forwards
 
 A search of the drive located the 1,039-project pre-filter data. It is split
 by activity rather than stored as one file, which is why the earlier search
@@ -325,7 +325,7 @@ folder. It is the input `recreate_experiment.py` expects and it carries the
 real `churn` and `is_core` columns that X04 says are missing from the shipped
 RQ2 sample. It will be sampled, not copied.
 
-### 2026-07-27 — X04 solved: a commit sample with real churn now ships
+### X04 solved: a commit sample with real churn now ships
 
 `df_all_commits_with_stats_clean.csv` (202 MB, 869,962 commits across 150
 projects) was located in the same folder as the pre-filter data. It carries
@@ -360,7 +360,7 @@ core.** Any notebook using it for a population claim must say so.
 `_project_index.csv` and `_sample_projects.csv` written to `data/derived/`
 as the audit trail for which projects were chosen and why.
 
-### 2026-07-27 — Scott-Knott reproduces the paper exactly
+### Scott-Knott reproduces the paper exactly
 
 Ran the lab's own `scott_knott.py` algorithm against the three shipped stage
 files, retention ratio computed as `(J - L) / (J + L)` per `scott_knott.py:19`.
@@ -396,7 +396,7 @@ Notebook 12 computes both and shows which one the published figures came from.
 | X29 | The paper calls this "the Scott-Knott-ESD test" and states it "incorporates both statistical significance and effect size, separating groups only when differences exhibit medium or large effect sizes" (`paper.txt:394-397`). `scott_knott.py` computes **no effect size at all**: grep for cliff, delta, effect, cohen, esd and magnitude returns zero hits across all 96 lines. The split rule is `p < alpha` on `scipy.stats.f_oneway` alone (`scott_knott.py:41`, `:51-52`). What ran is Scott-Knott, not Scott-Knott ESD. | grep and source read this session |
 | X30 | The paper reports the early-stage retention ratios as "8%" and "3%" without naming the statistic. They are medians (8.48%, 2.94%). The means are 9.35% and 5.54%, and quoting means would have changed the second figure from 3% to 6%. | computed this session |
 
-### 2026-07-27 — `scripts/filter_projects.py` written and verified against the shipped output
+### `scripts/filter_projects.py` written and verified against the shipped output
 
 The one-click funnel for notebook 08. Verified two ways.
 
@@ -427,7 +427,7 @@ than by any of the five published criteria.
 The remaining distance to the paper's 198 / 91 is a different snapshot of the
 catalogue, not a different filter. The filter is now verified.
 
-### 2026-07-27 — X05 measured: the paper's two core-contributor rules disagree everywhere
+### X05 measured: the paper's two core-contributor rules disagree everywhere
 
 `scripts/core_contributors.py` implements both halves of the paper's sentence
 and runs them over the 21-project churn sample.
@@ -460,7 +460,7 @@ This replaces the `.head(2)` exercise the brief asked for (D12). It is a real
 defect, it is in the paper rather than only in the code, and it has a number
 attached.
 
-### 2026-07-27 — Notebook 00 through the full loop
+### Notebook 00 through the full loop
 
 | Stage | Result |
 |---|---|
@@ -495,7 +495,7 @@ the text-to-code word ratio is 6.25:1 against the contract's "near 3:1",
 because 40-50% markdown inside a 60-cell ceiling caps code at 29 short cells.
 Erring toward prose is the right call for notebook 00 and I am accepting it.
 
-### 2026-07-27 — Table 3 partially reproduced, and a duplicated column found
+### Table 3 partially reproduced, and a duplicated column found
 
 `scripts/stats_tests.py` written. Cliff's delta implemented by sorted search
 rather than a double loop, and **verified exact against a brute-force pairwise
@@ -552,7 +552,7 @@ Two consequences the notebooks state plainly:
 
 This is now the second-strongest finding in the build, after X05.
 
-### 2026-07-27 — Notebook 00 review cycle 1: both reviewers returned real defects
+### Notebook 00 review cycle 1: both reviewers returned real defects
 
 The adversarial pair worked. Between them they found 4 blocking and roughly 25
 lesser defects in a notebook that had already passed the mechanical linter and
@@ -603,7 +603,7 @@ So either the Project Size block is not normalised, or the reported values are
 not the ones the text describes. Two lines of the same paper disagree.
 Notebook 11 states both and does not reconcile them.
 
-### 2026-07-27 — Notebook 02 first pass
+### Notebook 02 first pass
 
 Built from the writer's draft: 48 cells, 32 markdown, 16 code. Executed from a
 fresh kernel **with `.env` renamed away**, so no token and no live API:
@@ -631,7 +631,7 @@ OSS4SG Stable 59.7% against 60%, sticky 63.2% against 63.4%, OSS Unstable
 describes, gives 50.7% and 49.3% and reproduces nothing. X18 confirmed a
 second time from a different entry point.
 
-### 2026-07-27 — I got an arithmetic fact wrong and a drafter caught it
+### I got an arithmetic fact wrong and a drafter caught it
 
 `specs/03-spec.md` and `specs/06-spec.md` both said that fetching churn for
 three million commits at 5,000 requests an hour would take "over twenty-five
@@ -653,7 +653,7 @@ failed, most likely on the spaces in the directory name. No harm done: its
 paper quotes came through `research/03-research.md`, which carries them
 verbatim with line references. Noting it so the same false negative is not
 trusted later.
-### 2026-07-27 — Notebooks 01, 03, 04 built and executed
+### Notebooks 01, 03, 04 built and executed
 
 All three built from their drafts, linted, and executed from a fresh kernel
 **with `.env` renamed away**, so no token and no live API.
@@ -677,7 +677,7 @@ stacked boxes with an arrow into the tip. The prose beside it quotes Pro Git
 with citations and flags the `master` against `main` default-branch change,
 which is a real trap for anyone mining repositories created before 2020.
 
-### 2026-07-27 — Bots were never removed before core classification, and three citations are wrong
+### Bots were never removed before core classification, and three citations are wrong
 
 Two independent findings, both verified by me directly, not taken from an
 report.
@@ -736,7 +736,7 @@ which the paper cites for the 80/20 core rule, defines core developers purely
 by cumulative commit share with no "top 20%" clause. If that holds, the paper's
 top-20% phrasing (X05) is not supported by the source it cites for it.
 
-### 2026-07-27 — A critical defect I introduced, found by the notebook 02 reviewer
+### A critical defect I introduced, found by the notebook 02 reviewer
 
 **`data/cache/` was in `.gitignore` from the first commit.** Zero cache files
 were tracked. Every notebook in Module B promises the learner it runs from
@@ -775,7 +775,7 @@ Also corrected by the reviewer: the notebook says a repository response has 85
 keys. Unauthenticated it has 84. The extra key is `permissions`, and the
 learner this notebook is written for is the unauthenticated one.
 
-### 2026-07-27 — Notebook 00 review cycle 2 applied, and a linter bug of mine
+### Notebook 00 review cycle 2 applied, and a linter bug of mine
 
 The fix pass applied 28 of the 30 review findings and recorded honestly on
 the two it could not: both named sentences that did not exist in the draft, so
@@ -814,7 +814,7 @@ contiguous 1 to 30.** Screenshots re-shot, 11 tiles.
 which raced against the drive's AppleDouble `._` files disappearing between
 glob and delete. Now `missing_ok=True`.
 
-### 2026-07-27 — `scripts/extract_commits.py`, and the bug that makes churn come out zero
+### `scripts/extract_commits.py`, and the bug that makes churn come out zero
 
 Written as the one-click end of Module C. Clones shallow or full, reads the
 log with sentinel separators that survive commit messages containing newlines,
@@ -848,7 +848,7 @@ Two things the script surfaces that notebook 07 will teach:
   match calls all five of them robots. Those names are real contributors in
   `commits_with_churn.csv`.
 
-### 2026-07-27 07:55 — Status at the halfway mark
+### Status at the halfway mark
 
 Six tracks open: four drafting notebooks 06 and 08 through 14, two
 reviewing 01/03 and 04/05, plus a fix pass on 02.
@@ -868,7 +868,7 @@ twenty-five-years arithmetic (found by the notebook 03 drafter), and the
 over-lenient markdown check in my own linter (found by re-auditing after the
 notebook 00 fix pass came back at 53.3%).
 
-### 2026-07-27 — `review/tools/verify_all.py`
+### `review/tools/verify_all.py`
 
 One command that checks every notebook against the definition of done: error
 outputs, execution-count ordering, the full style lint, leaked secrets and
@@ -947,7 +947,7 @@ eight names, and states the pattern that produced them.
 Recomputing rather than taking my number was right, as was
 report the difference instead of quietly adopting mine.
 
-### 2026-07-27 — Notebook 10 built, executed, inspected
+### Notebook 10 built, executed, inspected
 
 57 cells, 28 markdown (49%), lint clean, **executes offline in 6 seconds**,
 11 screenshot tiles.
@@ -975,7 +975,7 @@ back empty because the learner wrote `df.loc[...]` where the loop writes
 strings it was initialised with, **with no error message**. That is a failure
 mode you only know about by having hit it.
 
-### 2026-07-27 — Two more findings from the notebook 06 and 07 research
+### Two more findings from the notebook 06 and 07 research
 
 | # | Finding | Evidence |
 |---|---|---|
@@ -987,11 +987,11 @@ BotHunter (Abdellatif et al., MSR 2022) from any source it could reach, and
 recorded it as unconfirmed rather than citing it. That is the correct
 behaviour and the notebook will not cite it.
 
-### 2026-07-27 — X25 upgraded: the study's effective cutoff date recovered by search
+### X25 upgraded: the study's effective cutoff date recovered by search
 
 *Superseded in part. The entry stands as written; the inference it draws from
 a matching cutoff is retracted. See "X25 corrected again" at the end of this
-log, 2026-07-27.*
+log.*
 
 The notebook 08 drafter went past what I asked and swept the cutoff date
 across a range, testing at each day whether the funnel's output matches the
@@ -1056,7 +1056,7 @@ reads "The locally cloned repositories reduced the mining time to obtain all
 commits" (`paper.txt:265-266`). The research pack had paraphrased inside quote
 marks, and the drafter was right to refuse it.
 
-### 2026-07-27 08:35 — Eleven notebooks passing every check
+### Eleven notebooks passing every check
 
 | notebook | cells | md% | longest code cell | figures | assertions | executes offline |
 |---|---|---|---|---|---|---|
@@ -1088,7 +1088,7 @@ should have passed:
   died on `UnicodeDecodeError`. It now skips those and the drafters' `_t`
   scratch notebooks.
 
-### 2026-07-27 — Two more of my numbers were wrong, both caught by drafters
+### Two more of my numbers were wrong, both caught by drafters
 
 **1. The core-contributor boundary was backwards in my spec and my script.**
 
@@ -1195,7 +1195,7 @@ The published percentages are safe, since they come from
 `cluster_distribution.csv`, and notebook 13 uses that file for Table 4. But
 the centroid figure has to be relabelled by shape, and the notebook says why.
 
-### 2026-07-27 — Table 4 is exact only in the late stage
+### Table 4 is exact only in the late stage
 
 The notebook 13 drafter checked all 24 cells of Table 4 against
 `cluster_distribution.csv`, where I had checked the late column carefully and
@@ -1226,7 +1226,7 @@ not proof the published clustering is wrong, since the real data is not this
 synthetic set, but it does mean the parameter is doing visible work and the
 paper does not report it. The notebook runs both and shows the difference.
 
-### 2026-07-27 — The capstone table, which is what the series is for
+### The capstone table, which is what the series is for
 
 `14-redo-rq1-and-rq2.ipynb` runs the whole pipeline through `scripts/` and
 produces this. Eighteen quantities, three verdict classes, every gap named:
@@ -1257,7 +1257,7 @@ reaches the end of this series has reproduced most of a published paper and
 can say precisely which parts did not reproduce and why, which is a better
 outcome than a table of green ticks.
 
-### 2026-07-27 — The environment builds from scratch, and one more real bug
+### The environment builds from scratch, and one more real bug
 
 **`setup.sh` proven.** Built a brand new virtualenv from `requirements.txt`
 alone, on Python 3.13.7: install clean, every import succeeds, pandas 2.2.3 /
@@ -1323,7 +1323,7 @@ measurement, not mine:
 It also caught that `research/07-research.md` says the RQ2 sample spans 10
 projects. It spans 4. The research pack is wrong and the notebook uses 4.
 
-### 2026-07-27 — Figures inspected by me, not just generated
+### Figures inspected by me, not just generated
 
 I opened the two figures the hardest findings rest on.
 
@@ -1383,7 +1383,7 @@ I am recording it as a deliberate deviation rather than quietly meeting the
 letter of the requirement, since it is your call whether the chaining was
 wanted for its own sake.
 
-### 2026-07-27 08:45 — The series is complete; polish in flight
+### The series is complete; polish in flight
 
 All fifteen notebooks built, lint clean, executing offline, screenshots on
 disk. `verify_all.py`: 15 notebooks, 0 problems. 301 tracked files, 96 MB.
@@ -1405,7 +1405,7 @@ The second recurring defect is cosmetic but visible: figures render twice,
 because the inline backend auto-displays a figure created in a cell and a
 trailing bare `fig` displays it again.
 
-### 2026-07-27 08:50 — Entry-point check
+### Entry-point check
 
 Simulated what a new learner actually gets. A clone hands them `README.md`,
 `setup.sh`, `requirements.txt` and `.env.example`. `setup.sh` builds the
@@ -1423,7 +1423,7 @@ review, Tier 2 the eight internal inconsistencies, Tier 3 the thirteen places
 the replication package cannot reproduce the paper, Tier 4 the data-quality
 items.
 
-### 2026-07-27 — Every reference URL in the series checked
+### Every reference URL in the series checked
 
 130 distinct URLs across the fifteen notebooks, each fetched with a 20-second
 timeout following redirects.
@@ -1459,7 +1459,7 @@ paper the notebook cites:
 That closes the "References section present, links verified" line of the
 definition of done for all fifteen notebooks at once.
 
-### 2026-07-27 — My own boundary fix left stale numbers behind, and one verdict was wrong
+### My own boundary fix left stale numbers behind, and one verdict was wrong
 
 The notebook 10-to-14 reviewer found three passages in notebook 14 whose prose
 contradicts the output printed directly above it, plus a verdict I had graded
@@ -1512,7 +1512,7 @@ Corrected to `near, X19`. **The tally is 11 match, 5 near, 2 disagree**, not
 I had repeated 12/4/2 in four places without ever checking row 7 against the
 rule I wrote one cell earlier.
 
-### 2026-07-27 — Notebooks 10 to 14 reviewed
+### Notebooks 10 to 14 reviewed
 
 An adversarial pass over the five analysis notebooks. What it verified holds:
 
@@ -1572,11 +1572,11 @@ mission".
   values are right; typing them is the wrong move in a notebook arguing that
   you should check code against the sentence describing it.
 
-### 2026-07-27 — X25 CORRECTED. The funnel does reproduce the paper's dataset exactly.
+### X25 CORRECTED. The funnel does reproduce the paper's dataset exactly.
 
 *Superseded in part. The entry stands as written; the inference it draws from
 a matching cutoff is retracted. See "X25 corrected again" at the end of this
-log, 2026-07-27.*
+log.*
 
 The notebook 06-to-09 reviewer refuted my central claim about the filtering
 funnel and it was right. **I verified it myself before writing this.**
@@ -1670,7 +1670,7 @@ merely at theoretical risk: it was silently losing data on a real repository.
 Notebook 06's prose and its Exercise 2 assertion message both need rewriting
 to match. Queued with the other notebook 06 fixes.
 
-### 2026-07-27 — Notebooks 01, 03, 04, 05 fix pass applied
+### Notebooks 01, 03, 04, 05 fix pass applied
 
 All four rebuilt and re-executed clean: 50/59/47/42 cells, markdown 48/49/49/48
 percent, lint 0 problems each, exit 0 in 4/3/2/3 seconds.
@@ -1762,7 +1762,7 @@ that the paper does not say.
 I made exactly the mistake this series spends fifteen notebooks warning
 against: I characterised what a source says without opening it.
 
-### 2026-07-27 09:10 — Notebook 14 fix pass applied
+### Notebook 14 fix pass applied
 
 51 cells, 23 markdown (45%), lint clean, exit 0 in 7 seconds. The capstone
 table now reads, from the executed notebook:
@@ -1801,7 +1801,7 @@ Three things the fix pass got right by refusing an instruction of mine:
 **All 15 notebooks: 0 problems**, after rebuilding and re-executing notebook
 10, which a concurrent fix pass had left built but not run.
 
-### 2026-07-27 — A staleness check, added because the problem happened twice
+### A staleness check, added because the problem happened twice
 
 `review/tools/verify_all.py` now compares each notebook's modification time
 against the draft it was built from and fails if the draft is newer.
@@ -1855,7 +1855,7 @@ BROKEN MARKUP: {n_open} <details> against {n_close} </details>
 
 with a comment saying why nothing else catches it.
 
-### 2026-07-27 — Notebooks 10 to 13 fix pass applied
+### Notebooks 10 to 13 fix pass applied
 
 All four rebuilt and re-executed clean: 57 / 56 / 44 / 59 cells, markdown
 49.1 / 48.2 / 47.7 / 45.8 percent, lint 0 problems, exit 0 in 4 / 4 / 3 / 53
@@ -1883,7 +1883,7 @@ Three places the fix pass corrected **my** description rather than following it:
   for it, so the citation marker was removed and the gap stated in prose rather
   than inventing one.
 
-### 2026-07-27 — Notebooks 06 to 09 fix pass applied. The series is complete.
+### Notebooks 06 to 09 fix pass applied. The series is complete.
 
 Final state of all fifteen, every one lint clean and executing from a fresh
 kernel with `MSR_NO_TOKEN=1` and no `GITHUB_TOKEN`:
@@ -1937,7 +1937,7 @@ Every notebook runs top to bottom from a fresh kernel, with no token, no
 network, and nothing installed beyond `requirements.txt`, which was proven by
 building a new environment from scratch and running a notebook under it.
 
-### 2026-07-27 — Final verification. The series is done.
+### Final verification. The series is done.
 
 Every notebook executed once more, in order, from a fresh kernel with
 `MSR_NO_TOKEN=1` and no `GITHUB_TOKEN`:
@@ -1975,7 +1975,7 @@ a review had raised and a fix pass had already corrected in the draft.
 That is the last entry. `FINDINGS.md` indexes all forty-eight findings, and
 the working tree is committed.
 
-### 2026-07-27 — Notebooks 06 to 09 fix pass, final report
+### Notebooks 06 to 09 fix pass, final report
 
 The last fix pass found more defects than it was given, and **most of the new
 ones were its own**, introduced while applying the earlier findings. It caught
@@ -2025,7 +2025,7 @@ the current file. Re-ran it anyway, 3 seconds, and the capstone tally is
 unchanged at **11 match, 5 near, 2 disagree**.
 
 
-### 2026-07-27 — X25 corrected again: a matching cutoff does not identify the study's cutoff
+### X25 corrected again: a matching cutoff does not identify the study's cutoff
 
 Two entries above claim that a cutoff in 2024-09-09 to 2024-09-27 recovers the
 date the study's filter ran. Both stand as written; the numbers in them are
